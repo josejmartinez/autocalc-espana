@@ -451,7 +451,7 @@ def render_charge_page(
     adsense_client: str = "",
     analytics_id: str = "",
     verification_tag: str = "",
-    evdance_template: str = "",
+    evdance_tracking_url: str = "",
     page_filename: str = "carga-vehiculo-electrico.html",
 ) -> None:
     """Write the EV calculator page using the site's active canonical domain."""
@@ -524,7 +524,7 @@ def render_charge_page(
         "__ADSENSE_HEAD__": adsense_script,
         "__SCHEMA__": json.dumps(schema, ensure_ascii=False).replace("</", "<\\/"),
         "__ANALYTICS_ID__": json.dumps(analytics_id),
-        "__EVDANCE_STORE_URL__": escape(evdance_template.strip() or "https://eu.evdances.com/es/", quote=True),
+        "__EVDANCE_STORE_URL__": escape(evdance_tracking_url.strip() or "https://eu.evdances.com/es/", quote=True),
         
         "__AMAZON_DISCLOSURE__": escape(
             "En calidad de Afiliado de Amazon, obtengo ingresos por las compras adscritas que cumplen los requisitos aplicables."
