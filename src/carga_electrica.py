@@ -249,15 +249,16 @@ EV_PAGE = r"""<!DOCTYPE html>
         <h3 class="text-lg font-extrabold text-slate-900">EVDANCE portátil Type 2 · hasta 3,68 kW</h3>
         <p class="mt-2 text-sm leading-6 text-slate-600">Opción portátil para vehículos con entrada Type 2 y toma Schuko compatible. La potencia efectiva depende del circuito, la intensidad seleccionada y el límite AC del coche.</p>
         <p class="mt-2 text-sm text-slate-600">Verifica la toma, las protecciones, la longitud del cable y las instrucciones del fabricante. No uses alargadores ni tomas deterioradas.</p>
-        <a href="__EVDANCE_BASIC_URL__" target="_blank" rel="sponsored nofollow noopener noreferrer" class="mt-4 inline-flex rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-bold text-white">Consultar modelo Basic ↗</a>
+        
       </article>
       <article class="rounded-xl border border-slate-200 p-4">
         <h3 class="text-lg font-extrabold text-slate-900">EVDANCE portátil Type 2 · modelo Advanced</h3>
         <p class="mt-2 text-sm leading-6 text-slate-600">Alternativa portátil de la gama. Revisa en la ficha actual las funciones incluidas, la intensidad ajustable y los accesorios suministrados.</p>
         <p class="mt-2 text-sm text-slate-600">Confirma que la toma y la instalación admiten la corriente elegida y compara garantía, devoluciones y asistencia.</p>
-        <a href="__EVDANCE_ADVANCED_URL__" target="_blank" rel="sponsored nofollow noopener noreferrer" class="mt-4 inline-flex rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-bold text-white">Consultar modelo Advanced ↗</a>
+        
       </article>
     </div>
+    <a href="__EVDANCE_STORE_URL__" target="_blank" rel="sponsored nofollow noopener noreferrer" class="mt-5 inline-flex rounded-lg bg-amber-500 px-5 py-3 text-sm font-bold text-slate-950 hover:bg-amber-400">Ver cargadores en la tienda EVDANCE ↗</a>
     <p class="mt-4 text-xs leading-5 text-slate-500">La inclusión comercial no certifica la compatibilidad ni sustituye una evaluación de la instalación por un profesional cualificado. Precios y disponibilidad pueden cambiar.</p>
   </section>
 
@@ -450,7 +451,7 @@ def render_charge_page(
     adsense_client: str = "",
     analytics_id: str = "",
     verification_tag: str = "",
-    evdance_template: str = "",
+    evdance_tracking_url: str = "",
     page_filename: str = "carga-vehiculo-electrico.html",
 ) -> None:
     """Write the EV calculator page using the site's active canonical domain."""
@@ -523,8 +524,8 @@ def render_charge_page(
         "__ADSENSE_HEAD__": adsense_script,
         "__SCHEMA__": json.dumps(schema, ensure_ascii=False).replace("</", "<\\/"),
         "__ANALYTICS_ID__": json.dumps(analytics_id),
-        "__EVDANCE_BASIC_URL__": escape((evdance_template.replace("{destination}", __import__("urllib.parse", fromlist=["quote"]).quote("https://eu.evdances.com/es/products/evdance-single-phase-ev-charger-type-2-16a-3-68-kw-schuko-plug", safe="")) if evdance_template else "https://eu.evdances.com/es/products/evdance-single-phase-ev-charger-type-2-16a-3-68-kw-schuko-plug"), quote=True),
-        "__EVDANCE_ADVANCED_URL__": escape((evdance_template.replace("{destination}", __import__("urllib.parse", fromlist=["quote"]).quote("https://eu.evdances.com/es/products/evdance-schuko-type-2-portable-ev-charger-16a-3-68kw", safe="")) if evdance_template else "https://eu.evdances.com/es/products/evdance-schuko-type-2-portable-ev-charger-16a-3-68kw"), quote=True),
+        "__EVDANCE_STORE_URL__": escape(evdance_tracking_url.strip() or "https://eu.evdances.com/es/", quote=True),
+        
         "__AMAZON_DISCLOSURE__": escape(
             "En calidad de Afiliado de Amazon, obtengo ingresos por las compras adscritas que cumplen los requisitos aplicables."
         ),

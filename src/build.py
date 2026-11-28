@@ -2685,7 +2685,7 @@ def main():
     render_charge_page(
         os.path.join(OUTPUT_DIR, ev_filename), DOMINIO, SITE_NAME,
         ADSENSE_CLIENT, GOOGLE_ANALYTICS_ID, GOOGLE_SITE_VERIFICATION_TAG,
-        str(AFFILIATE_LINK_TEMPLATES.get("evdance", "") or ""), ev_filename
+        str(CFG.get("evdance_tracking_url", "") or ""), ev_filename
     )
     sitemap_urls.append((ev_filename, f"{DOMINIO}/{ev_filename}", "Calculadora de carga para coche eléctrico: tiempo, energía y potencia"))
 
