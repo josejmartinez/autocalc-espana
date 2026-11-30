@@ -528,6 +528,118 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             .no-print, .autocalc-ad-slot { display: none !important; }
             body { background: #fff !important; }
         }
+
+        /* AutoCalc industrial system: sober workshop palette, square geometry, clear controls. */
+        :root {
+            --ac-ink: #202a31;
+            --ac-ink-soft: #34414a;
+            --ac-steel: #e8ecef;
+            --ac-steel-light: #f3f5f6;
+            --ac-line: #c8d0d5;
+            --ac-orange: #d65b22;
+            --ac-orange-dark: #b94716;
+            --ac-paper: #f2f3f3;
+        }
+        html { background: var(--ac-paper); }
+        body {
+            background: var(--ac-paper) !important;
+            color: #27343b !important;
+            font-family: Arial, Helvetica, sans-serif !important;
+            letter-spacing: .005em;
+        }
+        header {
+            background: var(--ac-ink) !important;
+            border-bottom: 4px solid var(--ac-orange);
+            box-shadow: 0 2px 8px rgb(23 32 38 / 14%) !important;
+        }
+        header .text-amber-400 { color: #f1a36f !important; }
+        header nav a, header nav button {
+            border-radius: 4px !important;
+            letter-spacing: .01em;
+            font-weight: 600;
+        }
+        header nav a:not([href="carga-vehiculo-electrico.html"]),
+        header nav button {
+            background: #303b43 !important;
+            border-color: #53616a !important;
+            color: #f3f5f6 !important;
+        }
+        header nav a:not([href="carga-vehiculo-electrico.html"]):hover,
+        header nav button:hover { background: #45535d !important; }
+        header nav a[href="carga-vehiculo-electrico.html"] {
+            background: var(--ac-orange) !important;
+            color: #fff !important;
+        }
+        main > div:first-child h1 {
+            color: var(--ac-ink) !important;
+            letter-spacing: -.025em;
+            font-weight: 800;
+        }
+        main > div:first-child p { color: #58656d !important; }
+        main > .grid {
+            background: #dce1e4 !important;
+            border: 1px solid #c5cdd2;
+            border-radius: 7px !important;
+            padding: 5px !important;
+        }
+        main > .grid button {
+            border-radius: 4px !important;
+            box-shadow: none !important;
+            min-height: 42px;
+        }
+        main > .grid button.bg-white {
+            background: var(--ac-ink) !important;
+            color: #fff !important;
+            box-shadow: inset 0 -3px 0 var(--ac-orange) !important;
+        }
+        main section > div.bg-white {
+            border-color: var(--ac-line) !important;
+            border-radius: 10px !important;
+            box-shadow: 0 2px 5px rgb(32 42 49 / 5%) !important;
+        }
+        main section .bg-slate-50.rounded-xl,
+        main section .bg-slate-50.rounded-lg {
+            background: var(--ac-steel-light) !important;
+            border-color: #d2d9dd !important;
+            border-radius: 6px !important;
+        }
+        main section h2, main section h3 { color: var(--ac-ink-soft); }
+        main section input:not([type="checkbox"]):not([type="radio"]),
+        main section select, main section textarea {
+            border-color: #aeb9c0 !important;
+            border-radius: 5px !important;
+            background-color: #fff !important;
+            color: #202a31 !important;
+            box-shadow: inset 0 1px 2px rgb(32 42 49 / 4%);
+        }
+        main section input:focus,
+        main section select:focus,
+        main section textarea:focus {
+            outline: 2px solid rgb(214 91 34 / 28%) !important;
+            border-color: var(--ac-orange) !important;
+        }
+        main section button, main section a.inline-flex {
+            border-radius: 5px !important;
+            font-weight: 700;
+        }
+        main section table th {
+            background: #e6eaed !important;
+            color: var(--ac-ink) !important;
+        }
+        main section table td, main section table th { border-color: #cbd3d8 !important; }
+        footer {
+            background: var(--ac-ink) !important;
+            border-top: 4px solid var(--ac-orange);
+        }
+        #cookie-banner { background: rgb(32 42 49 / 97%) !important; }
+        a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+            outline: 3px solid #e58b50 !important;
+            outline-offset: 2px;
+        }
+        @media (max-width: 640px) {
+            header { border-bottom-width: 3px; }
+            main section > div.bg-white { border-radius: 7px !important; }
+        }
     </style>
     __ADSENSE_HEAD__
     <script type="application/ld+json">
