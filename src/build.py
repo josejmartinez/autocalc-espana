@@ -640,6 +640,49 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             header { border-bottom-width: 3px; }
             main section > div.bg-white { border-radius: 7px !important; }
         }
+
+        /* Global component pass: target the actual Tailwind utility markup used across calculators. */
+        main [class*="rounded"] { border-radius: 5px !important; }
+        main [class*="shadow"] { box-shadow: 0 1px 3px rgb(32 42 49 / 8%) !important; }
+        main [class*="bg-white"] {
+            border-color: #c7d0d5 !important;
+            box-shadow: 0 1px 3px rgb(32 42 49 / 7%) !important;
+        }
+        main [class*="bg-slate-50"],
+        main [class*="bg-gray-50"] { background-color: #edf0f2 !important; }
+        main [class*="bg-slate-100"],
+        main [class*="bg-gray-100"] { background-color: #e4e8eb !important; }
+        main [class*="bg-slate-200"],
+        main [class*="bg-gray-200"] { background-color: #d7dde1 !important; }
+        main [class*="border-slate-100"],
+        main [class*="border-slate-200"],
+        main [class*="border-gray-200"] { border-color: #c5cdd2 !important; }
+        main [class*="text-slate-900"],
+        main [class*="text-gray-900"] { color: #202a31 !important; }
+        main [class*="text-slate-700"],
+        main [class*="text-slate-600"],
+        main [class*="text-gray-700"],
+        main [class*="text-gray-600"] { color: #4a5962 !important; }
+        main input:not([type="checkbox"]):not([type="radio"]),
+        main select, main textarea {
+            border-radius: 4px !important;
+            border-color: #aeb9c0 !important;
+            box-shadow: inset 0 1px 2px rgb(32 42 49 / 5%) !important;
+        }
+        main button, main a[role="button"] { border-radius: 4px !important; }
+        main [class*="bg-emerald-50"],
+        main [class*="bg-green-50"] {
+            background-color: #e5f1eb !important;
+            border-color: #8eb6a0 !important;
+        }
+        main [class*="text-emerald-"],
+        main [class*="text-green-"] { color: #235a3d !important; }
+        main [class*="bg-amber-50"] { background-color: #f7eee3 !important; }
+        main [class*="text-amber-800"] { color: #8a431d !important; }
+        main [class*="bg-blue-50"] { background-color: #e8eef2 !important; }
+        @media (max-width: 640px) {
+            main [class*="rounded"] { border-radius: 4px !important; }
+        }
     </style>
     __ADSENSE_HEAD__
     <script type="application/ld+json">
