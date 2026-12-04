@@ -75,9 +75,13 @@ def main() -> int:
     if battery_energy != 36 or round(grid_energy, 1) != 40.0 or round(estimated_cost, 2) != 8.00 or (minutes // 60, minutes % 60) != (5, 24):
         raise AssertionError("La comprobación numérica del ejemplo inicial no coincide con la fórmula.")
 
-    # The page must not imply an EVDANCE endorsement or commission before publisher approval.
-    if "EVDANCE" in page.upper() or "comisión del 15 %" in page.lower():
-        raise AssertionError("Se ha añadido una promoción de marca no aprobada a la guía independiente.")
+    # EVDANCE is an approved affiliate placement; verify the disclosure and tracked generic-store CTA.
+    if "AutoCalc España puede recibir una comisión" not in page:
+        raise AssertionError("Falta la divulgación de afiliación de EVDANCE.")
+    if "Ver cargadores en la tienda EVDANCE" not in page or "__EVDANCE_STORE_URL__" in page:
+        raise AssertionError("Falta el CTA genérico de EVDANCE o quedó sin resolver su URL.")
+    if 'rel="sponsored nofollow noopener noreferrer"' not in page:
+        raise AssertionError("El enlace de afiliado de EVDANCE debe llevar rel sponsored/nofollow.")
 
     # Ensure all three independent charging constraints and the simplified model caveat are present.
     if "curva de carga real" not in page or "potencia efectiva" not in page:
