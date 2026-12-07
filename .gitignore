@@ -11,4 +11,9 @@ venv/
 public/
 # Datos fuente y artefactos generados (no versionar datasets grandes)
 build/
-data/
+data/*
+# Índices de catálogos de afiliados: pequeños y publicados (los genera feeds.yml)
+!data/feeds/
+
+# Rust
+rust/target/

@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = ["autocalc-feeds"]
+
+[workspace.package]
+edition = "2021"
+license = "UNLICENSED"
+publish = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

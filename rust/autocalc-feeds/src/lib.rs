@@ -1,0 +1,624 @@
+//! Ingesta de los catálogos de productos de las redes de afiliación (Awin y Effinity).
+//!
+//! Lee los feeds CSV (con o sin gzip), los normaliza a [`Offer`] y genera dos índices
+//! compactos que la web puede publicar:
+//!
+//! * [`TyreIndex`]: ofertas de neumáticos agrupadas por medida (ancho/perfil R llanta).
+//! * [`EanMatch`]: recambios con el mismo EAN en varias tiendas, para comparar precio.
+//!
+//! El crate no descarga nada ni conoce claves de API: el workflow descarga los ficheros
+//! y se los pasa al binario.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::fmt;
+use std::fs::File;
+use std::io::{BufReader, Read};
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+
+/// Red de afiliación de la que procede un feed. Cada una usa un formato de CSV distinto.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Network {
+    /// Awin: CSV separado por comas, columnas `aw_*`/`search_price`.
+    Awin,
+    /// Effinity: CSV separado por punto y coma, columnas de Google Shopping y `pneu_*`.
+    Effinity,
+}
+
+#[derive(Debug)]
+pub enum FeedError {
+    Io(std::io::Error),
+    Csv(csv::Error),
+    MissingColumn {
+        merchant: String,
+        column: &'static str,
+    },
+}
+
+impl fmt::Display for FeedError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            FeedError::Io(e) => write!(f, "error de lectura: {e}"),
+            FeedError::Csv(e) => write!(f, "CSV no válido: {e}"),
+            FeedError::MissingColumn { merchant, column } => {
+                write!(
+                    f,
+                    "el feed de {merchant} no tiene la columna obligatoria «{column}»"
+                )
+            }
+        }
+    }
+}
+
+impl std::error::Error for FeedError {}
+
+impl From<std::io::Error> for FeedError {
+    fn from(e: std::io::Error) -> Self {
+        FeedError::Io(e)
+    }
+}
+
+impl From<csv::Error> for FeedError {
+    fn from(e: csv::Error) -> Self {
+        FeedError::Csv(e)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Season {
+    Verano,
+    Invierno,
+    TodoElAno,
+}
+
+/// Medida y datos técnicos de un neumático.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TyreSpec {
+    pub width: u16,
+    pub profile: u16,
+    pub rim: u16,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub load_index: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub speed_rating: Option<char>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub season: Option<Season>,
+    /// Etiqueta europea: eficiencia de combustible (A–E).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fuel_class: Option<char>,
+    /// Etiqueta europea: adherencia en mojado (A–E).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wet_class: Option<char>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub noise_db: Option<u8>,
+}
+
+impl TyreSpec {
+    /// Clave estable de la medida, p. ej. `205-55-16`.
+    pub fn size_key(&self) -> String {
+        format!("{}-{}-{}", self.width, self.profile, self.rim)
+    }
+
+    /// Medida legible, p. ej. `205/55 R16`.
+    pub fn size_label(&self) -> String {
+        format!("{}/{} R{}", self.width, self.profile, self.rim)
+    }
+
+    fn plausible(&self) -> bool {
+        (125..=355).contains(&self.width)
+            && (25..=85).contains(&self.profile)
+            && (12..=24).contains(&self.rim)
+    }
+}
+
+/// Oferta normalizada de cualquier tienda.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Offer {
+    pub merchant: String,
+    pub product_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ean: Option<String>,
+    pub title: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub brand: Option<String>,
+    pub category: String,
+    pub price_eur: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shipping_eur: Option<f64>,
+    /// Enlace de afiliado que entrega la propia red (ya lleva el seguimiento).
+    pub url: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub image: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tyre: Option<TyreSpec>,
+}
+
+/// Abre un feed descargado, descomprimiéndolo si termina en `.gz`.
+pub fn open_feed(path: &Path) -> Result<Box<dyn Read>, FeedError> {
+    let file = BufReader::new(File::open(path)?);
+    let gz = path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("gz"));
+    Ok(if gz {
+        Box::new(flate2::read::MultiGzDecoder::new(file))
+    } else {
+        Box::new(file)
+    })
+}
+
+/// Lee un feed completo y devuelve sus ofertas válidas. Las filas sin precio,
+/// sin enlace HTTPS o sin título se descartan.
+pub fn read_feed<R: Read>(
+    network: Network,
+    merchant: &str,
+    reader: R,
+) -> Result<Vec<Offer>, FeedError> {
+    let delimiter = match network {
+        Network::Awin => b',',
+        Network::Effinity => b';',
+    };
+    let mut csv = csv::ReaderBuilder::new()
+        .delimiter(delimiter)
+        .flexible(true)
+        .from_reader(reader);
+    let headers = csv.headers()?.clone();
+    let index: HashMap<&str, usize> = headers
+        .iter()
+        .enumerate()
+        .map(|(i, h)| (h.trim(), i))
+        .collect();
+    let col = |names: &[&str]| names.iter().find_map(|n| index.get(n).copied());
+    let required = |names: &[&'static str]| {
+        col(names).ok_or(FeedError::MissingColumn {
+            merchant: merchant.to_string(),
+            column: names[0],
+        })
+    };
+
+    let (id, title, price, url) = match network {
+        Network::Awin => (
+            required(&["aw_product_id"])?,
+            required(&["product_name"])?,
+            required(&["search_price"])?,
+            required(&["aw_deep_link"])?,
+        ),
+        Network::Effinity => (
+            required(&["id"])?,
+            required(&["title"])?,
+            required(&["price"])?,
+            required(&["link"])?,
+        ),
+    };
+    let ean = col(&["ean", "gtin"]);
+    let brand = col(&["brand_name", "brand"]);
+    let shipping = col(&["delivery_cost", "shipping_cost"]);
+    let image = col(&["aw_image_url", "merchant_image_url", "image_link"]);
+    let category_cols: Vec<usize> = match network {
+        Network::Awin => [
+            "merchant_product_category_path",
+            "merchant_category",
+            "category_name",
+        ]
+        .iter()
+        .filter_map(|n| index.get(n).copied())
+        .collect(),
+        Network::Effinity => [
+            "category",
+            "category_level2",
+            "category_level3",
+            "category_level4",
+        ]
+        .iter()
+        .filter_map(|n| index.get(n).copied())
+        .collect(),
+    };
+    let pneu = |name: &str| index.get(name).copied();
+    let (pw, ph, pd, pc, pv, ps, pf, pwet, pn) = (
+        pneu("pneu_largeur"),
+        pneu("pneu_hauteur"),
+        pneu("pneu_diametre"),
+        pneu("pneu_charge"),
+        pneu("pneu_vitesse"),
+        pneu("pneu_saison"),
+        pneu("pneu_fueleconomy"),
+        pneu("pneu_wetadhesion"),
+        pneu("pneu_noisedb"),
+    );
+
+    let mut offers = Vec::new();
+    for record in csv.records() {
+        let record = record?;
+        let get = |i: Option<usize>| {
+            i.and_then(|i| record.get(i))
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+        };
+        let (Some(product_id), Some(title), Some(price), Some(url)) = (
+            get(Some(id)),
+            get(Some(title)),
+            get(Some(price)).and_then(parse_price),
+            get(Some(url)),
+        ) else {
+            continue;
+        };
+        if !url.starts_with("https://") || !(0.01..100_000.0).contains(&price) {
+            continue;
+        }
+        let category = match network {
+            // Awin: varias columnas posibles; vale la primera que venga rellena en la fila.
+            Network::Awin => category_cols
+                .iter()
+                .find_map(|&i| get(Some(i)))
+                .unwrap_or("")
+                .to_string(),
+            // Effinity: niveles de categoría, del más general al más concreto.
+            Network::Effinity => category_cols
+                .iter()
+                .filter_map(|&i| get(Some(i)))
+                .collect::<Vec<_>>()
+                .join(" > "),
+        };
+
+        let tyre = match (get(pw), get(ph), get(pd)) {
+            (Some(w), Some(h), Some(d)) => Some(TyreSpec {
+                width: w.parse().unwrap_or(0),
+                profile: h.parse().unwrap_or(0),
+                rim: d.trim_start_matches(['R', 'r']).parse().unwrap_or(0),
+                load_index: get(pc).and_then(|s| s.parse().ok()),
+                speed_rating: get(pv).and_then(single_letter),
+                season: get(ps).and_then(parse_season),
+                fuel_class: get(pf).and_then(single_letter),
+                wet_class: get(pwet).and_then(single_letter),
+                noise_db: get(pn).and_then(|s| s.trim_end_matches("dB").trim().parse().ok()),
+            }),
+            _ if is_tyre_category(&category) || title.to_lowercase().starts_with("neum") => {
+                parse_tyre_title(title).map(|mut t| {
+                    // La categoría de la tienda suele decir la temporada aunque el título no.
+                    t.season = t.season.or_else(|| parse_season(&category));
+                    t
+                })
+            }
+            _ => None,
+        }
+        .filter(TyreSpec::plausible);
+
+        offers.push(Offer {
+            merchant: merchant.to_string(),
+            product_id: product_id.to_string(),
+            ean: get(ean).map(normalize_ean).filter(|e| e.len() >= 8),
+            title: title.to_string(),
+            brand: get(brand).map(str::to_string),
+            category,
+            price_eur: price,
+            shipping_eur: get(shipping).and_then(parse_price),
+            url: url.to_string(),
+            image: get(image)
+                .filter(|u| u.starts_with("https://"))
+                .map(str::to_string),
+            tyre,
+        });
+    }
+    Ok(offers)
+}
+
+fn parse_price(s: &str) -> Option<f64> {
+    let cleaned: String = s
+        .trim()
+        .trim_end_matches("EUR")
+        .trim_end_matches('€')
+        .trim()
+        .replace(',', ".");
+    cleaned.parse::<f64>().ok().filter(|p| p.is_finite())
+}
+
+fn single_letter(s: &str) -> Option<char> {
+    let mut chars = s.chars().filter(|c| c.is_ascii_alphabetic());
+    let c = chars.next()?.to_ascii_uppercase();
+    chars.next().is_none().then_some(c)
+}
+
+fn parse_season(s: &str) -> Option<Season> {
+    let s = s.to_lowercase();
+    if ["all", "estaci", "todo", "4season", "4 season"]
+        .iter()
+        .any(|k| s.contains(k))
+    {
+        Some(Season::TodoElAno)
+    } else if s.contains("invier") || s.contains("winter") || s.contains("hiver") {
+        Some(Season::Invierno)
+    } else if s.contains("veran") || s.contains("summer") || s.contains("été") {
+        Some(Season::Verano)
+    } else {
+        None
+    }
+}
+
+fn is_tyre_category(category: &str) -> bool {
+    let c = category.to_lowercase();
+    c.contains("neumátic") || c.contains("neumatic")
+}
+
+fn normalize_ean(s: &str) -> String {
+    s.chars()
+        .filter(char::is_ascii_digit)
+        .collect::<String>()
+        .trim_start_matches('0')
+        .to_string()
+}
+
+/// Extrae la medida de títulos como `Hankook Ventus 205/55 R16 91V` o `205/55ZR17 94W`.
+pub fn parse_tyre_title(title: &str) -> Option<TyreSpec> {
+    let b = title.as_bytes();
+    let digits = |from: usize| b[from..].iter().take_while(|c| c.is_ascii_digit()).count();
+    for start in 0..b.len() {
+        if start > 0 && b[start - 1].is_ascii_digit() {
+            continue;
+        }
+        if digits(start) != 3 {
+            continue;
+        }
+        let mut i = start + 3;
+        if b.get(i) != Some(&b'/') {
+            continue;
+        }
+        i += 1;
+        let pl = digits(i);
+        if pl != 2 {
+            continue;
+        }
+        let profile = &title[i..i + 2];
+        i += 2;
+        while matches!(b.get(i), Some(b' ')) {
+            i += 1;
+        }
+        if matches!(b.get(i), Some(b'Z' | b'z')) {
+            i += 1;
+        }
+        if !matches!(b.get(i), Some(b'R' | b'r')) {
+            continue;
+        }
+        i += 1;
+        while matches!(b.get(i), Some(b' ')) {
+            i += 1;
+        }
+        let rl = digits(i);
+        if rl != 2 {
+            continue;
+        }
+        let rim = &title[i..i + 2];
+        i += 2;
+        while matches!(b.get(i), Some(b' ')) {
+            i += 1;
+        }
+        let ll = digits(i).min(3);
+        let load_index = (ll >= 2).then(|| title[i..i + ll].parse().ok()).flatten();
+        let speed_rating = if ll >= 2 {
+            b.get(i + ll)
+                .filter(|c| c.is_ascii_alphabetic())
+                .map(|c| c.to_ascii_uppercase() as char)
+        } else {
+            None
+        };
+        let spec = TyreSpec {
+            width: title[start..start + 3].parse().ok()?,
+            profile: profile.parse().ok()?,
+            rim: rim.parse().ok()?,
+            load_index,
+            speed_rating,
+            season: parse_season(title),
+            fuel_class: None,
+            wet_class: None,
+            noise_db: None,
+        };
+        return spec.plausible().then_some(spec);
+    }
+    None
+}
+
+/// Oferta de neumático dentro del índice por medida.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TyreOffer {
+    pub merchant: String,
+    pub title: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub brand: Option<String>,
+    pub price_eur: f64,
+    pub url: String,
+    #[serde(flatten)]
+    pub spec: TyreSpec,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TyreSize {
+    pub label: String,
+    /// Número total de ofertas de esta medida antes de recortar a las `top` más baratas.
+    pub offer_count: usize,
+    pub min_price_eur: f64,
+    pub merchants: BTreeSet<String>,
+    pub offers: Vec<TyreOffer>,
+}
+
+/// Neumáticos por medida (`205-55-16` → ofertas más baratas).
+pub type TyreIndex = BTreeMap<String, TyreSize>;
+
+/// Agrupa los neumáticos por medida. `excluded_merchants` deja fuera tiendas cuyos
+/// neumáticos no generan comisión (AUTODOC no paga comisión por neumáticos).
+pub fn build_tyre_index(
+    offers: &[Offer],
+    top: usize,
+    excluded_merchants: &BTreeSet<String>,
+) -> TyreIndex {
+    let mut by_size: BTreeMap<String, Vec<&Offer>> = BTreeMap::new();
+    for offer in offers {
+        if excluded_merchants.contains(&offer.merchant) {
+            continue;
+        }
+        if let Some(spec) = &offer.tyre {
+            by_size.entry(spec.size_key()).or_default().push(offer);
+        }
+    }
+    by_size
+        .into_iter()
+        .map(|(key, mut list)| {
+            list.sort_by(|a, b| {
+                a.price_eur
+                    .total_cmp(&b.price_eur)
+                    .then_with(|| a.title.cmp(&b.title))
+            });
+            let spec = list[0].tyre.as_ref().expect("solo hay ofertas con medida");
+            let size = TyreSize {
+                label: spec.size_label(),
+                offer_count: list.len(),
+                min_price_eur: list[0].price_eur,
+                merchants: list.iter().map(|o| o.merchant.clone()).collect(),
+                offers: list
+                    .iter()
+                    .take(top)
+                    .map(|o| TyreOffer {
+                        merchant: o.merchant.clone(),
+                        title: o.title.clone(),
+                        brand: o.brand.clone(),
+                        price_eur: o.price_eur,
+                        url: o.url.clone(),
+                        spec: o.tyre.clone().expect("filtrado arriba"),
+                    })
+                    .collect(),
+            };
+            (key, size)
+        })
+        .collect()
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MatchedOffer {
+    pub merchant: String,
+    pub price_eur: f64,
+    pub url: String,
+}
+
+/// Mismo producto (mismo EAN) a la venta en varias tiendas.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EanMatch {
+    pub ean: String,
+    pub title: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub brand: Option<String>,
+    pub category: String,
+    /// Diferencia entre la tienda más cara y la más barata, en euros.
+    pub spread_eur: f64,
+    pub offers: Vec<MatchedOffer>,
+}
+
+/// Recambios (no neumáticos) con el mismo EAN en al menos dos tiendas, ordenados por
+/// la diferencia de precio de mayor a menor.
+pub fn build_ean_matches(offers: &[Offer], limit: usize) -> Vec<EanMatch> {
+    let mut by_ean: BTreeMap<&str, Vec<&Offer>> = BTreeMap::new();
+    for offer in offers.iter().filter(|o| o.tyre.is_none()) {
+        if let Some(ean) = &offer.ean {
+            by_ean.entry(ean).or_default().push(offer);
+        }
+    }
+    let mut matches: Vec<EanMatch> = by_ean
+        .into_iter()
+        .filter_map(|(ean, list)| {
+            // La oferta más barata de cada tienda.
+            let mut best: BTreeMap<&str, &Offer> = BTreeMap::new();
+            for o in list {
+                best.entry(&o.merchant)
+                    .and_modify(|cur| {
+                        if o.price_eur < cur.price_eur {
+                            *cur = o
+                        }
+                    })
+                    .or_insert(o);
+            }
+            if best.len() < 2 {
+                return None;
+            }
+            let mut offers: Vec<&Offer> = best.into_values().collect();
+            offers.sort_by(|a, b| a.price_eur.total_cmp(&b.price_eur));
+            let first = offers[0];
+            let spread = offers[offers.len() - 1].price_eur - first.price_eur;
+            Some(EanMatch {
+                ean: ean.to_string(),
+                title: first.title.clone(),
+                brand: first.brand.clone(),
+                category: first.category.clone(),
+                spread_eur: (spread * 100.0).round() / 100.0,
+                offers: offers
+                    .iter()
+                    .map(|o| MatchedOffer {
+                        merchant: o.merchant.clone(),
+                        price_eur: o.price_eur,
+                        url: o.url.clone(),
+                    })
+                    .collect(),
+            })
+        })
+        .collect();
+    matches.sort_by(|a, b| {
+        b.spread_eur
+            .total_cmp(&a.spread_eur)
+            .then_with(|| a.ean.cmp(&b.ean))
+    });
+    matches.truncate(limit);
+    matches
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn titulo_con_medida_completa() {
+        let t = parse_tyre_title("Neumático Michelin Primacy 4 205/55 R16 91V").unwrap();
+        assert_eq!((t.width, t.profile, t.rim), (205, 55, 16));
+        assert_eq!(t.load_index, Some(91));
+        assert_eq!(t.speed_rating, Some('V'));
+    }
+
+    #[test]
+    fn titulo_zr_sin_espacios() {
+        let t = parse_tyre_title("Pirelli P Zero 225/40ZR18 92Y XL").unwrap();
+        assert_eq!(t.size_key(), "225-40-18");
+        assert_eq!(t.speed_rating, Some('Y'));
+    }
+
+    #[test]
+    fn titulo_sin_medida() {
+        assert!(parse_tyre_title("Kit de distribución Gates K015603XS").is_none());
+        assert!(parse_tyre_title("Escobilla 1234/56 R12").is_none());
+    }
+
+    #[test]
+    fn precio_con_coma_y_moneda() {
+        assert_eq!(parse_price("93,50 EUR"), Some(93.5));
+        assert_eq!(parse_price("abc"), None);
+    }
+
+    #[test]
+    fn temporadas() {
+        assert_eq!(parse_season("All Seasons"), Some(Season::TodoElAno));
+        assert_eq!(
+            parse_season("Neumáticos 4 estaciones"),
+            Some(Season::TodoElAno)
+        );
+        assert_eq!(
+            parse_season("Nexen N blue 4Season 205/60 R16 92H"),
+            Some(Season::TodoElAno)
+        );
+        assert_eq!(
+            parse_season("Michelin CrossClimate 4 Seasons"),
+            Some(Season::TodoElAno)
+        );
+        assert_eq!(parse_season("Invierno"), Some(Season::Invierno));
+        assert_eq!(parse_season("Verano"), Some(Season::Verano));
+    }
+
+    #[test]
+    fn ean_sin_ceros_iniciales() {
+        assert_eq!(normalize_ean("05414465195143"), "5414465195143");
+    }
+}
