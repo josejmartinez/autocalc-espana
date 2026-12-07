@@ -91,6 +91,9 @@ jobs:
       - name: Validate affiliate disclosures and tracking links
         run: python scripts/test_affiliate_monetization.py
 
+      - name: Validate Awin deeplink generation from config
+        run: python scripts/test_awin_config.py
+
       - name: Test domain migration in both modes
         run: python scripts/test_domain_switch.py
 
