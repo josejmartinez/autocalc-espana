@@ -6,23 +6,26 @@ Esta lista recoge lo que queda pendiente para monetizar autocalc.es. Cada paso i
 
 ## 1. Afiliados
 
-### Norauto (Awin)
+### Estado (7 de diciembre de 2026)
 
-El generador ya construye los deeplinks de Awin. Solo falta el ID del anunciante.
+| Comercio | Red | Configuración | Estado |
+| --- | --- | --- | --- |
+| AUTODOC ES | Awin (awinmid 120163) | `awin_advertiser_ids.autodoc` | Activo en todos los enlaces a autodoc.es |
+| Norauto ES | Effinity (id_compteur 23335562) | `affiliate_link_templates.norauto` | Activo en todos los enlaces a norauto.es |
+| EVDANCE | Awin (awinmid 67740) | `affiliate_link_templates.evdance` | Ya estaba activo |
 
-1. **Tú:** entra en Awin → *Anunciantes* → *Mis programas*. Busca Norauto ES. Copia el número de la columna *ID* (es el `awinmid`).
-2. **Tú:** en GitHub, edita `config.json` y pega el número en `"awin_advertiser_ids": { "norauto": "AQUÍ" }`. Haz commit en `main`.
-3. **El repositorio:** se regenera la web. Todos los enlaces a norauto.es pasan a `https://www.awin1.com/cread.php?awinmid=…&awinaffid=3126791&ued=…`. Llevan `rel="sponsored"` y la etiqueta visible «Enlace de afiliado».
+Notas de las condiciones de cada programa:
 
-Tu ID de publisher de Awin (`awinaffid=3126791`) ya figura en la configuración. Para cualquier otro comercio aprobado en Awin, añade su línea `"comercio": "awinmid"` en el mismo bloque. Los comercios válidos están en `AFFILIATE_PARTNER_DOMAINS`, dentro de `src/build.py`.
+- **AUTODOC (Awin):** no paga comisión por neumáticos. Prohíbe pujar por la marca y los anuncios CSS/Bing. Cookie de 45 días según el programa.
+- **Norauto (Effinity):** Effinity marca el programa como «inactivo» hasta que entren clics o ventas. Se activa solo.
+- El deeplink fijo `tidd.ly` de AUTODOC que hay en `affiliate_fixed_deeplinks` ya no se usa, porque la plantilla de Awin tiene prioridad.
 
-### AUTODOC ES (Effinity u otra red)
+### Añadir otro comercio
 
-Ahora mismo solo hay un deeplink fijo (`tidd.ly`, búsqueda «alternador»). El resto de enlaces a autodoc.es salen directos y no generan comisión.
-
-1. **Tú:** en el panel de la red donde aprobaron AUTODOC ES, abre el generador de enlaces profundos (*deeplink*). Genera uno hacia `https://www.autodoc.es/` y fíjate en qué parte del enlace va la URL de destino.
-2. **Tú:** sustituye la URL de destino por `{destination}` y pega el resultado en `affiliate_link_templates.autodoc`. Si la red solo da enlaces cortos fijos (tipo `tidd.ly`), añádelos uno a uno en `affiliate_fixed_deeplinks.autodoc`.
-3. Si no lo ves claro, pásale a Claude un enlace de ejemplo generado por la red y él rellena la plantilla.
+- **Awin:** añade `"comercio": "awinmid"` en `awin_advertiser_ids`. El awinmid es el «Identificador» que aparece en la ficha del anunciante.
+- **Effinity u otra red:** genera un deeplink en el panel, sustituye la URL de destino por `{destination}` y pega el resultado en `affiliate_link_templates`.
+- El comercio tiene que estar en `AFFILIATE_PARTNER_DOMAINS` (`src/build.py`).
+- Pendiente: **Neumaticos ES** (Awin 11552) y **Motoblouz ES** (Effinity) están aprobados, pero la web no los enlaza todavía.
 
 ### Amazon
 
