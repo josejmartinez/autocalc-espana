@@ -203,7 +203,6 @@ pub fn read_feed<R: Read>(
         ]
         .iter()
         .filter_map(|n| index.get(n).copied())
-        .take(1)
         .collect(),
         Network::Effinity => [
             "category",
@@ -247,11 +246,20 @@ pub fn read_feed<R: Read>(
         if !url.starts_with("https://") || !(0.01..100_000.0).contains(&price) {
             continue;
         }
-        let category = category_cols
-            .iter()
-            .filter_map(|&i| get(Some(i)))
-            .collect::<Vec<_>>()
-            .join(" > ");
+        let category = match network {
+            // Awin: varias columnas posibles; vale la primera que venga rellena en la fila.
+            Network::Awin => category_cols
+                .iter()
+                .find_map(|&i| get(Some(i)))
+                .unwrap_or("")
+                .to_string(),
+            // Effinity: niveles de categoría, del más general al más concreto.
+            Network::Effinity => category_cols
+                .iter()
+                .filter_map(|&i| get(Some(i)))
+                .collect::<Vec<_>>()
+                .join(" > "),
+        };
 
         let tyre = match (get(pw), get(ph), get(pd)) {
             (Some(w), Some(h), Some(d)) => Some(TyreSpec {
@@ -266,7 +274,11 @@ pub fn read_feed<R: Read>(
                 noise_db: get(pn).and_then(|s| s.trim_end_matches("dB").trim().parse().ok()),
             }),
             _ if is_tyre_category(&category) || title.to_lowercase().starts_with("neum") => {
-                parse_tyre_title(title)
+                parse_tyre_title(title).map(|mut t| {
+                    // La categoría de la tienda suele decir la temporada aunque el título no.
+                    t.season = t.season.or_else(|| parse_season(&category));
+                    t
+                })
             }
             _ => None,
         }
@@ -309,7 +321,10 @@ fn single_letter(s: &str) -> Option<char> {
 
 fn parse_season(s: &str) -> Option<Season> {
     let s = s.to_lowercase();
-    if s.contains("all") || s.contains("estaci") || s.contains("todo") {
+    if ["all", "estaci", "todo", "4season", "4 season"]
+        .iter()
+        .any(|k| s.contains(k))
+    {
         Some(Season::TodoElAno)
     } else if s.contains("invier") || s.contains("winter") || s.contains("hiver") {
         Some(Season::Invierno)
@@ -588,6 +603,14 @@ mod tests {
         assert_eq!(parse_season("All Seasons"), Some(Season::TodoElAno));
         assert_eq!(
             parse_season("Neumáticos 4 estaciones"),
+            Some(Season::TodoElAno)
+        );
+        assert_eq!(
+            parse_season("Nexen N blue 4Season 205/60 R16 92H"),
+            Some(Season::TodoElAno)
+        );
+        assert_eq!(
+            parse_season("Michelin CrossClimate 4 Seasons"),
             Some(Season::TodoElAno)
         );
         assert_eq!(parse_season("Invierno"), Some(Season::Invierno));

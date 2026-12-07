@@ -66,6 +66,17 @@ fn awin_gzip_precio_con_coma_y_medida_en_el_titulo() {
 }
 
 #[test]
+fn awin_usa_la_primera_categoria_rellena() {
+    let neumaticos = load(Network::Awin, "neumaticos", "neumaticos_awin.csv.gz");
+    // merchant_product_category_path viene vacía en este feed; se usa merchant_category.
+    assert_eq!(neumaticos.len(), 2);
+    assert!(neumaticos
+        .iter()
+        .all(|o| o.category.starts_with("Neumáticos")));
+    assert!(neumaticos.iter().all(|o| o.tyre.is_some()));
+}
+
+#[test]
 fn indice_de_neumaticos_excluye_autodoc_y_ordena_por_precio() {
     let offers = all_offers();
     let excluded: BTreeSet<String> = ["autodoc".to_string()].into();
@@ -83,6 +94,27 @@ fn indice_de_neumaticos_excluye_autodoc_y_ordena_por_precio() {
     assert_eq!(
         size.merchants,
         BTreeSet::from(["neumaticos".to_string(), "norauto".to_string()])
+    );
+
+    let nexen = size
+        .offers
+        .iter()
+        .find(|o| o.title.starts_with("Nexen"))
+        .unwrap();
+    assert_eq!(
+        nexen.spec.season,
+        Some(Season::TodoElAno),
+        "4Season en el título"
+    );
+    let hankook_awin = size
+        .offers
+        .iter()
+        .find(|o| o.merchant == "neumaticos" && o.title.starts_with("Hankook"))
+        .unwrap();
+    assert_eq!(
+        hankook_awin.spec.season,
+        Some(Season::Verano),
+        "temporada tomada de la categoría"
     );
 
     let top1 = build_tyre_index(&offers, 1, &excluded);
