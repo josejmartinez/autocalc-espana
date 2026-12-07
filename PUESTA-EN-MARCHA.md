@@ -33,13 +33,12 @@ El tag `autocalces-21` ya está en todos los enlaces de Amazon. **Tú:** confirm
 
 ## 2. Despliegue en Vercel
 
-- **Hecho:** `vercel.json` define el build (`python3 src/build.py`, reseñas y guía de cargadores) y la salida en `public/`. El proyecto `autocalc-espana` de Vercel queda conectado al repositorio. Cada push a `main` despliega y cada PR genera una preview.
-- **CI:** GitHub Actions sigue ejecutando todas las validaciones. Mientras el dominio apunte a GitHub Pages, también publica allí.
-- **Tú, cuando la preview de Vercel esté verificada:**
-  1. En Vercel → proyecto `autocalc-espana` → *Domains*, añade `autocalc.es` y `www.autocalc.es`.
-  2. En Piensa Solutions, cambia los registros DNS que indique Vercel (normalmente `A @ → 76.76.21.21` y `CNAME www → cname.vercel-dns.com`). Elimina los registros A de GitHub Pages (185.199.108-111.153). **No toques** los TXT de verificación ni los MX.
-  3. Espera a que Vercel marque el dominio como válido con HTTPS. Después, en GitHub → *Settings* → *Pages*, quita el dominio personalizado. Pide a Claude que retire el job `deploy` del workflow (las validaciones se mantienen).
-  4. En Search Console, vuelve a enviar `https://autocalc.es/sitemap.xml`.
+Hecho el 7 de diciembre de 2026.
+
+- autocalc.es apunta a Vercel (registros A 216.198.79.1 y 64.29.17.1); www.autocalc.es es un CNAME a Vercel y redirige a autocalc.es.
+- Cada push a `main` publica en producción y cada PR tiene su vista previa. GitHub Actions solo valida el sitio y avisa a IndexNow.
+- Las 132 URL antiguas devuelven 301 a la portada (`vercel.json`, sincronizado con `scripts/sync_vercel_redirects.py`).
+- Pendiente tuyo: en Search Console, reenviar `https://autocalc.es/sitemap.xml`. En GitHub → *Settings* → *Pages* puedes quitar el dominio personalizado y desactivar Pages; ya no recibe tráfico.
 
 ## 3. Search Console, AdSense y legal
 
