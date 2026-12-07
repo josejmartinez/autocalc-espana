@@ -10,16 +10,690 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), payment=(), usb=()" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), payment=(), usb=()"
+        }
       ]
     },
     {
       "source": "/(.*)\\.html",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
       ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/calcular-consumo-aranjuez-madrid.html",
+      "destination": "/?km=48&l100=5.5&tab=consumo",
+      "permanent": true
+    },
+    {
+      "source": "/calcular-consumo-aranjuez-toledo.html",
+      "destination": "/?km=42&l100=5.4&tab=consumo",
+      "permanent": true
+    },
+    {
+      "source": "/calcular-consumo-barcelona-madrid.html",
+      "destination": "/?km=620&l100=5.8&tab=consumo",
+      "permanent": true
+    },
+    {
+      "source": "/calcular-consumo-barcelona-valencia.html",
+      "destination": "/?km=350&l100=5.8&tab=consumo",
+      "permanent": true
+    },
+    {
+      "source": "/calcular-consumo-barcelona-zaragoza.html",
+      "destination": "/?km=310&l100=5.7&tab=consumo",
+      "permanent": true
+    },
+    {
+      "source": "/calcular-consumo-bilbao-madrid.html",
+      "destination": "/?km=400&l100=5.9&tab=consumo",
+      "permanent": true
+    },
+    {
+      "source": "/calcular-consumo-madrid-a-coruña.html",
+      "destination": "/?km=595&l100=6.2&tab=consumo",
+      "permanent": true
+    },
+    {
+      "source": "/calcular-consumo-madrid-alicante.html",
+      "destination": "/?km=425&l100=5.7&tab=consumo",
+      "permanent": true
+    },
+    {
+      "source": "/calcular-consumo-madrid-barcelona.html",
+      "destination": "/?km=620&l100=5.8&tab=consumo",
+      "permanent": true
+    },
+    {
+      "source": "/calcular-consumo-madrid-bilbao.html",
+      "destination": "/?km=400&l100=6.1&tab=consumo",
+      "permanent": true
+    },
+    {
+      "source": "/calcular-consumo-madrid-granada.html",
+      "destination": "/?km=420&l100=5.8&tab=consumo",
+      "permanent": true
+    },
+    {
+      "source": "/calcular-consumo-madrid-lisboa.html",
+      "destination": "/?km=625&l100=6.0&tab=consumo",
+      "permanent": true
+    },
+    {
+      "source": "/calcular-consumo-madrid-murcia.html",
+      "destination": "/?km=405&l100=5.7&tab=consumo",
+      "permanent": true
+    },
+    {
+      "source": "/calcular-consumo-madrid-málaga.html",
+      "destination": "/?km=535&l100=6.0&tab=consumo",
+      "permanent": true
+    },
+    {
+      "source": "/calcular-consumo-madrid-oviedo.html",
+      "destination": "/?km=450&l100=6.1&tab=consumo",
+      "permanent": true
+    },
+    {
+      "source": "/calcular-consumo-madrid-sevilla.html",
+      "destination": "/?km=530&l100=5.9&tab=consumo",
+      "permanent": true
+    },
+    {
+      "source": "/calcular-consumo-madrid-valencia.html",
+      "destination": "/?km=355&l100=5.6&tab=consumo",
+      "permanent": true
+    },
+    {
+      "source": "/calcular-consumo-sevilla-cádiz.html",
+      "destination": "/?km=120&l100=5.4&tab=consumo",
+      "permanent": true
+    },
+    {
+      "source": "/calcular-consumo-sevilla-málaga.html",
+      "destination": "/?km=205&l100=5.5&tab=consumo",
+      "permanent": true
+    },
+    {
+      "source": "/calcular-consumo-valencia-madrid.html",
+      "destination": "/?km=355&l100=5.6&tab=consumo",
+      "permanent": true
+    },
+    {
+      "source": "/calcular-consumo-valencia-sevilla.html",
+      "destination": "/?km=655&l100=6.0&tab=consumo",
+      "permanent": true
+    },
+    {
+      "source": "/calcular-consumo-zaragoza-madrid.html",
+      "destination": "/?km=315&l100=5.8&tab=consumo",
+      "permanent": true
+    },
+    {
+      "source": "/desguaces-itv-aranjuez-comarca-las-vegas.html",
+      "destination": "/?tab=desguace",
+      "permanent": true
+    },
+    {
+      "source": "/desguaces-itv-ocana-sesena-illescas-toledo.html",
+      "destination": "/?tab=desguace",
+      "permanent": true
+    },
+    {
+      "source": "/desguaces-itv-san-martin-de-la-vega-poligono-aimayr.html",
+      "destination": "/?tab=desguace",
+      "permanent": true
+    },
+    {
+      "source": "/desguaces-itv-torrejon-de-la-calzada-la-torre.html",
+      "destination": "/?tab=desguace",
+      "permanent": true
+    },
+    {
+      "source": "/desguaces-itv-valdemoro-ciempozuelos-pinto-getafe.html",
+      "destination": "/?tab=desguace",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-155-65-r14.html",
+      "destination": "/?a1=155&p1=65&l1=14&a2=165&p2=60&l2=14&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-165-65-r14.html",
+      "destination": "/?a1=165&p1=65&l1=14&a2=175&p2=60&l2=14&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-165-70-r13.html",
+      "destination": "/?a1=165&p1=70&l1=13&a2=175&p2=65&l2=13&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-165-70-r14.html",
+      "destination": "/?a1=165&p1=70&l1=14&a2=175&p2=65&l2=14&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-175-65-r14.html",
+      "destination": "/?a1=175&p1=65&l1=14&a2=185&p2=60&l2=14&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-175-65-r15.html",
+      "destination": "/?a1=175&p1=65&l1=15&a2=185&p2=60&l2=15&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-175-70-r13.html",
+      "destination": "/?a1=175&p1=70&l1=13&a2=185&p2=65&l2=13&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-185-60-r14.html",
+      "destination": "/?a1=185&p1=60&l1=14&a2=195&p2=55&l2=14&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-185-60-r15.html",
+      "destination": "/?a1=185&p1=60&l1=15&a2=195&p2=55&l2=15&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-185-65-r14.html",
+      "destination": "/?a1=185&p1=65&l1=14&a2=195&p2=60&l2=14&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-185-65-r15.html",
+      "destination": "/?a1=185&p1=65&l1=15&a2=195&p2=60&l2=15&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-195-50-r15.html",
+      "destination": "/?a1=195&p1=50&l1=15&a2=195&p2=45&l2=16&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-195-55-r15.html",
+      "destination": "/?a1=195&p1=55&l1=15&a2=205&p2=50&l2=15&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-195-55-r16.html",
+      "destination": "/?a1=195&p1=55&l1=16&a2=205&p2=50&l2=16&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-195-60-r15.html",
+      "destination": "/?a1=195&p1=60&l1=15&a2=205&p2=55&l2=15&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-195-60-r16.html",
+      "destination": "/?a1=195&p1=60&l1=16&a2=205&p2=55&l2=16&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-195-65-r15.html",
+      "destination": "/?a1=195&p1=65&l1=15&a2=205&p2=55&l2=16&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-195-70-r15.html",
+      "destination": "/?a1=195&p1=70&l1=15&a2=205&p2=65&l2=15&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-205-50-r17.html",
+      "destination": "/?a1=205&p1=50&l1=17&a2=225&p2=45&l2=17&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-205-55-r16.html",
+      "destination": "/?a1=205&p1=55&l1=16&a2=225&p2=45&l2=17&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-205-60-r16.html",
+      "destination": "/?a1=205&p1=60&l1=16&a2=215&p2=55&l2=16&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-205-65-r16.html",
+      "destination": "/?a1=205&p1=65&l1=16&a2=215&p2=60&l2=16&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-205-70-r15.html",
+      "destination": "/?a1=205&p1=70&l1=15&a2=215&p2=65&l2=16&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-215-45-r17.html",
+      "destination": "/?a1=215&p1=45&l1=17&a2=225&p2=45&l2=17&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-215-55-r16.html",
+      "destination": "/?a1=215&p1=55&l1=16&a2=225&p2=45&l2=17&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-215-55-r17.html",
+      "destination": "/?a1=215&p1=55&l1=17&a2=225&p2=50&l2=17&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-215-55-r18.html",
+      "destination": "/?a1=215&p1=55&l1=18&a2=225&p2=50&l2=18&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-215-60-r16.html",
+      "destination": "/?a1=215&p1=60&l1=16&a2=215&p2=55&l2=17&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-215-60-r17.html",
+      "destination": "/?a1=215&p1=60&l1=17&a2=225&p2=55&l2=17&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-215-65-r16.html",
+      "destination": "/?a1=215&p1=65&l1=16&a2=225&p2=60&l2=16&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-225-40-r18.html",
+      "destination": "/?a1=225&p1=40&l1=18&a2=235&p2=35&l2=19&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-225-45-r17.html",
+      "destination": "/?a1=225&p1=45&l1=17&a2=225&p2=40&l2=18&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-225-45-r18.html",
+      "destination": "/?a1=225&p1=45&l1=18&a2=235&p2=40&l2=18&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-225-45-r19.html",
+      "destination": "/?a1=225&p1=45&l1=19&a2=235&p2=40&l2=19&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-225-50-r17.html",
+      "destination": "/?a1=225&p1=50&l1=17&a2=235&p2=45&l2=17&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-225-55-r17.html",
+      "destination": "/?a1=225&p1=55&l1=17&a2=235&p2=50&l2=17&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-225-55-r18.html",
+      "destination": "/?a1=225&p1=55&l1=18&a2=235&p2=50&l2=18&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-225-65-r16.html",
+      "destination": "/?a1=225&p1=65&l1=16&a2=235&p2=60&l2=16&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-235-40-r19.html",
+      "destination": "/?a1=235&p1=40&l1=19&a2=245&p2=35&l2=19&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-235-45-r17.html",
+      "destination": "/?a1=235&p1=45&l1=17&a2=235&p2=40&l2=18&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-235-45-r18.html",
+      "destination": "/?a1=235&p1=45&l1=18&a2=245&p2=40&l2=18&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-235-50-r18.html",
+      "destination": "/?a1=235&p1=50&l1=18&a2=245&p2=45&l2=18&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-235-55-r18.html",
+      "destination": "/?a1=235&p1=55&l1=18&a2=245&p2=50&l2=18&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-235-55-r19.html",
+      "destination": "/?a1=235&p1=55&l1=19&a2=255&p2=50&l2=19&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-235-60-r18.html",
+      "destination": "/?a1=235&p1=60&l1=18&a2=255&p2=55&l2=18&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-235-65-r16.html",
+      "destination": "/?a1=235&p1=65&l1=16&a2=225&p2=70&l2=16&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-245-40-r18.html",
+      "destination": "/?a1=245&p1=40&l1=18&a2=255&p2=35&l2=18&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-245-45-r18.html",
+      "destination": "/?a1=245&p1=45&l1=18&a2=255&p2=40&l2=18&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-245-45-r19.html",
+      "destination": "/?a1=245&p1=45&l1=19&a2=255&p2=40&l2=19&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-255-35-r19.html",
+      "destination": "/?a1=255&p1=35&l1=19&a2=265&p2=30&l2=19&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/equivalencia-neumaticos-265-65-r17.html",
+      "destination": "/?a1=265&p1=65&l1=17&a2=265&p2=60&l2=18&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/mapa-web.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-audi-a3.html",
+      "destination": "/?a1=205&p1=55&l1=16&a2=225&p2=45&l2=17&l100=5.4&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-audi-a4.html",
+      "destination": "/?a1=205&p1=55&l1=16&a2=225&p2=45&l2=17&l100=5.6&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-bmw-serie-1.html",
+      "destination": "/?a1=205&p1=55&l1=16&a2=225&p2=45&l2=17&l100=5.6&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-bmw-serie-3.html",
+      "destination": "/?a1=205&p1=55&l1=16&a2=225&p2=45&l2=17&l100=5.7&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-citroen-berlingo.html",
+      "destination": "/?a1=205&p1=60&l1=16&a2=215&p2=55&l2=16&l100=5.9&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-citroen-c3.html",
+      "destination": "/?a1=195&p1=55&l1=16&a2=205&p2=50&l2=16&l100=5.2&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-citroen-c4.html",
+      "destination": "/?a1=205&p1=55&l1=16&a2=225&p2=45&l2=17&l100=5.4&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-citroen-xsara.html",
+      "destination": "/?a1=195&p1=55&l1=15&a2=205&p2=50&l2=15&l100=5.5&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-cupra-formentor.html",
+      "destination": "/?a1=245&p1=45&l1=18&a2=245&p2=40&l2=19&l100=6.4&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-dacia-duster.html",
+      "destination": "/?a1=215&p1=65&l1=16&a2=215&p2=60&l2=17&l100=5.8&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-dacia-sandero.html",
+      "destination": "/?a1=185&p1=65&l1=15&a2=195&p2=55&l2=16&l100=5.3&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-fiat-ducato.html",
+      "destination": "/?a1=215&p1=70&l1=15&a2=225&p2=70&l2=15&l100=7.8&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-ford-fiesta.html",
+      "destination": "/?a1=195&p1=55&l1=15&a2=195&p2=50&l2=16&l100=5.2&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-ford-focus.html",
+      "destination": "/?a1=205&p1=55&l1=16&a2=215&p2=50&l2=17&l100=5.5&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-ford-kuga.html",
+      "destination": "/?a1=225&p1=60&l1=18&a2=235&p2=55&l2=18&l100=6.0&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-honda-civic.html",
+      "destination": "/?a1=205&p1=55&l1=16&a2=225&p2=45&l2=17&l100=5.4&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-hyundai-tucson.html",
+      "destination": "/?a1=215&p1=65&l1=17&a2=235&p2=55&l2=18&l100=5.9&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-kia-sportage.html",
+      "destination": "/?a1=215&p1=65&l1=17&a2=235&p2=55&l2=18&l100=5.9&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-mazda-3.html",
+      "destination": "/?a1=205&p1=60&l1=16&a2=215&p2=45&l2=18&l100=5.5&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-mazda-cx5.html",
+      "destination": "/?a1=225&p1=65&l1=17&a2=225&p2=55&l2=19&l100=6.1&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-mercedes-clase-a.html",
+      "destination": "/?a1=205&p1=55&l1=16&a2=225&p2=45&l2=17&l100=5.5&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-mercedes-clase-c.html",
+      "destination": "/?a1=205&p1=55&l1=16&a2=225&p2=45&l2=17&l100=5.6&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-nissan-primera.html",
+      "destination": "/?a1=185&p1=65&l1=15&a2=195&p2=60&l2=15&l100=5.8&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-nissan-qashqai.html",
+      "destination": "/?a1=215&p1=60&l1=17&a2=215&p2=55&l2=18&l100=5.7&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-opel-astra.html",
+      "destination": "/?a1=205&p1=55&l1=16&a2=225&p2=45&l2=17&l100=5.4&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-opel-corsa.html",
+      "destination": "/?a1=175&p1=65&l1=14&a2=195&p2=45&l2=16&l100=5.1&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-opel-zafira.html",
+      "destination": "/?a1=205&p1=55&l1=16&a2=225&p2=45&l2=17&l100=5.9&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-peugeot-2008.html",
+      "destination": "/?a1=215&p1=60&l1=17&a2=215&p2=55&l2=18&l100=5.6&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-peugeot-206.html",
+      "destination": "/?a1=175&p1=65&l1=14&a2=195&p2=50&l2=15&l100=5.3&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-peugeot-208.html",
+      "destination": "/?a1=195&p1=55&l1=16&a2=205&p2=45&l2=17&l100=5.1&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-peugeot-3008.html",
+      "destination": "/?a1=225&p1=55&l1=18&a2=235&p2=50&l2=18&l100=5.8&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-peugeot-308.html",
+      "destination": "/?a1=205&p1=55&l1=16&a2=225&p2=45&l2=17&l100=5.3&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-peugeot-partner.html",
+      "destination": "/?a1=195&p1=65&l1=15&a2=205&p2=60&l2=16&l100=5.8&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-renault-captur.html",
+      "destination": "/?a1=205&p1=60&l1=16&a2=215&p2=55&l2=17&l100=5.5&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-renault-clio.html",
+      "destination": "/?a1=185&p1=65&l1=15&a2=195&p2=55&l2=16&l100=5.1&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-renault-kangoo.html",
+      "destination": "/?a1=185&p1=65&l1=15&a2=195&p2=65&l2=15&l100=5.8&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-renault-megane.html",
+      "destination": "/?a1=205&p1=55&l1=16&a2=205&p2=50&l2=17&l100=5.4&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-seat-arona.html",
+      "destination": "/?a1=205&p1=60&l1=16&a2=205&p2=55&l2=17&l100=5.3&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-seat-ateca.html",
+      "destination": "/?a1=215&p1=60&l1=16&a2=215&p2=55&l2=17&l100=5.8&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-seat-ibiza.html",
+      "destination": "/?a1=185&p1=60&l1=15&a2=205&p2=40&l2=17&l100=5.2&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-seat-leon.html",
+      "destination": "/?a1=205&p1=55&l1=16&a2=225&p2=45&l2=17&l100=5.4&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-seat-toledo.html",
+      "destination": "/?a1=195&p1=65&l1=15&a2=205&p2=55&l2=16&l100=5.2&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-skoda-octavia.html",
+      "destination": "/?a1=205&p1=55&l1=16&a2=225&p2=45&l2=17&l100=5.1&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-suzuki-vitara.html",
+      "destination": "/?a1=215&p1=60&l1=16&a2=215&p2=55&l2=17&l100=5.7&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-toyota-chr.html",
+      "destination": "/?a1=215&p1=60&l1=17&a2=225&p2=50&l2=18&l100=4.9&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-toyota-corolla.html",
+      "destination": "/?a1=205&p1=55&l1=16&a2=225&p2=45&l2=17&l100=4.6&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-toyota-rav4.html",
+      "destination": "/?a1=225&p1=65&l1=17&a2=225&p2=60&l2=18&l100=5.6&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-toyota-yaris.html",
+      "destination": "/?a1=185&p1=60&l1=15&a2=195&p2=50&l2=16&l100=4.3&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-volkswagen-golf.html",
+      "destination": "/?a1=205&p1=55&l1=16&a2=225&p2=45&l2=17&l100=5.5&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-volkswagen-passat.html",
+      "destination": "/?a1=215&p1=55&l1=17&a2=235&p2=45&l2=18&l100=5.3&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-volkswagen-polo.html",
+      "destination": "/?a1=185&p1=65&l1=15&a2=195&p2=55&l2=16&l100=5.2&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-volkswagen-tiguan.html",
+      "destination": "/?a1=235&p1=55&l1=18&a2=235&p2=50&l2=19&l100=6.2&tab=itv",
+      "permanent": true
+    },
+    {
+      "source": "/neumaticos-itv-volkswagen-transporter.html",
+      "destination": "/?a1=205&p1=65&l1=16&a2=215&p2=60&l2=16&l100=6.9&tab=itv",
+      "permanent": true
     }
   ]
 }

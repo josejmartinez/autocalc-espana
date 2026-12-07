@@ -25,13 +25,11 @@ for url in urls:
     assert entry.find("sm:lastmod", NS) is None, f"Unreliable lastmod emitted for {url}"
 
 expected = [
-    "equivalencia-neumaticos-205-60-r16.html",
-    "equivalencia-neumaticos-215-55-r17.html",
-    "equivalencia-neumaticos-195-50-r15.html",
-    "equivalencia-neumaticos-215-60-r17.html",
-    "desguaces-itv-torrejon-de-la-calzada-la-torre.html",
-    "desguaces-itv-ocana-sesena-illescas-toledo.html",
-    "mapa-web.html",
+    "index.html",
+    "carga-vehiculo-electrico.html",
+    "guia-cargadores-electricos.html",
+    "aviso-legal.html",
+    "privacidad-cookies.html",
 ]
 for filename in expected:
     canonical = base + ("/" if filename == "index.html" else "/" + filename)
