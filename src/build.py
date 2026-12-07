@@ -1598,6 +1598,16 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             }
         };
 
+        // Permite enlazar una pestaña concreta, p. ej. https://autocalc.es/#sec-desguace
+        function tabDesdeHash() {
+            const m = /^#sec-(itv|consumo|amortizacion|dgt|preitv|desguace)$/.exec(window.location.hash || '');
+            return m ? m[1] : null;
+        }
+        window.addEventListener('hashchange', () => {
+            const tab = tabDesdeHash();
+            if (tab) cambiarTab(tab);
+        });
+
         function cambiarTab(tab) {
             ['itv', 'consumo', 'amortizacion', 'dgt', 'preitv', 'desguace'].forEach(t => {
                 const sec = document.getElementById('sec-' + t);
@@ -2577,7 +2587,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
 
         window.addEventListener('DOMContentLoaded', () => {
             leerParametrosURL();
-            cambiarTab(TAB_INICIAL);
+            cambiarTab(tabDesdeHash() || TAB_INICIAL);
             calcularITV();
             calcularET();
             calcularConsumo();
