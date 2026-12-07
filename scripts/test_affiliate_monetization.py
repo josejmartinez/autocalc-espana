@@ -2,6 +2,7 @@
 """Regression tests for affiliate disclosures and outbound-link handling."""
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -22,7 +23,9 @@ PUBLIC = ROOT / "public"
 
 
 def main() -> int:
-    pages = sorted(PUBLIC.glob("*.html"))
+    legacy_file = PUBLIC / "legacy-redirects.json"
+    legacy = {r["source"].lstrip("/") for r in json.loads(legacy_file.read_text(encoding="utf-8"))} if legacy_file.exists() else set()
+    pages = sorted(page for page in PUBLIC.glob("*.html") if page.name not in legacy)
     if not pages:
         raise AssertionError("No hay páginas generadas en public/.")
 

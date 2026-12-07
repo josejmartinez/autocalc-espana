@@ -31,11 +31,17 @@ class AuditParser(HTMLParser):
         if tag=="title": self.in_title=False
         if tag=="script" and self.in_json: self.json_blocks.append(self.json_buf); self.in_json=False
 
+def legacy_stub_paths():
+    """Páginas antiguas convertidas en redirecciones (noindex): se validan en test_legacy_redirects.py."""
+    f=PUBLIC/"legacy-redirects.json"
+    return {r["source"].lstrip("/") for r in json.loads(f.read_text(encoding="utf-8"))} if f.exists() else set()
+
 def main():
     cfg=json.loads((ROOT/"config.json").read_text(encoding="utf-8"))
     base=("https://"+cfg["custom_domain"].strip().lower()) if cfg.get("use_custom_domain") else str(cfg.get("github_pages_url") or cfg.get("domain","")).rstrip("/")
     if not base.startswith("https://"): raise SystemExit("Dominio activo HTTPS inválido en config.json")
-    pages=sorted(PUBLIC.rglob("*.html")); files={p.relative_to(PUBLIC).as_posix() for p in PUBLIC.rglob("*") if p.is_file()}
+    legacy=legacy_stub_paths()
+    pages=sorted(x for x in PUBLIC.rglob("*.html") if x.relative_to(PUBLIC).as_posix() not in legacy); files={p.relative_to(PUBLIC).as_posix() for p in PUBLIC.rglob("*") if p.is_file()}
     errors=[]; warnings=[]; canonicals=set(); sitemap_urls=[]; link_count=0; indexable_pages=set()
     if not pages: errors.append("No se generaron páginas HTML.")
     for page in pages:

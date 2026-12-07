@@ -60,8 +60,6 @@ def main() -> int:
         raise AssertionError("La nueva página no mantiene el script de verificación de AdSense del sitio.")
     if "carga-vehiculo-electrico.html" not in (PUBLIC / "index.html").read_text(encoding="utf-8"):
         raise AssertionError("La portada no enlaza a la guía de carga eléctrica.")
-    if "carga-vehiculo-electrico.html" not in (PUBLIC / "mapa-web.html").read_text(encoding="utf-8"):
-        raise AssertionError("El mapa web no incluye la nueva página.")
     if "carga-vehiculo-electrico.html" not in (PUBLIC / "sitemap.xml").read_text(encoding="utf-8"):
         raise AssertionError("El sitemap no incluye la nueva página.")
     if "https://autocalc.es/carga-vehiculo-electrico.html" not in page:

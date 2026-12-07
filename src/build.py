@@ -1599,9 +1599,13 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
         };
 
         // Permite enlazar una pestaña concreta, p. ej. https://autocalc.es/#sec-desguace
+        // Permite enlazar una pestaña: https://autocalc.es/?tab=desguace o /#sec-desguace
+        const TABS_VALIDAS = ['itv', 'consumo', 'amortizacion', 'dgt', 'preitv', 'desguace'];
         function tabDesdeHash() {
             const m = /^#sec-(itv|consumo|amortizacion|dgt|preitv|desguace)$/.exec(window.location.hash || '');
-            return m ? m[1] : null;
+            if (m) return m[1];
+            const t = new URLSearchParams(window.location.search).get('tab');
+            return TABS_VALIDAS.includes(t) ? t : null;
         }
         window.addEventListener('hashchange', () => {
             const tab = tabDesdeHash();
@@ -2234,6 +2238,12 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             if (params.has('a2')) document.getElementById('ancho2').value = params.get('a2');
             if (params.has('p2')) document.getElementById('perfil2').value = params.get('p2');
             if (params.has('l2')) document.getElementById('llanta2').value = params.get('l2');
+            const camposNumericos = { km: 'km-viaje', l100: 'litros-100' };
+            for (const [clave, id] of Object.entries(camposNumericos)) {
+                const valor = params.get(clave);
+                const campo = document.getElementById(id);
+                if (campo && valor !== null && /^[0-9]+([.,][0-9]+)?$/.test(valor)) campo.value = valor.replace(',', '.');
+            }
         }
 
         function calcularConsumo() {
@@ -2616,6 +2626,51 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
 """
 
 
+LEGACY_REDIRECTS = []
+
+
+def bloque_zonas_desguaces():
+    """Guía de desguaces e ITV por zona, integrada en la portada (antes, una página casi idéntica por zona)."""
+    filas = "".join(
+        f'<tr class="border-t border-slate-200"><th scope="row" class="py-2 pr-3 text-left align-top font-semibold">{escape(nombre)}</th>'
+        f'<td class="py-2 pr-3 align-top">{escape(dist)}</td><td class="py-2 pr-3 align-top">{escape(desg)}</td><td class="py-2 align-top">{escape(itv)}</td></tr>'
+        for _, nombre, dist, desg, itv in ZONAS_DESGUACES_ITV
+    )
+    return f"""
+        <h2 id="zonas-desguaces" class="text-base font-bold text-slate-900 mt-6">Desguaces, recambios e ITV en el sur de Madrid y Toledo</h2>
+        <p>Los desguaces compensan para carrocería, ópticas, retrovisores o llantas sueltas. Para frenos, neumáticos, amortiguadores o filtros conviene pieza nueva. El ahorro depende de la referencia, el estado, el transporte y la garantía: compara en la pestaña 6 antes de decidir.</p>
+        <div class="overflow-x-auto"><table class="w-full text-xs text-slate-700">
+            <caption class="sr-only">Desguaces y estaciones ITV por zona</caption>
+            <thead><tr class="text-left text-slate-500"><th scope="col" class="py-2 pr-3">Zona</th><th scope="col" class="py-2 pr-3">Distancia y accesos</th><th scope="col" class="py-2 pr-3">Desguaces cercanos</th><th scope="col" class="py-2">ITV y montaje</th></tr></thead>
+            <tbody>{filas}</tbody>
+        </table></div>
+    """
+
+
+def write_legacy_redirect(filename, destination):
+    """Sustituye una página antigua por una redirección a la portada con los datos rellenos.
+
+    Las variantes (medidas, modelos, rutas, zonas) repetían el 90-99 % de la portada y Search
+    Console las trataba como duplicadas. En Vercel la redirección es un 301 (vercel.json); este
+    fichero cubre cualquier otro alojamiento y nunca se indexa.
+    """
+    if not destination.startswith("/"):
+        raise ValueError(f"Destino de redirección no relativo: {destination}")
+    LEGACY_REDIRECTS.append({"source": "/" + filename, "destination": destination})
+    url = escape(destination, quote=True)
+    stub = (
+        "<!DOCTYPE html>\n<html lang=\"es\"><head><meta charset=\"utf-8\">"
+        f"<title>{escape(SITE_NAME)}</title>"
+        "<meta name=\"robots\" content=\"noindex, follow\">"
+        f"<link rel=\"canonical\" href=\"{DOMINIO}/\">"
+        f"<meta http-equiv=\"refresh\" content=\"0; url={url}\">"
+        f"<script>location.replace({json.dumps(destination)});</script>"
+        f"</head><body><p>Esta página se ha integrado en la <a href=\"{url}\">calculadora principal</a>.</p></body></html>\n"
+    )
+    with open(os.path.join(OUTPUT_DIR, filename), "w", encoding="utf-8") as out:
+        out.write(stub)
+
+
 def render_page(
     filename, title, meta_desc, h1, subtitle,
     a1, p1, l1, a2, p2, l2, km, l100, initial_tab,
@@ -2707,20 +2762,14 @@ def main():
         f.write(favicon_svg)
 
     chips = []
-    for slug_z, nombre_z, _, _, _ in ZONAS_DESGUACES_ITV:
-        chips.append(f'<a href="desguaces-itv-{slug_z}.html" class="text-xs bg-amber-50 hover:bg-amber-200 text-slate-900 font-semibold px-2.5 py-1 rounded border border-amber-300 transition">Desguaces e ITV: {nombre_z}</a>')
-
-    for slug_c, nombre_c, _, _, _, _, _, _, _ in MODELOS_COCHES[:16]:
-        chips.append(f'<a href="neumaticos-itv-{slug_c}.html" class="text-xs bg-white hover:bg-amber-100 text-slate-700 px-2.5 py-1 rounded border border-slate-300 transition">ITV {nombre_c}</a>')
-
     vistas = set()
-    for a1, p1, l1, _, _, _, _ in MEDIDAS_ESPANA:
-        if (a1, p1, l1) not in vistas and len(chips) < 42:
+    for a1, p1, l1, a2, p2, l2, _ in MEDIDAS_ESPANA:
+        if (a1, p1, l1) not in vistas and len(chips) < 16:
             vistas.add((a1, p1, l1))
-            slug = f"equivalencia-neumaticos-{a1}-{p1}-r{l1}.html"
-            chips.append(f'<a href="{slug}" class="text-xs bg-white hover:bg-amber-100 text-slate-700 px-2.5 py-1 rounded border border-slate-300 transition">Neumáticos {a1}/{p1} R{l1}</a>')
-
+            chips.append(f'<a href="/?a1={a1}&amp;p1={p1}&amp;l1={l1}&amp;a2={a2}&amp;p2={p2}&amp;l2={l2}&amp;tab=itv#sec-itv" rel="nofollow" class="text-xs bg-white hover:bg-amber-100 text-slate-700 px-2.5 py-1 rounded border border-slate-300 transition">{a1}/{p1} R{l1}</a>')
+    chips.append('<a href="/?tab=desguace#sec-desguace" class="text-xs bg-amber-50 hover:bg-amber-200 text-slate-900 font-semibold px-2.5 py-1 rounded border border-amber-300 transition">Desguaces e ITV por zona</a>')
     chips.append('<a href="carga-vehiculo-electrico.html" class="text-xs bg-amber-50 hover:bg-amber-200 text-slate-900 font-semibold px-2.5 py-1 rounded border border-amber-300 transition">Calculadora de carga eléctrica</a>')
+    chips.append('<a href="guia-cargadores-electricos.html" class="text-xs bg-amber-50 hover:bg-amber-200 text-slate-900 font-semibold px-2.5 py-1 rounded border border-amber-300 transition">Guía de cargadores eléctricos</a>')
     internal_links_html = "\n".join(chips)
 
     faqs_home = [
@@ -2732,7 +2781,7 @@ def main():
     seo_home = """
         <h2 class="text-base font-bold text-slate-900">Portal técnico del motor: equivalencias ITV, matrículas, gasolineras en tiempo real y recambios</h2>
         <p>En <strong>AutoCalc España</strong> dispones de todas las calculadoras esenciales para el conductor y el mecánico: equivalencia de neumáticos ITV (±3 %) y desplazamiento ET de llantas, precio de gasolineras hoy en tiempo real conectado al Ministerio, cálculo de consumo real de depósito, datador de matrículas españolas, calculadora de potencia fiscal (caballos fiscales CVF), diccionario de averías OBD2 y comparador de recambios entre <strong>Autodoc, Muchoneumático, Norauto, Feu Vert, Amazon y grandes desguaces</strong>.</p>
-    """
+    """ + bloque_zonas_desguaces()
     render_page(
         "index.html",
         f"Calculadora de neumáticos ITV, matrículas, consumo y gasolineras | {SITE_NAME}",
@@ -2744,132 +2793,29 @@ def main():
     )
     sitemap_urls.append(("index.html", f"{DOMINIO}/", "Portada principal - Suite completa de calculadoras de motor"))
 
+    # Variantes antiguas: ahora redirigen a la portada con los datos rellenos (fase 1 del plan).
     procesadas = set()
-    for a1, p1, l1, a2, p2, l2, modelos in MEDIDAS_ESPANA:
+    for a1, p1, l1, a2, p2, l2, _ in MEDIDAS_ESPANA:
         if (a1, p1, l1) in procesadas:
             continue
         procesadas.add((a1, p1, l1))
-
-        slug = f"equivalencia-neumaticos-{a1}-{p1}-r{l1}.html"
-        d1 = calcular_diametro(a1, p1, l1)
-        d2 = calcular_diametro(a2, p2, l2)
-        diff = ((d2 - d1) / d1) * 100.0
-        garganta = GARGANTA_POR_ANCHO.get(a1, '6.0" - 7.5"')
-
-        seo_medida = f"""
-            <h2 class="text-base font-bold text-slate-900">Ficha técnica y comparativa de precios del neumático {a1}/{p1} R{l1}</h2>
-            <p>Esta página usa <strong>{a1}/{p1} R{l1}</strong> como medida de referencia y relaciona modelos que pueden encontrarse en catálogos con esa medida: <em>{modelos}</em>. El montaje real depende de versión, año, acabado y ficha técnica; esta lista no garantiza que sea medida de serie. Su diámetro exterior calculado es <strong>{d1:.1f} mm</strong> y la garganta orientativa indicada es <strong>{garganta}</strong>.</p>
-            <p>Puedes comparar ofertas en <strong>Muchoneumático</strong>, <strong>Amazon</strong>, <strong>Norauto</strong> y <strong>Feu Vert</strong>. Comprueba que la medida que compres está admitida para tu versión antes de pedirla: la medida candidata <strong>{a2}/{p2} R{l2}</strong> presenta una variación de diámetro del {diff:+.2f} %, pero el porcentaje por sí solo no confirma la equivalencia reglamentaria ni la compatibilidad.</p>
-        """
-        faqs_medida = [
-            (f"¿Qué medidas son equivalentes a {a1}/{p1} R{l1} en la ITV?",
-             f"El intervalo entre {d1*0.97:.1f} mm y {d1*1.03:.1f} mm representa únicamente el ±3 % matemático del diámetro de referencia. No basta para declarar equivalencia ITV: confirma las medidas admitidas, índices de carga y velocidad, y el resto de requisitos aplicables."),
-            (f"¿Dónde comprar neumáticos {a1}/{p1} R{l1} al mejor precio?",
-             f"En la tabla superior puedes comparar precios directos en Muchoneumático (especialista en ruedas), Norauto y Feu Vert (con montaje en taller) y Amazon España.")
-        ]
-
-        render_page(
-            slug,
-            f"Comparador de neumáticos {a1}/{p1} R{l1} | Diámetro, medidas y precios",
-            f"Compara diámetros de neumáticos respecto a {a1}/{p1} R{l1} ({d1:.1f} mm), consulta medidas de referencia y precios. Verifica ficha técnica, homologación e índices antes de comprar.",
-            f"Comparador de diámetro de neumáticos {a1}/{p1} R{l1}",
-            f"Diámetro: {d1:.1f} mm · Garganta: {garganta} · Común en: {modelos}.",
-            a1, p1, l1, a2, p2, l2, 450, 5.8, "itv",
-            generar_tabla_equivalencias_html(a1, p1, l1), seo_medida, internal_links_html, faqs_medida,
-            car_context_name=f"la medida {a1}/{p1} R{l1}",
-            car_short_name=f"{a1}/{p1} R{l1}",
-            car_autodoc_query=f"neumaticos+{a1}+{p1}+R{l1}"
+        write_legacy_redirect(
+            f"equivalencia-neumaticos-{a1}-{p1}-r{l1}.html",
+            f"/?a1={a1}&p1={p1}&l1={l1}&a2={a2}&p2={p2}&l2={l2}&tab=itv",
         )
-        sitemap_urls.append((slug, f"{DOMINIO}/{slug}", f"Equivalencia de neumáticos {a1}/{p1} R{l1} ({modelos})"))
 
-    for slug_c, nombre_c, a1, p1, l1, a2, p2, l2, l100 in MODELOS_COCHES:
-        archivo_c = f"neumaticos-itv-{slug_c}.html"
-        d1 = calcular_diametro(a1, p1, l1)
-        d2 = calcular_diametro(a2, p2, l2)
-        diff = ((d2 - d1) / d1) * 100.0
-        garganta = GARGANTA_POR_ANCHO.get(a1, '6.0" - 7.5"')
-        q_autodoc = nombre_c.replace(" ", "+")
-
-        seo_coche = f"""
-            <h2 class="text-base font-bold text-slate-900">Neumáticos equivalentes, recambios Autodoc y desguaces para {nombre_c}</h2>
-            <p>Como referencia inicial para el <strong>{nombre_c}</strong>, se comparan las medidas <strong>{a1}/{p1} R{l1}</strong> y <strong>{a2}/{p2} R{l2}</strong> (variación de diámetro: {diff:+.2f} %). Las medidas montadas y admitidas dependen de la versión, el año y la ficha técnica. El porcentaje de diámetro por sí solo no confirma equivalencia ni validez para ITV: verifica homologación, índice de carga, código de velocidad, llanta y espacio disponible.</p>
-            <p><strong>Consejo de ahorro en mantenimiento para {nombre_c}:</strong> para recambios de desgaste, compara el precio final, la referencia exacta, el envío y el montaje en distintos proveedores; para neumáticos, comprueba también la disponibilidad de montaje; y para piezas de carrocería, faros o retrovisores, contrasta en los desguaces el estado, la garantía y la compatibilidad de la pieza.</p>
-        """
-        faqs_coche = [
-            (f"¿Qué neumáticos equivalentes puede montar un {nombre_c} para pasar la ITV?",
-             f"Como referencia, {a2}/{p2} R{l2} presenta una variación de diámetro del {diff:+.2f} % respecto a {a1}/{p1} R{l1}. Es solo un filtro dimensional: confirma la medida en la ficha técnica y verifica los demás requisitos de homologación e ITV."),
-            (f"¿Dónde comprar recambios baratos para {nombre_c}: Autodoc, Norauto o desguace?",
-             f"Para consumibles y mecánica nueva (frenos, embrague, filtros) conviene Autodoc; para montaje rápido en el día destaca Norauto o Feu Vert; y para piezas de carrocería o módulos originales OEM de {nombre_c} el coste puede ser menor en desguaces, según estado, compatibilidad, disponibilidad y garantía.")
-        ]
-
-        render_page(
-            archivo_c,
-            f"Neumáticos equivalentes y recambios {nombre_c} ITV | Autodoc, Norauto y desguace",
-            f"Medidas de neumáticos equivalentes en ITV para {nombre_c} ({a1}/{p1} R{l1} a {a2}/{p2} R{l2}) y comparador de recambios en Autodoc, Muchoneumático y Norauto.",
-            f"Neumáticos equivalentes y recambios ITV para {nombre_c}",
-            f"Medidas de referencia: {a1}/{p1} R{l1} y {a2}/{p2} R{l2} · Variación de diámetro: {diff:+.2f} % (debe verificarse en ficha técnica; no certifica equivalencia ITV).",
-            a1, p1, l1, a2, p2, l2, 450, l100, "itv",
-            generar_tabla_equivalencias_html(a1, p1, l1), seo_coche, internal_links_html, faqs_coche,
-            car_context_name=nombre_c,
-            car_short_name=nombre_c,
-            car_autodoc_query=q_autodoc
+    for slug_c, _, a1, p1, l1, a2, p2, l2, l100 in MODELOS_COCHES:
+        write_legacy_redirect(
+            f"neumaticos-itv-{slug_c}.html",
+            f"/?a1={a1}&p1={p1}&l1={l1}&a2={a2}&p2={p2}&l2={l2}&l100={l100}&tab=itv",
         )
-        sitemap_urls.append((archivo_c, f"{DOMINIO}/{archivo_c}", f"Neumáticos y recambios ITV para {nombre_c} ({a1}/{p1} R{l1})"))
 
-    for slug_z, nombre_z, dist_z, desguaces_z, itv_z in ZONAS_DESGUACES_ITV:
-        archivo_z = f"desguaces-itv-{slug_z}.html"
-        seo_zona = f"""
-            <h2 class="text-base font-bold text-slate-900">Guía práctica de desguaces, recambios y estaciones ITV en {nombre_z}</h2>
-            <p><strong>Distancia y accesos:</strong> {dist_z}.</p>
-            <p><strong>Principales núcleos de desguaces cercanos:</strong> {desguaces_z}. Pueden ser una alternativa para piezas de carrocería y componentes recuperados. El ahorro depende de la referencia, el estado, la disponibilidad, el transporte y la garantía; comprueba compatibilidad antes de comprar.</p>
-            <p><strong>Estaciones ITV y talleres de montaje rápido en la zona:</strong> {itv_z}. Recuerda que para elementos de desgaste o seguridad (neumáticos, pastillas y discos de freno, amortiguadores, escobillas o filtros) siempre es recomendable pedir recambio nuevo en <strong>Autodoc</strong>, comprar neumáticos en <strong>Muchoneumático</strong> o acudir con cita a <strong>Norauto y Feu Vert</strong>.</p>
-        """
-        faqs_zona = [
-            (f"¿Qué piezas compensa comprar en los desguaces cercanos a {nombre_z}?",
-             f"En los centros de {desguaces_z} compensa comprar carrocería, ópticas, retrovisores, llantas sueltas, cuadros de instrumentos y motores de arranque; nunca elementos de desgaste como frenos o neumáticos."),
-            (f"¿Dónde pasar la ITV y montar neumáticos cerca de {nombre_z}?",
-             f"Cuentas con {itv_z}, además de envío directo a domicilio o taller concertado a través de Muchoneumático y Autodoc.")
-        ]
-
-        render_page(
-            archivo_z,
-            f"Desguaces, recambios e ITV en {nombre_z} | Comparador con Autodoc y Norauto",
-            f"Guía y calculadora de ahorro en reparaciones para {nombre_z}: compara precios entre desguaces ({desguaces_z}), Autodoc, Muchoneumático y Norauto.",
-            f"Desguaces, recambios e ITV en {nombre_z}",
-            f"Compara cuándo compensa ir a desguace ({dist_z}) frente a pedir pieza nueva en Autodoc o montar en Norauto / Feu Vert.",
-            205, 55, 16, 225, 45, 17, 48, 5.5, "desguace",
-            generar_tabla_equivalencias_html(205, 55, 16), seo_zona, internal_links_html, faqs_zona,
-            car_context_name=nombre_z,
-            car_short_name="tu coche",
-            car_autodoc_query="kit+mantenimiento+filtros+frenos"
-        )
-        sitemap_urls.append((archivo_z, f"{DOMINIO}/{archivo_z}", f"Guía de desguaces, talleres e ITV: {nombre_z}"))
+    for slug_z, *_ in ZONAS_DESGUACES_ITV:
+        write_legacy_redirect(f"desguaces-itv-{slug_z}.html", "/?tab=desguace")
 
     for orig, dest, km, l100 in RUTAS_ESPANA:
         slug_r = f"calcular-consumo-{orig.lower().replace(' ', '-')}-{dest.lower().replace(' ', '-')}.html"
-        litros = (km / 100.0) * l100
-        precio_referencia = 1.56  # Supuesto didáctico; no es el precio actual del combustible.
-        coste = litros * precio_referencia
-
-        seo_ruta = f"""
-            <h2 class="text-base font-bold text-slate-900">Gasto de combustible en la ruta {orig} - {dest} ({km} km)</h2>
-            <p>Estimación orientativa del trayecto entre <strong>{orig} y {dest}</strong>: unos <strong>{km} km</strong>. Con un consumo supuesto de {l100} L/100 km, necesitarías <strong>{litros:.1f} litros</strong>. El ejemplo arroja <strong>{coste:.2f} €</strong> usando un precio de referencia de {precio_referencia:.2f} €/L, que no representa el precio actual ni incluye peajes u otros gastos. Ajusta el precio en la calculadora según tu repostaje.</p>
-        """
-        faqs_ruta = [
-            (f"¿Cuánto cuesta ir en coche de {orig} a {dest}?",
-             f"Ejemplo para {orig}–{dest}: {litros:.1f} litros con un consumo supuesto de {l100} L/100 km. El coste orientativo de {coste:.2f} € utiliza {precio_referencia:.2f} €/L como referencia, no un precio actual.")
-        ]
-
-        render_page(
-            slug_r,
-            f"Calcular gasolina y coste de viaje {orig} - {dest} ({km} km)",
-            f"Calcula cuántos litros y euros cuesta viajar en coche de {orig} a {dest} ({km} km) y divide el gasto por ocupante.",
-            f"Coste de combustible: de {orig} a {dest} ({km} km)",
-            f"Estimación para {km} km: {litros:.1f} litros. Ejemplo con precio de referencia de {precio_referencia:.2f} €/L: {coste:.2f} €; actualiza el precio antes de usarlo para presupuestar.",
-            205, 55, 16, 225, 45, 17, km, l100, "consumo",
-            "", seo_ruta, internal_links_html, faqs_ruta
-        )
-        sitemap_urls.append((slug_r, f"{DOMINIO}/{slug_r}", f"Calculadora de viaje {orig} a {dest} ({km} km)"))
+        write_legacy_redirect(slug_r, f"/?km={km}&l100={l100}&tab=consumo")
 
     ev_filename = "carga-vehiculo-electrico.html"
     render_charge_page(
@@ -2887,30 +2833,7 @@ def main():
     )
     sitemap_urls.append((guide_filename, f"{DOMINIO}/{guide_filename}", "Guía para elegir cargadores de coche eléctrico con opciones para comparar"))
 
-    items_html = "".join([
-        f'<li class="item-mapa py-2 px-3 bg-slate-50 rounded-lg border border-slate-200 hover:border-amber-400 transition">'
-        f'<a href="{archivo}" class="text-slate-800 hover:text-amber-600 font-medium text-sm block">{label}</a></li>'
-        for archivo, _, label in sitemap_urls
-    ])
-    bloque_mapa = f"""
-    <div class="mt-8 bg-white p-6 rounded-2xl border border-slate-200">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-            <h2 class="text-lg font-bold text-slate-900">Buscador instantáneo ({len(sitemap_urls)} calculadoras y guías activas)</h2>
-            <input type="text" id="buscador-mapa" oninput="filtrarMapaWeb()" placeholder="Buscar coche, medida o zona (ej. Aranjuez, Aimayr, Corsa, Primera...)" class="p-2.5 border rounded-xl text-sm w-full sm:w-80">
-        </div>
-        <ul class="grid grid-cols-1 md:grid-cols-2 gap-2">{items_html}</ul>
-    </div>
-    """
-    render_page(
-        "mapa-web.html",
-        f"Buscador de medidas ITV, modelos de coche y desguaces | {SITE_NAME}",
-        "Encuentra al instante la tabla de equivalencia de neumáticos de tu coche, guías de desguaces o calcula el gasto de combustible de tu ruta.",
-        "Índice general y buscador por coche, medida ITV y zona",
-        f"Filtra en tiempo real entre nuestras {len(sitemap_urls)} herramientas técnicas preconfiguradas.",
-        205, 55, 16, 225, 45, 17, 450, 5.8, "itv",
-        bloque_mapa, "", internal_links_html, faqs_home
-    )
-    sitemap_urls.append(("mapa-web.html", f"{DOMINIO}/mapa-web.html", "Mapa web y buscador de calculadoras y guías"))
+    write_legacy_redirect("mapa-web.html", "/")
 
     contacto_publico = (
         f'<a href="mailto:{escape(EMAIL_CONTACTO, quote=True)}" class="underline">{escape(EMAIL_CONTACTO)}</a>'
@@ -3061,6 +2984,9 @@ select.addEventListener("change",()=>loadManufacturer(select.value));query.addEv
 
     with open(os.path.join(OUTPUT_DIR, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write(xml)
+
+    with open(os.path.join(OUTPUT_DIR, "legacy-redirects.json"), "w", encoding="utf-8") as f:
+        json.dump(LEGACY_REDIRECTS, f, ensure_ascii=False, indent=1)
 
     with open(os.path.join(OUTPUT_DIR, "robots.txt"), "w", encoding="utf-8") as f:
         f.write(f"User-agent: *\nAllow: /\nSitemap: {DOMINIO}/sitemap.xml\n")

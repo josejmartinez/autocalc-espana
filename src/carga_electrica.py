@@ -50,7 +50,7 @@ EV_PAGE = r"""<!DOCTYPE html>
     <nav class="flex flex-wrap gap-2 text-xs font-semibold" aria-label="Navegación principal">
       <a href="index.html" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 hover:bg-slate-700">Calculadoras</a>
       <a href="mapa-web.html" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 hover:bg-slate-700">Mapa web</a>
-      <a href="desguaces-itv-aranjuez-comarca-las-vegas.html" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 hover:bg-slate-700">Talleres y recambios</a>
+      <a href="/?tab=desguace#sec-desguace" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 hover:bg-slate-700">Talleres y recambios</a>
     </nav>
   </div>
 </header>
