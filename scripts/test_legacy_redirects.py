@@ -51,4 +51,14 @@ html = (PUBLIC / "index.html").read_text(encoding="utf-8")
 for needle in ("TABS_VALIDAS", "camposNumericos", 'id="zonas-desguaces"'):
     assert needle in html, f"La portada no incluye {needle}"
 
+legacy_names = {r["source"].lstrip("/") for r in redirects}
+for page in PUBLIC.rglob("*.html"):
+    rel = page.relative_to(PUBLIC).as_posix()
+    if rel in legacy_names:
+        continue
+    hrefs = set(re.findall(r'href="([^"#?]+)', page.read_text(encoding="utf-8")))
+    stale = {h for h in hrefs if h.lstrip("/").split("/")[-1] in legacy_names}
+    assert not stale, f"{rel} enlaza a páginas antiguas que ya redirigen: {sorted(stale)[:3]}"
+assert 'id="tabla-equivalencias-precalculada"' in html and "medidaUrl" in html, "La tabla precalculada no se oculta con otra medida"
+
 print(f"[OK] {len(redirects)} páginas antiguas redirigen a la portada; sitemap con {len(locs)} URL.")

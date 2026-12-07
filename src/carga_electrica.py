@@ -49,7 +49,6 @@ EV_PAGE = r"""<!DOCTYPE html>
     </a>
     <nav class="flex flex-wrap gap-2 text-xs font-semibold" aria-label="Navegación principal">
       <a href="index.html" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 hover:bg-slate-700">Calculadoras</a>
-      <a href="mapa-web.html" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 hover:bg-slate-700">Mapa web</a>
       <a href="/?tab=desguace#sec-desguace" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 hover:bg-slate-700">Talleres y recambios</a>
     </nav>
   </div>
@@ -267,7 +266,7 @@ EV_PAGE = r"""<!DOCTYPE html>
     <p class="mt-1 text-sm text-slate-300">Combina esta guía con otras herramientas gratuitas del portal.</p>
     <div class="mt-4 flex flex-wrap gap-2">
       <a class="rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-slate-950 hover:bg-amber-400" href="index.html">Abrir calculadoras de motor</a>
-      <a class="rounded-lg border border-slate-600 px-4 py-2 text-sm font-bold hover:bg-slate-800" href="mapa-web.html">Buscar todas las guías</a>
+      <a class="rounded-lg border border-slate-600 px-4 py-2 text-sm font-bold hover:bg-slate-800" href="carga-vehiculo-electrico.html">Calculadora de carga eléctrica</a>
     </div>
   </section>
 </main>
@@ -281,7 +280,6 @@ EV_PAGE = r"""<!DOCTYPE html>
     </div>
     <nav class="flex flex-wrap gap-4" aria-label="Enlaces legales">
       <a href="index.html" class="hover:text-white underline">Inicio</a>
-      <a href="mapa-web.html" class="hover:text-white underline">Mapa web</a>
       <a href="aviso-legal.html" class="hover:text-white underline">Aviso legal</a>
       <a href="privacidad-cookies.html" class="hover:text-white underline">Privacidad y cookies</a>
       <button type="button" onclick="mostrarPreferenciasCookies()" class="hover:text-white underline">Configurar cookies</button>

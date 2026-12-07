@@ -723,13 +723,12 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                     <span class="text-xl sm:text-2xl font-extrabold tracking-tight text-amber-400 whitespace-nowrap">__SITE_NAME__</span>
                     <span class="hidden lg:inline-flex text-xs bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-700 ml-3">Portal técnico del motor</span>
                 </a>
-                <a href="mapa-web.html" class="sm:hidden text-xs px-3 py-2 rounded-lg border border-slate-700 bg-slate-800 whitespace-nowrap">Guías</a>
+                <a href="guia-cargadores-electricos.html" class="sm:hidden text-xs px-3 py-2 rounded-lg border border-slate-700 bg-slate-800 whitespace-nowrap">Guías</a>
             </div>
             <nav aria-label="Navegación principal" class="flex flex-nowrap items-center gap-2 w-full sm:w-auto overflow-x-auto sm:overflow-visible pb-1 sm:pb-0">
-                <a href="desguaces-itv-aranjuez-comarca-las-vegas.html" class="shrink-0 bg-slate-800 hover:bg-slate-700 text-xs px-3 py-2 rounded-lg border border-slate-700 transition">Desguaces y talleres</a>
+                <a href="/?tab=desguace#sec-desguace" class="shrink-0 bg-slate-800 hover:bg-slate-700 text-xs px-3 py-2 rounded-lg border border-slate-700 transition">Desguaces y talleres</a>
                 <a href="carga-vehiculo-electrico.html" class="shrink-0 bg-amber-500 hover:bg-amber-400 text-xs font-bold text-slate-950 px-3 py-2 rounded-lg transition">Carga eléctrica</a>
                 <a href="guia-cargadores-electricos.html" class="shrink-0 bg-slate-800 hover:bg-slate-700 text-xs px-3 py-2 rounded-lg border border-slate-700 transition">Guía de cargadores</a>
-                <a href="mapa-web.html" class="hidden sm:inline-flex shrink-0 bg-slate-800 hover:bg-slate-700 text-xs px-3 py-2 rounded-lg border border-slate-700 transition">Buscador de guías</a>
                 <button onclick="copiarEnlaceCalculo()" id="btn-compartir" class="hidden sm:inline-flex shrink-0 bg-slate-800 hover:bg-slate-700 text-xs px-3 py-2 rounded-lg border border-slate-700 transition">Copiar enlace</button>
                 <button onclick="window.print()" class="hidden sm:inline-flex shrink-0 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-3 py-2 rounded-lg transition">Guardar PDF</button>
             </nav>
@@ -1434,7 +1433,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             </div>
         </section>
 
-        __PRECALC_TABLE_HTML__
+        <div id="tabla-equivalencias-precalculada">__PRECALC_TABLE_HTML__</div>
 
         <article class="mt-8 bg-white p-6 rounded-2xl border border-slate-200 text-sm text-slate-600 space-y-3">
             __SEO_TEXT_BLOCK__
@@ -1457,9 +1456,8 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             </div>
             <div class="flex flex-wrap gap-4">
                 <a href="index.html" class="hover:text-white transition">Inicio</a>
-                <a href="desguaces-itv-aranjuez-comarca-las-vegas.html" class="hover:text-white transition">Desguaces Madrid Sur y Aranjuez</a>
+                <a href="/?tab=desguace#sec-desguace" class="hover:text-white transition">Desguaces Madrid Sur y Aranjuez</a>
                 <a href="carga-vehiculo-electrico.html" class="hover:text-white transition">Carga eléctrica</a>
-                <a href="mapa-web.html" class="hover:text-white transition">Mapa web</a>
                 <a href="aviso-legal.html" class="hover:text-white transition">Aviso legal</a>
                 <a href="privacidad-cookies.html" class="hover:text-white transition">Privacidad y cookies</a>
                 <button type="button" onclick="mostrarPreferenciasCookies()" class="hover:text-white transition underline">Configurar cookies</button>
@@ -2238,6 +2236,13 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             if (params.has('a2')) document.getElementById('ancho2').value = params.get('a2');
             if (params.has('p2')) document.getElementById('perfil2').value = params.get('p2');
             if (params.has('l2')) document.getElementById('llanta2').value = params.get('l2');
+            // La tabla precalculada es de 205/55 R16: si el enlace trae otra medida, se oculta
+            // para no mostrar candidatas que no corresponden; el resultado se calcula arriba.
+            const medidaUrl = ['a1', 'p1', 'l1'].map(k => params.get(k));
+            if (medidaUrl.every(v => v !== null) && medidaUrl.join('/') !== '205/55/16') {
+                const tabla = document.getElementById('tabla-equivalencias-precalculada');
+                if (tabla) tabla.hidden = true;
+            }
             const camposNumericos = { km: 'km-viaje', l100: 'litros-100' };
             for (const [clave, id] of Object.entries(camposNumericos)) {
                 const valor = params.get(clave);
