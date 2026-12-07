@@ -12,3 +12,6 @@ public/
 # Datos fuente y artefactos generados (no versionar datasets grandes)
 build/
 data/
+
+# Rust
+rust/target/

@@ -1,0 +1,88 @@
+name: Catálogos de afiliados (diario)
+
+# Descarga los catálogos de AUTODOC y Neumaticos.es (Awin) y Norauto (Effinity),
+# los procesa con rust/autocalc-feeds y publica los índices en data/feeds/.
+# Necesita dos secretos del repositorio: AWIN_FEED_APIKEY y EFFINITY_FEED_APIKEY.
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: feeds
+  cancel-in-progress: false
+
+env:
+  AWIN_COLUMNS: data_feed_id%2Cmerchant_id%2Cmerchant_name%2Caw_product_id%2Caw_deep_link%2Caw_image_url%2Ccategory_name%2Cbrand_name%2Cmerchant_product_id%2Cmerchant_category%2Cean%2Cproduct_name%2Cmerchant_deep_link%2Ccurrency%2Csearch_price%2Cdelivery_cost%2Cmerchant_product_category_path%2Cstock_status
+
+jobs:
+  feeds:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comprobar secretos
+        id: secrets
+        env:
+          AWIN: ${{ secrets.AWIN_FEED_APIKEY }}
+          EFFINITY: ${{ secrets.EFFINITY_FEED_APIKEY }}
+        run: |
+          if [ -z "$AWIN" ] || [ -z "$EFFINITY" ]; then
+            echo "::warning::Faltan AWIN_FEED_APIKEY o EFFINITY_FEED_APIKEY en los secretos del repositorio; no se actualizan los catálogos."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.ok == 'true'
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.secrets.outputs.ok == 'true'
+
+      - uses: Swatinem/rust-cache@v2
+        if: steps.secrets.outputs.ok == 'true'
+        with:
+          workspaces: rust
+
+      - name: Descargar catálogos
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          AWIN: ${{ secrets.AWIN_FEED_APIKEY }}
+          EFFINITY: ${{ secrets.EFFINITY_FEED_APIKEY }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/feeds"
+          awin() { echo "https://productdata.awin.com/datafeed/download/apikey/${AWIN}/fid/$1/format/csv/language/es/delimiter/%2C/compression/gzip/columns/${AWIN_COLUMNS}/"; }
+          curl -fsS --retry 3 --retry-delay 20 -o "$RUNNER_TEMP/feeds/autodoc.csv.gz" "$(awin 119719)"
+          curl -fsS --retry 3 --retry-delay 20 -o "$RUNNER_TEMP/feeds/neumaticos.csv.gz" "$(awin 22139)"
+          curl -fsS --retry 3 --retry-delay 20 -o "$RUNNER_TEMP/feeds/norauto.csv" "https://products.effinity.fr/product-output/output/23353519?apikey=${EFFINITY}"
+          ls -la "$RUNNER_TEMP/feeds"
+
+      - name: Generar índices
+        if: steps.secrets.outputs.ok == 'true'
+        working-directory: rust
+        run: |
+          cargo run --release --locked -p autocalc-feeds -- \
+            --awin "autodoc=$RUNNER_TEMP/feeds/autodoc.csv.gz" \
+            --awin "neumaticos=$RUNNER_TEMP/feeds/neumaticos.csv.gz" \
+            --effinity "norauto=$RUNNER_TEMP/feeds/norauto.csv" \
+            --sin-neumaticos autodoc \
+            --min-ofertas autodoc=50000 \
+            --min-ofertas neumaticos=10000 \
+            --min-ofertas norauto=20000 \
+            --salida ../data/feeds
+
+      - name: Publicar si hay cambios
+        if: steps.secrets.outputs.ok == 'true'
+        run: |
+          git config user.name "autocalc-feeds"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/feeds
+          if git diff --cached --quiet; then
+            echo "Sin cambios en los catálogos."
+          else
+            git commit -m "Actualizar catálogos de afiliados ($(date -u +%F))"
+            git push
+          fi
