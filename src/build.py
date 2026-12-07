@@ -59,6 +59,8 @@ GOOGLE_SITE_VERIFICATION_TAG = (
 
 
 AFFILIATE_LINK_TEMPLATES = CFG.get("affiliate_link_templates", {})
+AWIN_PUBLISHER_ID = str(CFG.get("awin_publisher_id", "") or "").strip()
+AWIN_ADVERTISER_IDS = CFG.get("awin_advertiser_ids", {})
 AFFILIATE_FIXED_DEEPLINKS = CFG.get("affiliate_fixed_deeplinks", {})
 AFFILIATE_PARTNER_DOMAINS = {
     "autodoc": ("autodoc.es",),
@@ -121,6 +123,29 @@ for fixed_partner, fixed_links in AFFILIATE_FIXED_DEEPLINKS.items():
             or tracking_parts.password
         ):
             raise ValueError(f"El deeplink fijo de {fixed_partner} debe usar destino del comercio y seguimiento HTTPS válido.")
+
+if not isinstance(AWIN_ADVERTISER_IDS, dict):
+    raise TypeError("awin_advertiser_ids debe ser un objeto JSON comercio -> awinmid.")
+unknown_awin_partners = set(AWIN_ADVERTISER_IDS) - set(AFFILIATE_PARTNER_DOMAINS)
+if unknown_awin_partners:
+    raise ValueError("Comercios desconocidos en awin_advertiser_ids: " + ", ".join(sorted(unknown_awin_partners)))
+if AWIN_PUBLISHER_ID and not AWIN_PUBLISHER_ID.isdigit():
+    raise ValueError("awin_publisher_id debe ser numérico (awinaffid de tu cuenta Awin).")
+for awin_partner, awin_mid in AWIN_ADVERTISER_IDS.items():
+    awin_mid = str(awin_mid or "").strip()
+    if not awin_mid:
+        continue
+    if not awin_mid.isdigit():
+        raise ValueError(f"El awinmid de {awin_partner} debe ser numérico.")
+    if not AWIN_PUBLISHER_ID:
+        raise ValueError("Falta awin_publisher_id para generar los enlaces de Awin.")
+    if str(AFFILIATE_LINK_TEMPLATES.get(awin_partner, "") or "").strip():
+        raise ValueError(f"{awin_partner} tiene a la vez plantilla manual y awinmid; deja solo uno.")
+    # Formato estándar de deeplink de Awin (cread.php con ued = destino codificado).
+    AFFILIATE_LINK_TEMPLATES[awin_partner] = (
+        f"https://www.awin1.com/cread.php?awinmid={awin_mid}"
+        f"&awinaffid={AWIN_PUBLISHER_ID}&ued={{destination}}"
+    )
 
 for affiliate_partner, affiliate_template in AFFILIATE_LINK_TEMPLATES.items():
     if not isinstance(affiliate_template, str):
@@ -1573,6 +1598,16 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             }
         };
 
+        // Permite enlazar una pestaña concreta, p. ej. https://autocalc.es/#sec-desguace
+        function tabDesdeHash() {
+            const m = /^#sec-(itv|consumo|amortizacion|dgt|preitv|desguace)$/.exec(window.location.hash || '');
+            return m ? m[1] : null;
+        }
+        window.addEventListener('hashchange', () => {
+            const tab = tabDesdeHash();
+            if (tab) cambiarTab(tab);
+        });
+
         function cambiarTab(tab) {
             ['itv', 'consumo', 'amortizacion', 'dgt', 'preitv', 'desguace'].forEach(t => {
                 const sec = document.getElementById('sec-' + t);
@@ -2552,7 +2587,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
 
         window.addEventListener('DOMContentLoaded', () => {
             leerParametrosURL();
-            cambiarTab(TAB_INICIAL);
+            cambiarTab(tabDesdeHash() || TAB_INICIAL);
             calcularITV();
             calcularET();
             calcularConsumo();

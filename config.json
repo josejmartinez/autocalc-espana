@@ -10,9 +10,13 @@
   "custom_domain": "autocalc.es",
   "use_custom_domain": true,
   "evdance_tracking_url": "https://www.awin1.com/cread.php?awinmid=67740&awinaffid=3126791",
+  "awin_publisher_id": "3126791",
+  "awin_advertiser_ids": {
+    "autodoc": "120163"
+  },
   "affiliate_link_templates": {
     "autodoc": "",
-    "norauto": "",
+    "norauto": "https://track.effiliation.com/servlet/effi.redir?id_compteur=23335562&url={destination}",
     "feuvert": "",
     "muchoneumatico": "",
     "recambioverde": "",
