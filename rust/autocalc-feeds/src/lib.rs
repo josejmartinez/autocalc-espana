@@ -243,7 +243,7 @@ pub fn read_feed<R: Read>(
         ) else {
             continue;
         };
-        if !url.starts_with("https://") || !(0.01..100_000.0).contains(&price) {
+        if !is_affiliate_url(url) || !(0.01..100_000.0).contains(&price) {
             continue;
         }
         let category = match network {
@@ -337,7 +337,42 @@ fn parse_season(s: &str) -> Option<Season> {
 
 fn is_tyre_category(category: &str) -> bool {
     let c = category.to_lowercase();
-    c.contains("neumátic") || c.contains("neumatic")
+    ["neumátic", "neumatic", "tyre", "tire", "pneu"]
+        .iter()
+        .any(|w| c.contains(w))
+}
+
+/// Solo se publican enlaces de seguimiento de las redes de afiliación (Awin y Effinity), en HTTPS.
+/// Así un catálogo no puede colar en la web un enlace a otro sitio.
+pub fn is_affiliate_url(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://") else {
+        return false;
+    };
+    let host = rest
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    matches!(
+        host.as_str(),
+        "www.awin1.com" | "awin1.com" | "track.effiliation.com"
+    )
+}
+
+/// Para tiendas que solo venden neumáticos: deduce la medida del título aunque la categoría no lo diga.
+pub fn infer_tyres_from_titles(offers: &mut [Offer], merchant: &str) -> usize {
+    let mut found = 0;
+    for o in offers
+        .iter_mut()
+        .filter(|o| o.merchant == merchant && o.tyre.is_none())
+    {
+        if let Some(mut t) = parse_tyre_title(&o.title) {
+            t.season = t.season.or_else(|| parse_season(&o.category));
+            o.tyre = Some(t);
+            found += 1;
+        }
+    }
+    found
 }
 
 fn normalize_ean(s: &str) -> String {
@@ -584,6 +619,28 @@ mod tests {
         let t = parse_tyre_title("Pirelli P Zero 225/40ZR18 92Y XL").unwrap();
         assert_eq!(t.size_key(), "225-40-18");
         assert_eq!(t.speed_rating, Some('Y'));
+    }
+
+    #[test]
+    fn solo_enlaces_de_redes_de_afiliacion() {
+        assert!(is_affiliate_url(
+            "https://www.awin1.com/pclick.php?p=1&a=2&m=3"
+        ));
+        assert!(is_affiliate_url(
+            "https://track.effiliation.com/servlet/effi.redir?id_compteur=1&url=x"
+        ));
+        assert!(!is_affiliate_url("http://www.awin1.com/pclick.php"));
+        assert!(!is_affiliate_url("https://www.awin1.com.evil.example/x"));
+        assert!(!is_affiliate_url(
+            "https://example.com/?u=https://www.awin1.com"
+        ));
+    }
+
+    #[test]
+    fn categorias_de_neumaticos_en_varios_idiomas() {
+        assert!(is_tyre_category("Car Tyres > Summer"));
+        assert!(is_tyre_category("Neumáticos turismo"));
+        assert!(!is_tyre_category("Escobillas"));
     }
 
     #[test]

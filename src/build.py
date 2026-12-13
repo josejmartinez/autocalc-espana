@@ -878,6 +878,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                 </div>
 
                 <div id="res-itv" class="mt-6 p-5 rounded-xl border"></div>
+                <div id="precios-neumaticos" class="mt-4 no-print" aria-live="polite"></div>
 
                 <div class="mt-6 bg-slate-50 p-4 rounded-xl border border-slate-200">
                     <div class="flex items-center justify-between mb-2">
@@ -2195,6 +2196,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             `;
 
             dibujarComparadorSVG(a1, p1, l1, d1, a2, p2, l2, d2);
+            cargarPreciosNeumaticos([[a1, p1, l1], [a2, p2, l2]]);
 
             setPartnerLink('cta-muchoneumatico', 'muchoneumatico', `https://www.muchoneumatico.com/buscar?controller=search&s=${a1}+${p1}+${l1}`);
             document.getElementById('txt-cta-mucho').innerText = `Muchoneumático ${a1}/${p1} R${l1}`;
@@ -2205,6 +2207,63 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             document.getElementById('txt-cta-norauto').innerText = `Montaje ${a2}/${p2} R${l2}`;
             document.getElementById('cta-neumatico-orig').href = `https://www.amazon.es/s?k=neumaticos+${a1}+${p1}+R${l1}&tag=${AMAZON_TAG}`;
             document.getElementById('txt-cta-orig').innerText = `Amazon: ${a1}/${p1} R${l1} y V16`;
+        }
+
+
+        // Precios reales de neumáticos: catálogos de afiliados procesados a diario (data/feeds),
+        // publicados como /datos/neumaticos/<ancho>-<perfil>-<llanta>.json. Solo enlaces de Awin y Effinity.
+        const PRECIOS_HOSTS = ['www.awin1.com', 'awin1.com', 'track.effiliation.com'];
+        const TIENDAS_NOMBRE = { norauto: 'Norauto', neumaticos: 'Neumaticos.es', autodoc: 'AUTODOC' };
+        let preciosPeticion = 0;
+        function escTexto(v) {
+            return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+        function enlaceAfiliadoValido(url) {
+            try { const u = new URL(url); return u.protocol === 'https:' && PRECIOS_HOSTS.includes(u.hostname); } catch (e) { return false; }
+        }
+        async function leerPreciosMedida(a, p, l) {
+            const clave = `${parseInt(a, 10)}-${parseInt(p, 10)}-${parseInt(l, 10)}`;
+            if (!/^\d{3}-\d{2}-\d{2}$/.test(clave)) return null;
+            try {
+                const r = await fetch(`datos/neumaticos/${clave}.json`, { cache: 'force-cache' });
+                if (!r.ok) return null;
+                return await r.json();
+            } catch (e) { return null; }
+        }
+        async function cargarPreciosNeumaticos(medidas) {
+            const caja = document.getElementById('precios-neumaticos');
+            if (!caja) return;
+            const yo = ++preciosPeticion;
+            caja.innerHTML = '<p class="text-xs text-slate-500">Buscando precios de hoy…</p>';
+            const vistas = new Set();
+            const unicas = medidas.filter(([a, p, l]) => { const k = `${a}/${p}/${l}`; if (vistas.has(k)) return false; vistas.add(k); return true; });
+            const resultados = await Promise.all(unicas.map(([a, p, l]) => leerPreciosMedida(a, p, l)));
+            if (yo !== preciosPeticion) return;
+            let fecha = '';
+            const bloques = unicas.map(([a, p, l], i) => {
+                const r = resultados[i];
+                const etiqueta = `${a}/${p} R${l}`;
+                const ofertas = (r && r.data && Array.isArray(r.data.offers) ? r.data.offers : [])
+                    .filter(o => enlaceAfiliadoValido(o.url) && Number.isFinite(Number(o.price_eur)))
+                    .sort((x, y) => x.price_eur - y.price_eur)
+                    .slice(0, 3);
+                if (r && r.generated_at_unix) fecha = new Date(r.generated_at_unix * 1000).toLocaleDateString('es-ES');
+                if (!ofertas.length) {
+                    return `<div class="bg-white border border-slate-200 rounded-xl p-4"><h3 class="font-bold text-sm text-slate-900">${escTexto(etiqueta)}</h3><p class="text-xs text-slate-500 mt-1">Sin precios en las tiendas asociadas para esta medida hoy. Usa los buscadores de tiendas de abajo.</p></div>`;
+                }
+                const filas = ofertas.map(o => {
+                    const detalles = [o.brand, o.load_index && o.speed_rating ? `${o.load_index}${o.speed_rating}` : '', o.season ? o.season.replace('todo_tiempo', 'todo tiempo') : '', o.fuel_class && o.wet_class ? `Etiqueta ${o.fuel_class}/${o.wet_class}` : ''].filter(Boolean).join(' · ');
+                    return `<li class="flex items-center justify-between gap-3 py-2 border-t border-slate-100 first:border-t-0">
+                        <div class="min-w-0"><div class="text-sm font-semibold text-slate-900 truncate" title="${escTexto(o.title)}">${escTexto(o.title)}</div>
+                        <div class="text-xs text-slate-500">${escTexto(TIENDAS_NOMBRE[o.merchant] || o.merchant)}${detalles ? ' · ' + escTexto(detalles) : ''}</div></div>
+                        <a href="${escTexto(o.url)}" target="_blank" rel="nofollow sponsored noopener" class="shrink-0 text-center bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3 py-2 rounded-lg">${Number(o.price_eur).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}<span class="sr-only"> en ${escTexto(TIENDAS_NOMBRE[o.merchant] || o.merchant)} (enlace de afiliado)</span></a>
+                    </li>`;
+                }).join('');
+                const total = r.data.offer_count || ofertas.length;
+                return `<div class="bg-white border border-slate-200 rounded-xl p-4"><div class="flex items-baseline justify-between gap-2"><h3 class="font-bold text-sm text-slate-900">${escTexto(etiqueta)}</h3><span class="text-xs text-slate-500">desde ${Number(r.data.min_price_eur).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })} · ${total} ofertas</span></div><ul class="mt-2">${filas}</ul></div>`;
+            });
+            caja.innerHTML = `<h3 class="text-sm font-bold text-slate-900 mb-2">Precios de hoy por unidad</h3><div class="grid gap-3 sm:grid-cols-2">${bloques.join('')}</div>
+                <p class="text-xs text-slate-500 mt-2">Precio por neumático en las tiendas asociadas${fecha ? ', actualizado el ' + escTexto(fecha) : ''}. Pueden cambiar; comprueba en la tienda el precio final, el envío y el montaje. Enlaces de afiliado.</p>`;
         }
 
         async function copiarEnlaceCalculo() {
@@ -2758,6 +2817,60 @@ def render_page(
         out.write(html)
 
 
+PRECIOS_HOSTS_AFILIADOS = {"www.awin1.com", "awin1.com", "track.effiliation.com"}
+
+
+def publicar_precios_neumaticos():
+    """Copia los precios por medida (data/feeds/neumaticos) a public/datos/neumaticos.
+
+    Solo pasan ofertas con enlace HTTPS de Awin o Effinity y campos conocidos; si no hay
+    catálogos (p. ej. en local), la calculadora muestra los buscadores de tiendas.
+    """
+    import glob
+    from urllib.parse import urlparse
+
+    origen = os.path.join(BASE_DIR, "data", "feeds", "neumaticos")
+    destino = os.path.join(OUTPUT_DIR, "datos", "neumaticos")
+    if os.path.isdir(destino):
+        shutil.rmtree(destino)
+    ficheros = sorted(glob.glob(os.path.join(origen, "*.json")))
+    if not ficheros:
+        return 0
+    os.makedirs(destino, exist_ok=True)
+    campos = ("merchant", "title", "brand", "price_eur", "url", "load_index", "speed_rating",
+              "season", "fuel_class", "wet_class", "noise_db")
+    publicados = 0
+    for ruta in ficheros:
+        nombre = os.path.basename(ruta)
+        if not re.fullmatch(r"\d{3}-\d{2}-\d{2}\.json", nombre):
+            continue
+        with open(ruta, encoding="utf-8") as f:
+            datos = json.load(f)
+        bloque = datos.get("data") or {}
+        ofertas = []
+        for o in bloque.get("offers") or []:
+            url = str(o.get("url") or "")
+            u = urlparse(url)
+            if u.scheme != "https" or u.hostname not in PRECIOS_HOSTS_AFILIADOS:
+                continue
+            ofertas.append({k: o.get(k) for k in campos if o.get(k) is not None})
+        if not ofertas:
+            continue
+        salida = {
+            "generated_at_unix": datos.get("generated_at_unix"),
+            "data": {
+                "label": bloque.get("label"),
+                "offer_count": bloque.get("offer_count"),
+                "min_price_eur": min(o["price_eur"] for o in ofertas),
+                "offers": ofertas,
+            },
+        }
+        with open(os.path.join(destino, nombre), "w", encoding="utf-8") as f:
+            json.dump(salida, f, ensure_ascii=False, separators=(",", ":"))
+        publicados += 1
+    return publicados
+
+
 def main():
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     sitemap_urls = []
@@ -2986,6 +3099,8 @@ select.addEventListener("change",()=>loadManufacturer(select.value));query.addEv
     for _, full_url, _ in sitemap_urls:
         xml += f"  <url>\n    <loc>{full_url}</loc>\n  </url>\n"
     xml += "</urlset>\n"
+
+    publicar_precios_neumaticos()
 
     with open(os.path.join(OUTPUT_DIR, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write(xml)
