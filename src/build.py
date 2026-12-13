@@ -19,7 +19,7 @@ from html import escape, unescape
 from urllib.parse import quote, urlsplit
 from catalogo import MEDIDAS_ESPANA, MODELOS_COCHES, RUTAS_ESPANA, ZONAS_DESGUACES_ITV, GARGANTA_POR_ANCHO
 from carga_electrica import render_charge_page
-from marca import ICONOS_HEAD, logo_cabecera, publicar_marca
+from marca import BOTON_MENU, ESTILO_APP, ICONOS_HEAD, SCRIPT_MENU, logo_cabecera, menu_lateral, publicar_marca
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
@@ -566,9 +566,9 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             --ac-steel: #e8ecef;
             --ac-steel-light: #f3f5f6;
             --ac-line: #c8d0d5;
-            --ac-orange: #d65b22;
-            --ac-orange-dark: #b94716;
-            --ac-paper: #f2f3f3;
+            --ac-orange: #0ea5e9;
+            --ac-orange-dark: #0369a1;
+            --ac-paper: #efede5;
         }
         html { background: var(--ac-paper); }
         body {
@@ -577,68 +577,31 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             font-family: Arial, Helvetica, sans-serif !important;
             letter-spacing: .005em;
         }
-        header {
-            background: var(--ac-ink) !important;
-            border-bottom: 4px solid var(--ac-orange);
-            box-shadow: 0 2px 8px rgb(23 32 38 / 14%) !important;
-        }
-        header .text-amber-400 { color: #f1a36f !important; }
-        header .ac-marca { font-weight: 900; letter-spacing: -.045em; }
-        header nav a, header nav button {
-            border-radius: 4px !important;
-            letter-spacing: .01em;
-            font-weight: 600;
-        }
-        header nav a:not([href="carga-vehiculo-electrico.html"]),
-        header nav button {
-            background: #303b43 !important;
-            border-color: #53616a !important;
-            color: #f3f5f6 !important;
-        }
-        header nav a:not([href="carga-vehiculo-electrico.html"]):hover,
-        header nav button:hover { background: #45535d !important; }
-        header nav a[href="carga-vehiculo-electrico.html"] {
-            background: var(--ac-orange) !important;
-            color: #fff !important;
-        }
         main > div:first-child h1 {
             color: var(--ac-ink) !important;
-            letter-spacing: -.025em;
-            font-weight: 800;
+            font-size: clamp(28px, 4.2vw, 48px) !important;
+            line-height: .98 !important;
+            letter-spacing: -.06em;
+            font-weight: 900;
         }
+        main h2, main h3 { letter-spacing: -.02em; }
         main > div:first-child p { color: #58656d !important; }
-        main > .grid {
-            background: #dce1e4 !important;
-            border: 1px solid #c5cdd2;
-            border-radius: 7px !important;
-            padding: 5px !important;
-        }
-        main > .grid button {
-            border-radius: 4px !important;
-            box-shadow: none !important;
-            min-height: 42px;
-        }
-        main > .grid button.bg-white {
-            background: var(--ac-ink) !important;
-            color: #fff !important;
-            box-shadow: inset 0 -3px 0 var(--ac-orange) !important;
-        }
         main section > div.bg-white {
-            border-color: var(--ac-line) !important;
-            border-radius: 10px !important;
-            box-shadow: 0 2px 5px rgb(32 42 49 / 5%) !important;
+            border: 1px solid var(--ac-ink) !important;
+            border-radius: 0 !important;
+            box-shadow: 4px 4px 0 var(--ac-ink) !important;
         }
         main section .bg-slate-50.rounded-xl,
         main section .bg-slate-50.rounded-lg {
             background: var(--ac-steel-light) !important;
             border-color: #d2d9dd !important;
-            border-radius: 6px !important;
+            border-radius: 0 !important;
         }
         main section h2, main section h3 { color: var(--ac-ink-soft); }
         main section input:not([type="checkbox"]):not([type="radio"]),
         main section select, main section textarea {
             border-color: #aeb9c0 !important;
-            border-radius: 5px !important;
+            border-radius: 0 !important;
             background-color: #fff !important;
             color: #202a31 !important;
             box-shadow: inset 0 1px 2px rgb(32 42 49 / 4%);
@@ -646,11 +609,11 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
         main section input:focus,
         main section select:focus,
         main section textarea:focus {
-            outline: 2px solid rgb(214 91 34 / 28%) !important;
+            outline: 2px solid rgb(14 165 233 / 35%) !important;
             border-color: var(--ac-orange) !important;
         }
         main section button, main section a.inline-flex {
-            border-radius: 5px !important;
+            border-radius: 0 !important;
             font-weight: 700;
         }
         main section table th {
@@ -664,115 +627,91 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
         }
         #cookie-banner { background: rgb(32 42 49 / 97%) !important; }
         a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-            outline: 3px solid #e58b50 !important;
+            outline: 3px solid #0ea5e9 !important;
             outline-offset: 2px;
         }
         @media (max-width: 640px) {
-            header { border-bottom-width: 3px; }
-            main section > div.bg-white { border-radius: 7px !important; }
+            main section > div.bg-white { border-radius: 0 !important; }
         }
 
         /* Global component pass: target the actual Tailwind utility markup used across calculators. */
-        main [class*="rounded"] { border-radius: 5px !important; }
-        main [class*="shadow"] { box-shadow: 0 1px 3px rgb(32 42 49 / 8%) !important; }
-        main [class*="bg-white"] {
-            border-color: #c7d0d5 !important;
-            box-shadow: 0 1px 3px rgb(32 42 49 / 7%) !important;
+        main [class*="rounded"] { border-radius: 0 !important; }
+        main [class~="shadow"], main [class~="shadow-sm"], main [class~="shadow-md"], main [class~="shadow-lg"] { box-shadow: none !important; }
+        main [class~="bg-white"] {
+            background-color: #fffef9 !important;
+            border-color: #d5d2c7 !important;
         }
-        main [class*="bg-slate-50"],
-        main [class*="bg-gray-50"] { background-color: #edf0f2 !important; }
-        main [class*="bg-slate-100"],
-        main [class*="bg-gray-100"] { background-color: #e4e8eb !important; }
-        main [class*="bg-slate-200"],
-        main [class*="bg-gray-200"] { background-color: #d7dde1 !important; }
-        main [class*="border-slate-100"],
-        main [class*="border-slate-200"],
-        main [class*="border-gray-200"] { border-color: #c5cdd2 !important; }
-        main [class*="text-slate-900"],
-        main [class*="text-gray-900"] { color: #202a31 !important; }
-        main [class*="text-slate-700"],
-        main [class*="text-slate-600"],
-        main [class*="text-gray-700"],
-        main [class*="text-gray-600"] { color: #4a5962 !important; }
+        main [class~="bg-slate-50"],
+        main [class~="bg-gray-50"] { background-color: #edf0f2 !important; }
+        main [class~="bg-slate-100"],
+        main [class~="bg-gray-100"] { background-color: #e4e8eb !important; }
+        main [class~="bg-slate-200"],
+        main [class~="bg-gray-200"] { background-color: #d7dde1 !important; }
+        main [class~="border-slate-100"],
+        main [class~="border-slate-200"],
+        main [class~="border-gray-200"] { border-color: #c5cdd2 !important; }
+        main [class~="text-slate-900"],
+        main [class~="text-gray-900"] { color: #202a31 !important; }
+        main [class~="text-slate-700"],
+        main [class~="text-slate-600"],
+        main [class~="text-gray-700"],
+        main [class~="text-gray-600"] { color: #4a5962 !important; }
         main input:not([type="checkbox"]):not([type="radio"]),
         main select, main textarea {
-            border-radius: 4px !important;
+            border-radius: 0 !important;
             border-color: #aeb9c0 !important;
             box-shadow: inset 0 1px 2px rgb(32 42 49 / 5%) !important;
         }
-        main button, main a[role="button"] { border-radius: 4px !important; }
-        main [class*="bg-emerald-50"],
-        main [class*="bg-green-50"] {
+        main button, main a[role="button"] { border-radius: 0 !important; }
+        main [class~="bg-emerald-50"],
+        main [class~="bg-green-50"] {
             background-color: #e5f1eb !important;
             border-color: #8eb6a0 !important;
         }
         main [class*="text-emerald-"],
         main [class*="text-green-"] { color: #235a3d !important; }
-        main [class*="bg-amber-50"] { background-color: #f7eee3 !important; }
-        main [class*="text-amber-800"] { color: #8a431d !important; }
-        main [class*="bg-blue-50"] { background-color: #e8eef2 !important; }
+        main [class~="bg-amber-50"] { background-color: #f7eee3 !important; }
+        main [class~="text-amber-800"] { color: #8a431d !important; }
+        main [class~="bg-blue-50"] { background-color: #e8eef2 !important; }
         @media (max-width: 640px) {
-            main [class*="rounded"] { border-radius: 4px !important; }
+            main [class*="rounded"] { border-radius: 0 !important; }
         }
     </style>
     __ADSENSE_HEAD__
     <script type="application/ld+json">
     __SCHEMA_JSON__
     </script>
+<style id="ac-estilo-app">__ESTILO_APP__</style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
 
-    <header class="bg-slate-900 text-white py-2 sm:py-4 shadow-md sm:sticky top-0 z-30 no-print">
-        <div class="max-w-5xl mx-auto px-3 sm:px-4 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 sm:gap-3">
-            <div class="flex items-center justify-between gap-2 w-full sm:w-auto min-w-0">
-                <a href="index.html" class="hover:opacity-90 transition flex items-center gap-2 sm:gap-3 min-w-0">
-                    __LOGO_CABECERA__
-                    <span class="ac-marca text-xl sm:text-2xl font-black tracking-tight text-white whitespace-nowrap">__SITE_NAME__</span>
-                    <span class="hidden lg:inline-flex text-xs bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-700 ml-3">Portal técnico del motor</span>
-                </a>
-                <a href="guia-cargadores-electricos.html" class="sm:hidden text-xs px-3 py-2 rounded-lg border border-slate-700 bg-slate-800 whitespace-nowrap">Guías</a>
-            </div>
-            <nav aria-label="Navegación principal" class="flex flex-nowrap items-center gap-2 w-full sm:w-auto overflow-x-auto sm:overflow-visible pb-1 sm:pb-0">
-                <a href="/?tab=desguace#sec-desguace" class="shrink-0 bg-slate-800 hover:bg-slate-700 text-xs px-3 py-2 rounded-lg border border-slate-700 transition">Desguaces y talleres</a>
-                <a href="carga-vehiculo-electrico.html" class="shrink-0 bg-amber-500 hover:bg-amber-400 text-xs font-bold text-slate-950 px-3 py-2 rounded-lg transition">Carga eléctrica</a>
-                <a href="guia-cargadores-electricos.html" class="shrink-0 bg-slate-800 hover:bg-slate-700 text-xs px-3 py-2 rounded-lg border border-slate-700 transition">Guía de cargadores</a>
-                <button onclick="copiarEnlaceCalculo()" id="btn-compartir" class="hidden sm:inline-flex shrink-0 bg-slate-800 hover:bg-slate-700 text-xs px-3 py-2 rounded-lg border border-slate-700 transition">Copiar enlace</button>
-                <button onclick="window.print()" class="hidden sm:inline-flex shrink-0 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-3 py-2 rounded-lg transition">Guardar PDF</button>
-            </nav>
+    <a class="ac-saltar" href="#contenido">Saltar al contenido</a>
+    <header class="ac-topbar no-print">
+        __BOTON_MENU__
+        <a href="index.html" class="ac-marca-enlace" aria-label="__SITE_NAME__, inicio">
+            __LOGO_CABECERA__
+            <span class="ac-marca">__SITE_NAME__</span>
+            <span class="ac-lema">Portal técnico del motor</span>
+        </a>
+        <div class="ac-acciones">
+            <button type="button" onclick="copiarEnlaceCalculo()" id="btn-compartir" class="ac-boton">Copiar enlace</button>
+            <button type="button" onclick="window.print()" class="ac-boton principal">Guardar PDF</button>
         </div>
     </header>
 
-    __SIDEBAR_LEFT_AD_HTML__
-    __SIDEBAR_RIGHT_AD_HTML__
+    <div id="ac-shell" class="ac-shell">
+    __MENU_LATERAL__
+    <div class="ac-velo" aria-hidden="true"></div>
+    <div class="ac-contenido">
+    <div class="ac-cuerpo">
 
-    <main class="max-w-5xl mx-auto px-4 py-6 flex-grow w-full">
+    <main id="contenido" class="max-w-5xl mx-auto py-6 flex-grow w-full">
 
         <div class="mb-6">
             <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">__H1_TITLE__</h1>
             <p class="text-sm text-slate-600 mt-1">__HERO_SUBTITLE__</p>
         </div>
 
-        <!-- Selector de las 6 suites de herramientas -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mb-6 bg-slate-200 p-1.5 rounded-xl no-print">
-            <button onclick="cambiarTab('itv')" id="tab-itv" class="py-2.5 px-2 rounded-lg font-semibold text-xs bg-white text-slate-900 shadow-sm transition">
-                1. Neumáticos y ET
-            </button>
-            <button onclick="cambiarTab('consumo')" id="tab-consumo" class="py-2.5 px-2 rounded-lg font-semibold text-xs text-slate-600 hover:text-slate-900 transition">
-                2. Viajes y gasolineras
-            </button>
-            <button onclick="cambiarTab('amortizacion')" id="tab-amortizacion" class="py-2.5 px-2 rounded-lg font-semibold text-xs text-slate-600 hover:text-slate-900 transition">
-                3. ¿Diésel, híbrido o GLP?
-            </button>
-            <button onclick="cambiarTab('dgt')" id="tab-dgt" class="py-2.5 px-2 rounded-lg font-semibold text-xs text-slate-600 hover:text-slate-900 transition">
-                4. Matrículas, CVF y DGT
-            </button>
-            <button onclick="cambiarTab('preitv')" id="tab-preitv" class="py-2.5 px-2 rounded-lg font-semibold text-xs text-slate-600 hover:text-slate-900 transition">
-                5. Pre-ITV y fallos OBD2
-            </button>
-            <button onclick="cambiarTab('desguace')" id="tab-desguace" class="py-2.5 px-2 rounded-lg font-semibold text-xs text-slate-600 hover:text-slate-900 transition">
-                6. ¿Desguace o nuevo?
-            </button>
-        </div>
 
         __INLINE_AD_HTML__
 
@@ -1474,6 +1413,12 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
 
     </main>
 
+    <aside class="ac-recomendado no-print" aria-label="Recomendación comercial">
+    __SIDEBAR_LEFT_AD_HTML__
+    __SIDEBAR_RIGHT_AD_HTML__
+    </aside>
+    </div>
+
     <footer class="bg-slate-900 text-slate-400 text-xs py-8 mt-12 no-print">
         <div class="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-4">
             <div>
@@ -1490,6 +1435,9 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             </div>
         </div>
     </footer>
+    </div>
+    </div>
+    <script>__SCRIPT_MENU__</script>
 
     <div id="cookie-banner" role="dialog" aria-label="Preferencias de privacidad" aria-live="polite" class="fixed bottom-0 inset-x-0 bg-slate-950/95 text-white p-4 border-t border-slate-800 z-50 hidden no-print">
         <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
@@ -1642,14 +1590,16 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                 const btn = document.getElementById('tab-' + t);
                 if (sec && btn) {
                     sec.classList.add('hidden');
-                    btn.className = 'py-2.5 px-2 rounded-lg font-semibold text-xs text-slate-600 hover:text-slate-900 transition';
+                    btn.classList.remove('activo');
+                    btn.removeAttribute('aria-current');
                 }
             });
             const activeSec = document.getElementById('sec-' + tab);
             const activeBtn = document.getElementById('tab-' + tab);
             if (activeSec && activeBtn) {
                 activeSec.classList.remove('hidden');
-                activeBtn.className = 'py-2.5 px-2 rounded-lg font-semibold text-xs bg-white text-slate-900 shadow-sm transition';
+                activeBtn.classList.add('activo');
+                activeBtn.setAttribute('aria-current', 'page');
             }
             if (tab === 'consumo' && !window.gasolinerasCargadas) {
                 window.gasolinerasCargadas = true;
@@ -2255,6 +2205,17 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                 return await r.json();
             } catch (e) { return null; }
         }
+        // Una oferta de cada tienda antes de repetir tienda, ordenadas por precio:
+        // así la tienda más barata no tapa a las demás.
+        function ofertasVariadas(lista, max) {
+            const orden = [...lista].sort((x, y) => x.price_eur - y.price_eur);
+            const tiendas = new Set();
+            const elegidas = [];
+            orden.forEach(o => { if (elegidas.length < max && !tiendas.has(o.merchant)) { tiendas.add(o.merchant); elegidas.push(o); } });
+            orden.forEach(o => { if (elegidas.length < max && !elegidas.includes(o)) elegidas.push(o); });
+            return elegidas.sort((x, y) => x.price_eur - y.price_eur);
+        }
+
         async function cargarPreciosNeumaticos(medidas) {
             const caja = document.getElementById('precios-neumaticos');
             if (!caja) return;
@@ -2268,20 +2229,19 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             const bloques = unicas.map(([a, p, l], i) => {
                 const r = resultados[i];
                 const etiqueta = `${a}/${p} R${l}`;
-                const ofertas = (r && r.data && Array.isArray(r.data.offers) ? r.data.offers : [])
-                    .filter(o => enlaceAfiliadoValido(o.url) && Number.isFinite(Number(o.price_eur)))
-                    .sort((x, y) => x.price_eur - y.price_eur)
-                    .slice(0, 3);
+                const ofertasMedida = (r && r.data && Array.isArray(r.data.offers) ? r.data.offers : [])
+                    .filter(o => enlaceAfiliadoValido(o.url) && Number.isFinite(Number(o.price_eur)));
+                const ofertas = ofertasVariadas(ofertasMedida, 3);
                 if (r && r.generated_at_unix) fecha = new Date(r.generated_at_unix * 1000).toLocaleDateString('es-ES');
                 if (!ofertas.length) {
                     return `<div class="bg-white border border-slate-200 rounded-xl p-4"><h3 class="font-bold text-sm text-slate-900">${escTexto(etiqueta)}</h3><p class="text-xs text-slate-500 mt-1">Sin precios en las tiendas asociadas para esta medida hoy. Usa los buscadores de tiendas de abajo.</p></div>`;
                 }
                 const filas = ofertas.map(o => {
-                    const detalles = [o.brand, o.load_index && o.speed_rating ? `${o.load_index}${o.speed_rating}` : '', o.season ? o.season.replace('todo_tiempo', 'todo tiempo') : '', o.fuel_class && o.wet_class ? `Etiqueta ${o.fuel_class}/${o.wet_class}` : ''].filter(Boolean).join(' · ');
+                    const detalles = [o.load_index && o.speed_rating ? `${o.load_index}${o.speed_rating}` : '', o.season ? o.season.replace('todo_tiempo', 'todo tiempo') : '', o.fuel_class && o.wet_class ? `Etiqueta ${o.fuel_class}/${o.wet_class}` : ''].filter(Boolean).join(' · ');
                     return `<li class="flex items-center justify-between gap-3 py-2 border-t border-slate-100 first:border-t-0">
                         <div class="min-w-0"><div class="text-sm font-semibold text-slate-900 truncate" title="${escTexto(o.title)}">${escTexto(o.title)}</div>
                         <div class="text-xs text-slate-500">${escTexto(TIENDAS_NOMBRE[o.merchant] || o.merchant)}${detalles ? ' · ' + escTexto(detalles) : ''}</div></div>
-                        <a href="${escTexto(o.url)}" target="_blank" rel="nofollow sponsored noopener" class="shrink-0 text-center bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3 py-2 rounded-lg">${Number(o.price_eur).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}<span class="sr-only"> en ${escTexto(TIENDAS_NOMBRE[o.merchant] || o.merchant)} (enlace de afiliado)</span></a>
+                        <a href="${escTexto(o.url)}" target="_blank" rel="nofollow sponsored noopener" class="ac-precio shrink-0">${Number(o.price_eur).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}<span class="sr-only"> en ${escTexto(TIENDAS_NOMBRE[o.merchant] || o.merchant)} (enlace de afiliado)</span></a>
                     </li>`;
                 }).join('');
                 const total = r.data.offer_count || ofertas.length;
@@ -2801,6 +2761,10 @@ def render_page(
         "__SITE_NAME__": SITE_NAME,
         "__ICONOS_MARCA__": ICONOS_HEAD,
         "__LOGO_CABECERA__": logo_cabecera(),
+        "__BOTON_MENU__": BOTON_MENU,
+        "__MENU_LATERAL__": menu_lateral(filename),
+        "__ESTILO_APP__": ESTILO_APP,
+        "__SCRIPT_MENU__": SCRIPT_MENU,
         "__PAGE_TITLE__": title,
         "__META_DESC__": meta_desc,
         "__CANONICAL_URL__": canonical,
@@ -2931,7 +2895,7 @@ def main():
         f"Calculadora de neumáticos ITV, matrículas, consumo y gasolineras | {SITE_NAME}",
         "Calculadoras de motor: equivalencia de neumáticos ITV y ET, fecha por matrícula, caballos fiscales CVF, gasolineras baratas hoy, consumo real y recambios.",
         "Calculadoras técnicas de ITV, matrículas, gasolineras y recambios",
-        "Equivalencias ITV y ET, datador de matrículas, caballos fiscales, gasolineras en vivo y comparador Autodoc, Muchoneumático, Norauto y desguaces.",
+        "Equivalencias ITV y ET, datador de matrículas, caballos fiscales, gasolineras en vivo y comparador de Autodoc, Norauto, Neumaticos.es y desguaces.",
         205, 55, 16, 225, 45, 17, 450, 5.8, "itv",
         generar_tabla_equivalencias_html(205, 55, 16), seo_home, internal_links_html, faqs_home
     )

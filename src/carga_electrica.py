@@ -7,7 +7,7 @@ import json
 import os
 from html import escape
 
-from marca import ICONOS_HEAD, logo_cabecera
+from marca import BOTON_MENU, ESTILO_APP, ICONOS_HEAD, SCRIPT_MENU, logo_cabecera, menu_lateral
 
 
 EV_PAGE = r"""<!DOCTYPE html>
@@ -40,23 +40,28 @@ EV_PAGE = r"""<!DOCTYPE html>
     .prose-auto h3 { font-size:1rem; font-weight:750; color:#0f172a; margin-top:1rem; }
     @media print { header, footer, #cookie-banner, .no-print { display:none!important; } body { background:#fff!important; } .print-card { box-shadow:none!important; } }
   </style>
+  <style id="ac-estilo-app">__ESTILO_APP__
+  main section[class*="rounded"],main div[class*="rounded"]{border-radius:0!important}
+  .field{border-radius:0}
+  </style>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-800 font-sans">
-<header class="bg-slate-900 text-white shadow-md no-print">
-  <div class="mx-auto max-w-6xl px-4 py-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-    <a href="index.html" class="flex items-center gap-3" aria-label="AutoCalc España, inicio">
-      __LOGO_CABECERA__
-      <span class="text-2xl font-black tracking-tight text-white" style="letter-spacing:-.045em">AutoCalc España</span>
-      <span class="hidden md:inline text-xs bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-700">Portal técnico del motor</span>
-    </a>
-    <nav class="flex flex-wrap gap-2 text-xs font-semibold" aria-label="Navegación principal">
-      <a href="index.html" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 hover:bg-slate-700">Calculadoras</a>
-      <a href="/?tab=desguace#sec-desguace" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 hover:bg-slate-700">Talleres y recambios</a>
-    </nav>
-  </div>
+<body class="min-h-screen font-sans">
+<a class="ac-saltar" href="#contenido">Saltar al contenido</a>
+<header class="ac-topbar no-print">
+  __BOTON_MENU__
+  <a href="index.html" class="ac-marca-enlace" aria-label="AutoCalc España, inicio">
+    __LOGO_CABECERA__
+    <span class="ac-marca">AutoCalc España</span>
+    <span class="ac-lema">Portal técnico del motor</span>
+  </a>
+  <div class="ac-acciones"><button type="button" onclick="window.print()" class="ac-boton principal">Guardar PDF</button></div>
 </header>
+<div id="ac-shell" class="ac-shell">
+__MENU_LATERAL__
+<div class="ac-velo" aria-hidden="true"></div>
+<div class="ac-contenido">
 
-<main class="mx-auto max-w-6xl w-full px-4 py-7 sm:py-10">
+<main id="contenido" class="mx-auto max-w-6xl w-full px-4 py-7 sm:py-10">
   <nav class="mb-4 text-xs text-slate-500 no-print" aria-label="Migas de pan">
     <a href="index.html" class="underline hover:text-amber-700">Inicio</a><span class="mx-2">/</span><span aria-current="page">Carga de coche eléctrico</span>
   </nav>
@@ -288,6 +293,9 @@ EV_PAGE = r"""<!DOCTYPE html>
     </nav>
   </div>
 </footer>
+</div>
+</div>
+<script>__SCRIPT_MENU__</script>
 
 <div id="cookie-banner" role="dialog" aria-label="Preferencias de privacidad" aria-live="polite" class="fixed bottom-0 inset-x-0 z-50 hidden border-t border-slate-700 bg-slate-950/95 p-4 text-white no-print">
   <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 text-xs sm:flex-row">
@@ -522,6 +530,10 @@ def render_charge_page(
         "__CANONICAL__": escape(canonical, quote=True),
         "__ICONOS_MARCA__": ICONOS_HEAD,
         "__LOGO_CABECERA__": logo_cabecera("w-9 h-9"),
+        "__BOTON_MENU__": BOTON_MENU,
+        "__MENU_LATERAL__": menu_lateral("carga-vehiculo-electrico.html"),
+        "__ESTILO_APP__": ESTILO_APP,
+        "__SCRIPT_MENU__": SCRIPT_MENU,
         "__VERIFY_TAG__": verification_tag,
         "__ADSENSE_HEAD__": adsense_script,
         "__SCHEMA__": json.dumps(schema, ensure_ascii=False).replace("</", "<\\/"),
