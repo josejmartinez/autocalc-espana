@@ -595,13 +595,13 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
         main section .bg-slate-50.rounded-lg {
             background: var(--ac-steel-light) !important;
             border-color: #d2d9dd !important;
-            border-radius: 6px !important;
+            border-radius: 0 !important;
         }
         main section h2, main section h3 { color: var(--ac-ink-soft); }
         main section input:not([type="checkbox"]):not([type="radio"]),
         main section select, main section textarea {
             border-color: #aeb9c0 !important;
-            border-radius: 5px !important;
+            border-radius: 0 !important;
             background-color: #fff !important;
             color: #202a31 !important;
             box-shadow: inset 0 1px 2px rgb(32 42 49 / 4%);
@@ -613,7 +613,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             border-color: var(--ac-orange) !important;
         }
         main section button, main section a.inline-flex {
-            border-radius: 5px !important;
+            border-radius: 0 !important;
             font-weight: 700;
         }
         main section table th {
@@ -631,7 +631,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             outline-offset: 2px;
         }
         @media (max-width: 640px) {
-            main section > div.bg-white { border-radius: 7px !important; }
+            main section > div.bg-white { border-radius: 0 !important; }
         }
 
         /* Global component pass: target the actual Tailwind utility markup used across calculators. */
