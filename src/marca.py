@@ -39,3 +39,168 @@ def publicar_marca(output_dir: str) -> None:
         f.write(LOGO_PLANO_SVG)
     shutil.copyfile(os.path.join(ESTATICO_DIR, "apple-touch-icon.png"),
                     os.path.join(output_dir, "apple-touch-icon.png"))
+
+
+# ---------------------------------------------------------------------------
+# Menú lateral, en la línea de QCONTA y CONTALLER: grupos con etiqueta, botón ☰
+# para recogerlo en escritorio y cajón deslizante en el móvil.
+# ---------------------------------------------------------------------------
+
+CALCULADORAS = (
+    ("itv", "Neumáticos y ET", "◎"),
+    ("consumo", "Viajes y gasolineras", "⛽"),
+    ("amortizacion", "¿Diésel, híbrido o GLP?", "⚖"),
+    ("dgt", "Matrículas, CVF y DGT", "▤"),
+    ("preitv", "Pre-ITV y fallos OBD2", "⚠"),
+    ("desguace", "Desguace o nuevo", "♻"),
+)
+
+GRUPOS_EXTRA = (
+    ("Vehículo eléctrico", (
+        ("carga-vehiculo-electrico.html", "Calculadora de carga", "⚡"),
+        ("guia-cargadores-electricos.html", "Guía de cargadores", "🔌"),
+    )),
+    ("Información", (
+        ("aviso-legal.html", "Aviso legal", "§"),
+        ("privacidad-cookies.html", "Privacidad y cookies", "🔒"),
+    )),
+)
+
+
+def menu_lateral(pagina: str = "") -> str:
+    """HTML del menú lateral. `pagina` es el archivo actual (para marcarlo activo).
+
+    Las calculadoras enlazan a `/?tab=…#sec-…`; en la propia calculadora el script
+    del menú cambia de pestaña sin recargar.
+    """
+    from html import escape
+
+    filas = [
+        '<aside id="ac-menu" class="ac-menu no-print" aria-label="Menú de AutoCalc">',
+        '  <details class="ac-grupo" open><summary>Calculadoras</summary>',
+    ]
+    for clave, texto, icono in CALCULADORAS:
+        filas.append(
+            f'    <a id="tab-{clave}" class="ac-nav" data-tab="{clave}" href="/?tab={clave}#sec-{clave}">'
+            f'<span class="ac-icono" aria-hidden="true">{icono}</span><span class="ac-texto">{escape(texto)}</span></a>'
+        )
+    filas.append("  </details>")
+    for titulo, enlaces in GRUPOS_EXTRA:
+        filas.append(f'  <details class="ac-grupo" open><summary>{escape(titulo)}</summary>')
+        for href, texto, icono in enlaces:
+            actual = ' aria-current="page"' if href == pagina else ""
+            filas.append(
+                f'    <a class="ac-nav" href="{href}"{actual}>'
+                f'<span class="ac-icono" aria-hidden="true">{icono}</span><span class="ac-texto">{escape(texto)}</span></a>'
+            )
+        filas.append("  </details>")
+    filas.append('  <p class="ac-menu-pie">Herramientas orientativas. Comprueba siempre la ficha técnica y las condiciones de cada tienda.</p>')
+    filas.append("</aside>")
+    return "\n".join(filas)
+
+
+BOTON_MENU = (
+    '<button id="ac-menu-boton" class="ac-boton-menu no-print" type="button" aria-controls="ac-menu" '
+    'aria-expanded="true" aria-label="Recoger el menú">☰ <span class="ac-boton-menu-texto">Menú</span></button>'
+)
+
+# Estilo común: papel, tinta, esquinas rectas y sombra dura, como CONTALLER y QCONTA.
+ESTILO_APP = """
+:root{--ac-papel:#efede5;--ac-blanco:#fffef9;--ac-tinta:#202a31;--ac-gris:#6b7177;--ac-linea:#d5d2c7;
+--ac-cielo:#0ea5e9;--ac-cielo-texto:#0369a1;--ac-sombra:4px 4px 0 var(--ac-tinta);--ac-menu-ancho:248px}
+html,body{background:var(--ac-papel)!important}
+body{color:var(--ac-tinta)!important;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif!important}
+.ac-saltar{position:absolute;left:-999px;top:0;background:var(--ac-tinta);color:#fff;padding:8px 12px;z-index:100}
+.ac-saltar:focus{left:8px}
+.ac-topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;min-height:58px;padding:8px clamp(10px,2vw,22px);
+background:var(--ac-tinta);color:#fff;border-bottom:3px solid var(--ac-cielo)}
+.ac-topbar .ac-marca-enlace{display:flex;align-items:center;gap:10px;min-width:0;color:#fff;text-decoration:none}
+.ac-topbar .ac-marca{font-size:clamp(18px,2.2vw,23px);font-weight:900;letter-spacing:-.05em;white-space:nowrap}
+.ac-topbar .ac-lema{font:700 9px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;
+color:#b9c3c9;border-left:1px solid #4a5962;padding-left:10px;white-space:nowrap}
+.ac-acciones{margin-left:auto;display:flex;gap:6px}
+.ac-boton,.ac-boton-menu{display:inline-flex;align-items:center;gap:6px;border:1px solid #5b6a73;background:transparent;color:#fff;
+font:800 12px/1 inherit;padding:9px 11px;cursor:pointer;text-decoration:none;border-radius:0}
+.ac-boton:hover,.ac-boton-menu:hover{background:#34414a}
+.ac-boton.principal{background:var(--ac-cielo);border-color:var(--ac-cielo);color:#06202e}
+.ac-boton.principal:hover{background:#38bdf8}
+.ac-shell{display:grid;grid-template-columns:var(--ac-menu-ancho) minmax(0,1fr);align-items:start;flex:1 0 auto;width:100%}
+.ac-shell.recogido{grid-template-columns:58px minmax(0,1fr)}
+.ac-menu{position:sticky;top:61px;height:calc(100vh - 61px);overflow-y:auto;display:flex;flex-direction:column;gap:14px;
+padding:16px 10px;background:#e7e5dc;border-right:2px solid var(--ac-tinta)}
+.ac-grupo>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:6px 9px;margin-bottom:3px;
+font:800 9px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.13em;text-transform:uppercase;color:var(--ac-gris)}
+.ac-grupo>summary::-webkit-details-marker{display:none}
+.ac-grupo>summary::after{content:"+";font-size:15px;color:var(--ac-tinta)}
+.ac-grupo[open]>summary::after{content:"−"}
+.ac-nav{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid transparent;color:var(--ac-tinta);
+font-size:13px;font-weight:700;line-height:1.2;text-decoration:none}
+.ac-nav:hover{background:var(--ac-blanco);border-color:var(--ac-linea)}
+.ac-nav.activo,.ac-nav[aria-current="page"]{background:var(--ac-tinta);color:#fff;box-shadow:inset 4px 0 0 var(--ac-cielo)}
+.ac-icono{width:20px;text-align:center;flex:0 0 20px;font-size:14px}
+.ac-menu-pie{margin-top:auto;padding:12px 8px 0;border-top:1px solid #b7b4aa;font-size:11px;line-height:1.4;color:var(--ac-gris)}
+.ac-shell.recogido .ac-menu{padding:12px 6px}
+.ac-shell.recogido .ac-texto,.ac-shell.recogido .ac-menu-pie,.ac-shell.recogido .ac-grupo>summary{display:none}
+.ac-shell.recogido .ac-nav{justify-content:center;padding:10px 4px}
+.ac-shell.recogido .ac-grupo:not([open])>.ac-nav{display:flex}
+.ac-contenido{min-width:0;display:flex;flex-direction:column;min-height:calc(100vh - 61px)}
+.ac-cuerpo{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;width:100%;max-width:1240px;margin:0 auto;padding:0 clamp(10px,2vw,22px);flex:1 0 auto}
+.ac-recomendado{display:none}
+@media (min-width:1360px){.ac-cuerpo{grid-template-columns:minmax(0,1fr) 190px}.ac-recomendado{display:flex;flex-direction:column;gap:14px;position:sticky;top:85px;padding-top:24px}}
+.ac-recomendado .autocalc-ad-sidebar{display:block!important;position:static!important;width:auto!important;max-height:none!important}
+.ac-recomendado .autocalc-ad-sidebar>*{border:1px solid var(--ac-tinta)!important;border-radius:0!important;box-shadow:var(--ac-sombra)!important;background:var(--ac-blanco)!important}
+.ac-velo{display:none}
+@media (max-width:900px){
+ .ac-shell,.ac-shell.recogido{display:block}
+ .ac-menu{position:fixed;z-index:45;top:61px;left:0;bottom:0;width:min(300px,86vw);height:auto;transform:translateX(-105%);
+ transition:transform .18s ease;box-shadow:5px 0 0 var(--ac-tinta)}
+ .ac-shell.abierto .ac-menu{transform:none}
+ .ac-shell.abierto .ac-velo{display:block;position:fixed;inset:61px 0 0 0;background:rgb(32 42 49 / 35%);z-index:44}
+ .ac-shell.recogido .ac-texto,.ac-shell.recogido .ac-grupo>summary,.ac-shell.recogido .ac-menu-pie{display:revert}
+ .ac-topbar .ac-lema{display:none}
+ .ac-acciones .ac-boton{display:none}
+}
+@media (max-width:520px){.ac-boton-menu-texto{display:none}.ac-topbar{gap:8px}}
+@media (prefers-reduced-motion:reduce){.ac-menu{transition:none}}
+@media print{.ac-topbar,.ac-menu,.ac-recomendado,.ac-velo{display:none!important}.ac-shell{display:block}}
+.ac-precio{display:inline-flex;align-items:center;justify-content:center;min-width:78px;padding:8px 10px;background:var(--ac-tinta);color:#fff!important;
+font-weight:900;font-size:13px;text-decoration:none;border:1px solid var(--ac-tinta)}
+.ac-precio:hover{background:var(--ac-cielo-texto);border-color:var(--ac-cielo-texto)}
+"""
+
+# Script del menú: plegar (escritorio), cajón (móvil) y cambio de pestaña sin recargar.
+SCRIPT_MENU = """
+(function(){
+  var shell=document.getElementById('ac-shell'),boton=document.getElementById('ac-menu-boton');
+  if(!shell||!boton)return;
+  var movil=function(){return window.matchMedia('(max-width:900px)').matches;};
+  var guardar=function(v){try{localStorage.setItem('ac-menu-recogido',v?'1':'0');}catch(e){}};
+  try{if(localStorage.getItem('ac-menu-recogido')==='1'&&!movil())shell.classList.add('recogido');}catch(e){}
+  var sync=function(){
+    var abierto=movil()?shell.classList.contains('abierto'):!shell.classList.contains('recogido');
+    boton.setAttribute('aria-expanded',abierto?'true':'false');
+    boton.setAttribute('aria-label',abierto?(movil()?'Cerrar el menú':'Recoger el menú'):'Abrir el menú');
+  };
+  var cerrarMovil=function(){if(shell.classList.contains('abierto')){shell.classList.remove('abierto');sync();}};
+  boton.addEventListener('click',function(){
+    if(movil()){shell.classList.toggle('abierto');}
+    else{shell.classList.toggle('recogido');guardar(shell.classList.contains('recogido'));if(shell.classList.contains('recogido'))shell.querySelectorAll('.ac-grupo').forEach(function(d){d.open=true;});}
+    sync();
+  });
+  var velo=shell.querySelector('.ac-velo');if(velo)velo.addEventListener('click',cerrarMovil);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')cerrarMovil();});
+  window.addEventListener('resize',sync);
+  document.querySelectorAll('.ac-nav[data-tab]').forEach(function(a){
+    a.addEventListener('click',function(e){
+      var tab=a.getAttribute('data-tab');
+      if(typeof window.cambiarTab==='function'&&document.getElementById('sec-'+tab)){
+        e.preventDefault();window.cambiarTab(tab);
+        try{history.replaceState(null,'',location.pathname+location.search.replace(/([?&])tab=[^&]*&?/,'$1').replace(/[?&]$/,'')+'#sec-'+tab);}catch(err){}
+        var sec=document.getElementById('sec-'+tab);if(sec&&sec.scrollIntoView)sec.scrollIntoView({block:'start'});
+      }
+      cerrarMovil();
+    });
+  });
+  sync();
+})();
+"""

@@ -532,17 +532,17 @@ pub fn build_tyre_index(
                     .then_with(|| a.title.cmp(&b.title))
             });
             let spec = list[0].tyre.as_ref().expect("solo hay ofertas con medida");
+            let elegidas = elegir_variadas(&list, top);
             let size = TyreSize {
                 label: spec.size_label(),
                 offer_count: list.len(),
                 min_price_eur: list[0].price_eur,
                 merchants: list.iter().map(|o| o.merchant.clone()).collect(),
-                offers: list
-                    .iter()
-                    .take(top)
+                offers: elegidas
+                    .into_iter()
                     .map(|o| TyreOffer {
                         merchant: o.merchant.clone(),
-                        title: o.title.clone(),
+                        title: titulo_legible(&o.title, o.brand.as_deref()),
                         brand: o.brand.clone(),
                         price_eur: o.price_eur,
                         url: o.url.clone(),
@@ -553,6 +553,83 @@ pub fn build_tyre_index(
             (key, size)
         })
         .collect()
+}
+
+/// Elige hasta `top` ofertas (ya ordenadas por precio) sin que una tienda tape a las
+/// demás: primero la más barata de cada tienda y después el resto por precio. El
+/// resultado vuelve a quedar ordenado por precio.
+fn elegir_variadas<'a>(ordenadas: &[&'a Offer], top: usize) -> Vec<&'a Offer> {
+    let mut tiendas = BTreeSet::new();
+    let mut elegidas: Vec<usize> = Vec::with_capacity(top);
+    for (i, o) in ordenadas.iter().enumerate() {
+        if elegidas.len() < top && tiendas.insert(o.merchant.as_str()) {
+            elegidas.push(i);
+        }
+    }
+    for i in 0..ordenadas.len() {
+        if elegidas.len() >= top {
+            break;
+        }
+        if !elegidas.contains(&i) {
+            elegidas.push(i);
+        }
+    }
+    elegidas.sort_unstable();
+    elegidas.into_iter().map(|i| ordenadas[i]).collect()
+}
+
+/// Palabras de tipo de producto que algunos catálogos ponen en el título y no
+/// ayudan a elegir («Neumático - Coche - AERIX FS01 - Aplus - 205-55-16-91-V»).
+const PALABRAS_GENERICAS: &[&str] = &[
+    "neumático",
+    "neumatico",
+    "neumáticos",
+    "neumaticos",
+    "coche",
+    "turismo",
+    "4x4",
+    "suv",
+    "furgoneta",
+    "camioneta",
+    "todoterreno",
+    "moto",
+];
+
+fn es_medida(parte: &str) -> bool {
+    let digitos = parte.chars().filter(|c| c.is_ascii_digit()).count();
+    digitos >= 5 && parte.chars().any(|c| matches!(c, '-' | '/'))
+}
+
+/// Título corto para mostrar: «Aplus AERIX FS01» en vez del título largo del
+/// catálogo. Quita el tipo de producto y la medida (ya se muestran aparte) y pone
+/// la marca delante si el título no la lleva.
+pub fn titulo_legible(titulo: &str, marca: Option<&str>) -> String {
+    let marca = marca.map(str::trim).filter(|m| !m.is_empty());
+    let partes: Vec<&str> = titulo
+        .split(" - ")
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+        .collect();
+    let mut texto = if partes.len() >= 3 {
+        partes
+            .iter()
+            .filter(|p| !PALABRAS_GENERICAS.contains(&p.to_lowercase().as_str()))
+            .filter(|p| !es_medida(p))
+            .filter(|p| marca.is_none_or(|m| !p.eq_ignore_ascii_case(m)))
+            .copied()
+            .collect::<Vec<_>>()
+            .join(" ")
+    } else {
+        titulo.trim().to_string()
+    };
+    texto = texto.split_whitespace().collect::<Vec<_>>().join(" ");
+    if texto.is_empty() {
+        return titulo.trim().to_string();
+    }
+    match marca {
+        Some(m) if !texto.to_lowercase().contains(&m.to_lowercase()) => format!("{m} {texto}"),
+        _ => texto,
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -634,6 +711,68 @@ pub fn build_ean_matches(offers: &[Offer], limit: usize) -> Vec<EanMatch> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn ejemplo_oferta() -> Offer {
+        Offer {
+            merchant: "norauto".into(),
+            product_id: "1".into(),
+            ean: None,
+            title: "Neumático".into(),
+            brand: None,
+            category: "Neumáticos".into(),
+            price_eur: 1.0,
+            shipping_eur: None,
+            url: "https://track.effiliation.com/x".into(),
+            image: None,
+            tyre: None,
+        }
+    }
+
+    #[test]
+    fn titulos_legibles() {
+        assert_eq!(
+            titulo_legible(
+                "Neumático - Coche - AERIX FS01 - Aplus - 205-55-16-91-V",
+                Some("Aplus")
+            ),
+            "Aplus AERIX FS01"
+        );
+        assert_eq!(
+            titulo_legible(
+                "Neumático - Turismo - HH318 - Headway - 225-45-17-94-Y",
+                Some("Headway")
+            ),
+            "Headway HH318"
+        );
+        assert_eq!(
+            titulo_legible("P Zero PZ4 LS Run Flat", Some("Pirelli")),
+            "Pirelli P Zero PZ4 LS Run Flat"
+        );
+        assert_eq!(
+            titulo_legible("Michelin Primacy 4 205/55 R16", Some("Michelin")),
+            "Michelin Primacy 4 205/55 R16"
+        );
+        assert_eq!(titulo_legible("Primacy 4", None), "Primacy 4");
+    }
+
+    #[test]
+    fn cada_tienda_tiene_hueco_en_las_ofertas() {
+        let oferta = |tienda: &str, precio: f64| Offer {
+            merchant: tienda.to_string(),
+            price_eur: precio,
+            ..ejemplo_oferta()
+        };
+        let lista = [
+            oferta("norauto", 30.0),
+            oferta("norauto", 31.0),
+            oferta("norauto", 32.0),
+            oferta("neumaticos", 40.0),
+        ];
+        let refs: Vec<&Offer> = lista.iter().collect();
+        let elegidas = elegir_variadas(&refs, 3);
+        let precios: Vec<f64> = elegidas.iter().map(|o| o.price_eur).collect();
+        assert_eq!(precios, vec![30.0, 31.0, 40.0]);
+    }
 
     #[test]
     fn titulo_con_medida_completa() {
