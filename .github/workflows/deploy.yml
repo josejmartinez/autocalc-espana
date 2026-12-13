@@ -103,6 +103,8 @@ jobs:
         run: python scripts/test_sitemap_seo.py
       - name: Validate legacy pages redirect instead of duplicating the home page
         run: python scripts/test_legacy_redirects.py
+      - name: Precios de neumáticos
+        run: python scripts/test_precios_neumaticos.py
 
       - name: Validate generated site
         run: |

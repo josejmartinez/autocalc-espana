@@ -19,12 +19,16 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use autocalc_feeds::{build_ean_matches, build_tyre_index, open_feed, read_feed, Network, Offer};
+use autocalc_feeds::{
+    build_ean_matches, build_tyre_index, infer_tyres_from_titles, open_feed, read_feed, Network,
+    Offer,
+};
 use serde::Serialize;
 
 struct Args {
     feeds: Vec<(Network, String, PathBuf)>,
     no_tyres: BTreeSet<String>,
+    tyre_shops: BTreeSet<String>,
     min_offers: BTreeMap<String, usize>,
     out_dir: PathBuf,
     top: usize,
@@ -33,13 +37,14 @@ struct Args {
 
 fn usage() -> &'static str {
     "uso: autocalc-feeds (--awin TIENDA=FICHERO | --effinity TIENDA=FICHERO)... --salida DIR \
-     [--sin-neumaticos TIENDA]... [--min-ofertas TIENDA=N]... [--top N] [--max-ean N]"
+     [--sin-neumaticos TIENDA]... [--tienda-neumaticos TIENDA]... [--min-ofertas TIENDA=N]... [--top N] [--max-ean N]"
 }
 
 fn parse_args() -> Result<Args, String> {
     let mut args = Args {
         feeds: Vec::new(),
         no_tyres: BTreeSet::new(),
+        tyre_shops: BTreeSet::new(),
         min_offers: BTreeMap::new(),
         out_dir: PathBuf::new(),
         top: 8,
@@ -67,6 +72,9 @@ fn parse_args() -> Result<Args, String> {
                     Network::Effinity
                 };
                 args.feeds.push((network, merchant, PathBuf::from(path)));
+            }
+            "--tienda-neumaticos" => {
+                args.tyre_shops.insert(value()?.to_lowercase());
             }
             "--sin-neumaticos" => {
                 args.no_tyres.insert(value()?.to_lowercase());
@@ -114,6 +122,34 @@ struct Output<'a, T: Serialize> {
     data: T,
 }
 
+/// Resumen por tienda en el registro del flujo: ofertas leídas y neumáticos reconocidos.
+/// Si una tienda que debería aportar neumáticos no aporta ninguno, se muestran sus categorías
+/// más frecuentes y unos títulos de ejemplo para poder ajustar el reconocimiento.
+fn report_source(merchant: &str, feed: &[Offer], tyres_excluded: bool) {
+    let tyres = feed.iter().filter(|o| o.tyre.is_some()).count();
+    println!(
+        "{merchant}: {} ofertas, {tyres} neumáticos reconocidos",
+        feed.len()
+    );
+    if tyres > 0 || tyres_excluded || feed.is_empty() {
+        return;
+    }
+    let mut cats: BTreeMap<&str, usize> = BTreeMap::new();
+    for o in feed {
+        *cats.entry(o.category.as_str()).or_default() += 1;
+    }
+    let mut cats: Vec<_> = cats.into_iter().collect();
+    cats.sort_by_key(|c| std::cmp::Reverse(c.1));
+    println!("  categorías más frecuentes:");
+    for (c, n) in cats.iter().take(8) {
+        println!("    {n:>7}  {}", if c.is_empty() { "(vacía)" } else { c });
+    }
+    println!("  títulos de ejemplo:");
+    for o in feed.iter().take(5) {
+        println!("    {}", o.title);
+    }
+}
+
 fn run() -> Result<(), String> {
     let args = parse_args()?;
     let mut offers: Vec<Offer> = Vec::new();
@@ -123,6 +159,10 @@ fn run() -> Result<(), String> {
             open_feed(path).map_err(|e| format!("{merchant}: {e} ({})", path.display()))?;
         let mut feed =
             read_feed(*network, merchant, reader).map_err(|e| format!("{merchant}: {e}"))?;
+        if args.tyre_shops.contains(merchant) {
+            infer_tyres_from_titles(&mut feed, merchant);
+        }
+        report_source(merchant, &feed, args.no_tyres.contains(merchant));
         *counts.entry(merchant.clone()).or_default() += feed.len();
         offers.append(&mut feed);
     }
