@@ -120,7 +120,7 @@ background:var(--ac-tinta);color:#fff;border-bottom:3px solid var(--ac-cielo)}
 color:#b9c3c9;border-left:1px solid #4a5962;padding-left:10px;white-space:nowrap}
 .ac-acciones{margin-left:auto;display:flex;gap:6px}
 .ac-boton,.ac-boton-menu{display:inline-flex;align-items:center;gap:6px;border:1px solid #5b6a73;background:transparent;color:#fff;
-font:800 12px/1 inherit;padding:9px 11px;cursor:pointer;text-decoration:none;border-radius:0}
+font-family:inherit;font-size:12px;font-weight:800;line-height:1;padding:9px 11px;cursor:pointer;text-decoration:none;border-radius:0}
 .ac-boton:hover,.ac-boton-menu:hover{background:#34414a}
 .ac-boton.principal{background:var(--ac-cielo);border-color:var(--ac-cielo);color:#06202e}
 .ac-boton.principal:hover{background:#38bdf8}
