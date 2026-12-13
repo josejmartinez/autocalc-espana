@@ -19,6 +19,7 @@ from html import escape, unescape
 from urllib.parse import quote, urlsplit
 from catalogo import MEDIDAS_ESPANA, MODELOS_COCHES, RUTAS_ESPANA, ZONAS_DESGUACES_ITV, GARGANTA_POR_ANCHO
 from carga_electrica import render_charge_page
+from marca import ICONOS_HEAD, logo_cabecera, publicar_marca
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
@@ -535,7 +536,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
     <meta property="og:url" content="__CANONICAL_URL__">
     <meta property="og:type" content="website">
     <link rel="canonical" href="__CANONICAL_URL__">
-    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    __ICONOS_MARCA__
     <meta name="robots" content="__ROBOTS_META__">
     __GOOGLE_SITE_VERIFICATION_TAG__
     <link rel="preconnect" href="https://www.amazon.es">
@@ -578,6 +579,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             box-shadow: 0 2px 8px rgb(23 32 38 / 14%) !important;
         }
         header .text-amber-400 { color: #f1a36f !important; }
+        header .ac-marca { font-weight: 900; letter-spacing: -.045em; }
         header nav a, header nav button {
             border-radius: 4px !important;
             letter-spacing: .01em;
@@ -719,8 +721,9 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
     <header class="bg-slate-900 text-white py-2 sm:py-4 shadow-md sm:sticky top-0 z-30 no-print">
         <div class="max-w-5xl mx-auto px-3 sm:px-4 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 sm:gap-3">
             <div class="flex items-center justify-between gap-2 w-full sm:w-auto min-w-0">
-                <a href="index.html" class="hover:opacity-90 transition flex items-center min-w-0">
-                    <span class="text-xl sm:text-2xl font-extrabold tracking-tight text-amber-400 whitespace-nowrap">__SITE_NAME__</span>
+                <a href="index.html" class="hover:opacity-90 transition flex items-center gap-2 sm:gap-3 min-w-0">
+                    __LOGO_CABECERA__
+                    <span class="ac-marca text-xl sm:text-2xl font-black tracking-tight text-white whitespace-nowrap">__SITE_NAME__</span>
                     <span class="hidden lg:inline-flex text-xs bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-700 ml-3">Portal técnico del motor</span>
                 </a>
                 <a href="guia-cargadores-electricos.html" class="sm:hidden text-xs px-3 py-2 rounded-lg border border-slate-700 bg-slate-800 whitespace-nowrap">Guías</a>
@@ -2725,6 +2728,7 @@ def write_legacy_redirect(filename, destination):
     stub = (
         "<!DOCTYPE html>\n<html lang=\"es\"><head><meta charset=\"utf-8\">"
         f"<title>{escape(SITE_NAME)}</title>"
+        "<link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">"
         "<meta name=\"robots\" content=\"noindex, follow\">"
         f"<link rel=\"canonical\" href=\"{DOMINIO}/\">"
         f"<meta http-equiv=\"refresh\" content=\"0; url={url}\">"
@@ -2773,6 +2777,8 @@ def render_page(
     html = PLANTILLA_HTML
     replacements = {
         "__SITE_NAME__": SITE_NAME,
+        "__ICONOS_MARCA__": ICONOS_HEAD,
+        "__LOGO_CABECERA__": logo_cabecera(),
         "__PAGE_TITLE__": title,
         "__META_DESC__": meta_desc,
         "__CANONICAL_URL__": canonical,
@@ -2875,9 +2881,7 @@ def main():
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     sitemap_urls = []
 
-    favicon_svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#0f172a" stroke="#f59e0b" stroke-width="4"/><circle cx="32" cy="32" r="14" fill="none" stroke="#f59e0b" stroke-width="3"/></svg>'
-    with open(os.path.join(OUTPUT_DIR, "favicon.svg"), "w", encoding="utf-8") as f:
-        f.write(favicon_svg)
+    publicar_marca(OUTPUT_DIR)
 
     chips = []
     vistas = set()
@@ -3016,6 +3020,7 @@ def main():
 <title>Buscador técnico de vehículos EEA | AutoCalc España</title>
 <meta name="description" content="Busca variantes técnicas de turismos por fabricante y nombre comercial en el catálogo EEA. Carga datos bajo demanda.">
 <link rel="canonical" href="__EEA_CANONICAL__">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
 :root{color-scheme:light;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0}
 *{box-sizing:border-box}body{margin:0;background:#f8fafc;color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}

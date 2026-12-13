@@ -7,6 +7,8 @@ import json
 import os
 from html import escape
 
+from marca import ICONOS_HEAD, logo_cabecera
+
 
 EV_PAGE = r"""<!DOCTYPE html>
 <html lang="es">
@@ -21,8 +23,7 @@ EV_PAGE = r"""<!DOCTYPE html>
   <meta property="og:title" content="Calculadora de carga para coche eléctrico | AutoCalc España">
   <meta property="og:description" content="Estima tiempo de carga y energía de red, y compara potencias domésticas de recarga.">
   <meta property="og:url" content="__CANONICAL__">
-  <meta name="theme-color" content="#0f172a">
-  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  __ICONOS_MARCA__
   __VERIFY_TAG__
   <script src="https://cdn.tailwindcss.com"></script>
   __ADSENSE_HEAD__
@@ -43,8 +44,9 @@ EV_PAGE = r"""<!DOCTYPE html>
 <body class="min-h-screen bg-slate-50 text-slate-800 font-sans">
 <header class="bg-slate-900 text-white shadow-md no-print">
   <div class="mx-auto max-w-6xl px-4 py-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-    <a href="index.html" class="flex items-center gap-2" aria-label="AutoCalc España, inicio">
-      <span class="text-2xl font-extrabold tracking-tight text-amber-400">AutoCalc España</span>
+    <a href="index.html" class="flex items-center gap-3" aria-label="AutoCalc España, inicio">
+      __LOGO_CABECERA__
+      <span class="text-2xl font-black tracking-tight text-white" style="letter-spacing:-.045em">AutoCalc España</span>
       <span class="hidden md:inline text-xs bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-700">Portal técnico del motor</span>
     </a>
     <nav class="flex flex-wrap gap-2 text-xs font-semibold" aria-label="Navegación principal">
@@ -518,6 +520,8 @@ def render_charge_page(
                 page = page[:product_start] + page[product_end:]
     replacements = {
         "__CANONICAL__": escape(canonical, quote=True),
+        "__ICONOS_MARCA__": ICONOS_HEAD,
+        "__LOGO_CABECERA__": logo_cabecera("w-9 h-9"),
         "__VERIFY_TAG__": verification_tag,
         "__ADSENSE_HEAD__": adsense_script,
         "__SCHEMA__": json.dumps(schema, ensure_ascii=False).replace("</", "<\\/"),
