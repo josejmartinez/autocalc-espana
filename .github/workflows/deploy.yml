@@ -108,6 +108,8 @@ jobs:
 
       - name: Logo «A!» en todas las páginas
         run: python scripts/test_marca.py
+      - name: Tiendas por sección solo si están aprobadas
+        run: python scripts/test_patrocinadores.py
 
       - name: Validate generated site
         run: |

@@ -19,6 +19,7 @@ from html import escape, unescape
 from urllib.parse import quote, urlsplit
 from catalogo import MEDIDAS_ESPANA, MODELOS_COCHES, RUTAS_ESPANA, ZONAS_DESGUACES_ITV, GARGANTA_POR_ANCHO
 from carga_electrica import render_charge_page
+from patrocinadores import ESTILO_TIENDAS, SECCIONES as SECCIONES_TIENDAS, activos as patrocinadores_activos, bloque_seccion
 from marca import BOTON_MENU, ESTILO_APP, ICONOS_HEAD, SCRIPT_MENU, logo_cabecera, menu_lateral, publicar_marca
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -167,6 +168,9 @@ for affiliate_partner, affiliate_template in AFFILIATE_LINK_TEMPLATES.items():
         )
 
 
+PATROCINADORES_ACTIVOS = patrocinadores_activos(CFG)
+
+
 def build_affiliate_url(partner, destination, templates=None, fixed_deeplinks=None):
     """Resolve a merchant-approved template or an exact, pre-generated deeplink."""
     selected_templates = AFFILIATE_LINK_TEMPLATES if templates is None else templates
@@ -270,7 +274,7 @@ def affiliate_disclosure_for_other_merchants():
         label for key, label in AFFILIATE_PARTNER_LABELS.items()
         if str(AFFILIATE_LINK_TEMPLATES.get(key, "") or "").strip()
         or bool(AFFILIATE_FIXED_DEEPLINKS.get(key, {}))
-    ]
+    ] + [p.nombre for p in PATROCINADORES_ACTIVOS]
     if active:
         names = ", ".join(active)
         return (
@@ -900,6 +904,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                     </div>
                 </div>
             </details>
+            __TIENDAS_ITV__
         </section>
 
         <!-- ==================== SECCIÓN 2: VIAJES, CONSUMO REAL L/100KM Y GASOLINERAS EN VIVO ==================== -->
@@ -1000,6 +1005,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                     Pulsa en «Actualizar» o cambia de municipio para consultar los precios oficiales de hoy...
                 </div>
             </div>
+            __TIENDAS_CONSUMO__
         </section>
 
         <!-- ==================== SECCIÓN 3: COMPARADOR TOTAL (GASOLINA VS DIÉSEL VS HÍBRIDO VS GLP) ==================== -->
@@ -1059,6 +1065,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                 </div>
                 <div id="res-amortizacion" class="mt-6 p-5 rounded-xl bg-slate-50 border border-slate-200"></div>
             </div>
+            __TIENDAS_AMORTIZACION__
         </section>
 
         <!-- ==================== SECCIÓN 4: MATRÍCULAS ESPAÑOLAS, CABALLOS FISCALES (CVF) Y DGT ==================== -->
@@ -1134,6 +1141,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                 <div id="res-dgt" class="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200"></div>
                 <p class="mt-3 text-xs leading-relaxed text-slate-500">Orientativo, no una liquidación oficial. La etiqueta DGT no se confirma solo con año y combustible. Consulta el distintivo por matrícula en <a href="https://www.dgt.es/nuestros-servicios/tu-vehiculo/tus-vehiculos/distintivo-ambiental/" target="_blank" rel="noopener noreferrer" class="underline font-semibold">la web oficial de la DGT</a>. El CVF térmico usa la fórmula convencional de cuatro tiempos; para BEV debe introducirse la potencia efectiva oficial homologada (no necesariamente la potencia comercial). Para PHEV no inferimos el CVF con datos parciales. El IEDMT usa tipos generales del territorio elegido y no contempla incrementos autonómicos, epígrafes especiales ni exenciones: confirma el supuesto en la <a href="https://sede.agenciatributaria.gob.es/Sede/vehiculos-embarcaciones/primera-matriculacion-medios-transporte/son-tipos-impuesto-aplicar-caso/tipos-impositivos.html" target="_blank" rel="noopener noreferrer" class="underline font-semibold">Agencia Tributaria</a>. El IVTM final depende de la ordenanza y bonificaciones municipales.</p>
             </div>
+            __TIENDAS_DGT__
         </section>
 
         <!-- ==================== SECCIÓN 5: CHECKLIST PRE-ITV Y BUSCADOR DE CÓDIGOS OBD2 ==================== -->
@@ -1204,6 +1212,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                 </div>
                 <div id="res-preitv" class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm font-semibold text-amber-900"></div>
             </div>
+            __TIENDAS_PREITV__
         </section>
 
         <!-- ==================== SECCIÓN 6: COMPARADOR DE 16 REFERENCIAS ORIENTATIVAS EDITABLES ==================== -->
@@ -1285,6 +1294,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                     </div>
                 </div>
             </div>
+            __TIENDAS_DESGUACE__
         </section>
 
         <aside class="my-6 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs leading-relaxed text-slate-800" aria-label="Transparencia sobre publicidad y afiliación">
@@ -2763,7 +2773,11 @@ def render_page(
         "__LOGO_CABECERA__": logo_cabecera(),
         "__BOTON_MENU__": BOTON_MENU,
         "__MENU_LATERAL__": menu_lateral(filename),
-        "__ESTILO_APP__": ESTILO_APP,
+        "__ESTILO_APP__": ESTILO_APP + ESTILO_TIENDAS,
+        **{
+            f"__TIENDAS_{sec.upper()}__": bloque_seccion(sec, PATROCINADORES_ACTIVOS, AWIN_PUBLISHER_ID)
+            for sec in SECCIONES_TIENDAS
+        },
         "__SCRIPT_MENU__": SCRIPT_MENU,
         "__PAGE_TITLE__": title,
         "__META_DESC__": meta_desc,

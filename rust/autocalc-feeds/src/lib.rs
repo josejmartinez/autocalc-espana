@@ -34,11 +34,13 @@ pub enum FeedError {
         merchant: String,
         column: &'static str,
     },
+    Format(String),
 }
 
 impl fmt::Display for FeedError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            FeedError::Format(m) => write!(f, "{m}"),
             FeedError::Io(e) => write!(f, "error de lectura: {e}"),
             FeedError::Csv(e) => write!(f, "CSV no válido: {e}"),
             FeedError::MissingColumn { merchant, column } => {
@@ -865,5 +867,56 @@ mod tests {
     #[test]
     fn ean_sin_ceros_iniciales() {
         assert_eq!(normalize_ean("05414465195143"), "5414465195143");
+    }
+}
+
+/// Programas de Awin aprobados para la cuenta, a partir de la respuesta de
+/// `GET /publishers/{id}/programmes?relationship=joined` de la API de Awin.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ProgramasAwin {
+    pub generated_at_unix: u64,
+    /// Números de anunciante (awinmid) aprobados, ordenados.
+    pub aprobados: Vec<u64>,
+    /// Nombre de cada programa, para revisar el archivo a simple vista.
+    pub nombres: BTreeMap<u64, String>,
+}
+
+/// Lee la respuesta de la API. Falla si no es una lista de programas: así un error
+/// de la API (token caducado, límite de peticiones) no borra la lista anterior.
+pub fn programas_awin(json: &str, generated_at_unix: u64) -> Result<ProgramasAwin, FeedError> {
+    #[derive(Deserialize)]
+    struct Programa {
+        id: u64,
+        #[serde(default)]
+        name: String,
+    }
+    let lista: Vec<Programa> = serde_json::from_str(json).map_err(|e| {
+        FeedError::Format(format!(
+            "la API de Awin no devolvió una lista de programas: {e}"
+        ))
+    })?;
+    let nombres: BTreeMap<u64, String> = lista.into_iter().map(|p| (p.id, p.name)).collect();
+    Ok(ProgramasAwin {
+        generated_at_unix,
+        aprobados: nombres.keys().copied().collect(),
+        nombres,
+    })
+}
+
+#[cfg(test)]
+mod tests_programas {
+    use super::*;
+
+    #[test]
+    fn lista_de_programas_aprobados() {
+        let json = r#"[{"id":96499,"name":"Ottocast","primaryRegion":{"countryCode":"ES"}},{"id":11552,"name":"Neumaticos ES"}]"#;
+        let p = programas_awin(json, 1).unwrap();
+        assert_eq!(p.aprobados, vec![11552, 96499]);
+        assert_eq!(p.nombres[&96499], "Ottocast");
+    }
+
+    #[test]
+    fn un_error_de_la_api_no_se_toma_como_lista_vacia() {
+        assert!(programas_awin(r#"{"error":"unauthorized"}"#, 1).is_err());
     }
 }
