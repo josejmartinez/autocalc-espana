@@ -12,7 +12,8 @@
   "evdance_tracking_url": "https://www.awin1.com/cread.php?awinmid=67740&awinaffid=3126791",
   "awin_publisher_id": "3126791",
   "awin_advertiser_ids": {
-    "autodoc": "120163"
+    "autodoc": "120163",
+    "neumaticoses": "11552"
   },
   "affiliate_link_templates": {
     "autodoc": "",
@@ -26,7 +27,9 @@
     "aurgi": "",
     "costco": "",
     "ebay": "",
-    "evdance": "https://www.awin1.com/cread.php?awinmid=67740&awinaffid=3126791&ued={destination}"
+    "evdance": "https://www.awin1.com/cread.php?awinmid=67740&awinaffid=3126791&ued={destination}",
+    "neumaticoses": "",
+    "motoblouz": "https://track.effiliation.com/servlet/effi.redir?id_compteur=23335564&url={destination}"
   },
   "indexnow_key": "2adad980798dd765f6a21f84be067896",
   "direct_ad_slots": {

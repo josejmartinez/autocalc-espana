@@ -214,6 +214,26 @@ pub fn read_feed<R: Read>(
         .filter_map(|n| index.get(n).copied())
         .collect(),
     };
+    // Columnas de texto donde algunas tiendas ponen la medida cuando el título no la trae
+    // (p. ej. Neumaticos.es: «P Zero PZ4 LS» en el título y «225/40 R18 92Y» en la descripción).
+    let size_text_cols: Vec<usize> = [
+        "product_short_description",
+        "description",
+        "specifications",
+        "product_model",
+        "model_number",
+        "dimensions",
+        "keywords",
+        "mpn",
+        "custom_1",
+        "custom_2",
+        "custom_3",
+        "custom_4",
+        "custom_5",
+    ]
+    .iter()
+    .filter_map(|n| index.get(n).copied())
+    .collect();
     let pneu = |name: &str| index.get(name).copied();
     let (pw, ph, pd, pc, pv, ps, pf, pwet, pn) = (
         pneu("pneu_largeur"),
@@ -274,11 +294,20 @@ pub fn read_feed<R: Read>(
                 noise_db: get(pn).and_then(|s| s.trim_end_matches("dB").trim().parse().ok()),
             }),
             _ if is_tyre_category(&category) || title.to_lowercase().starts_with("neum") => {
-                parse_tyre_title(title).map(|mut t| {
-                    // La categoría de la tienda suele decir la temporada aunque el título no.
-                    t.season = t.season.or_else(|| parse_season(&category));
-                    t
-                })
+                parse_tyre_title(title)
+                    .or_else(|| {
+                        size_text_cols
+                            .iter()
+                            .find_map(|&i| get(Some(i)).and_then(parse_tyre_title))
+                    })
+                    .map(|mut t| {
+                        // La categoría de la tienda suele decir la temporada aunque el título no.
+                        t.season = t
+                            .season
+                            .or_else(|| parse_season(title))
+                            .or_else(|| parse_season(&category));
+                        t
+                    })
             }
             _ => None,
         }
@@ -619,6 +648,26 @@ mod tests {
         let t = parse_tyre_title("Pirelli P Zero 225/40ZR18 92Y XL").unwrap();
         assert_eq!(t.size_key(), "225-40-18");
         assert_eq!(t.speed_rating, Some('Y'));
+    }
+
+    #[test]
+    fn medida_en_la_descripcion_si_el_titulo_no_la_trae() {
+        let csv = "aw_product_id,product_name,search_price,aw_deep_link,category_name,brand_name,description\n\
+            1,Winter SottoZero 3,120.50,https://www.awin1.com/pclick.php?p=1,tyres,Pirelli,Neumático 225/40 R18 92V XL invierno\n\
+            2,P Zero PZ4,150,https://www.awin1.com/pclick.php?p=2,tyres,Pirelli,Sin medida en el texto\n\
+            3,Llanta 7x17,90,https://www.awin1.com/pclick.php?p=3,Wheels,OZ,Para 225/45 R17\n";
+        let offers = read_feed(Network::Awin, "neumaticos", csv.as_bytes()).unwrap();
+        let t = offers[0]
+            .tyre
+            .as_ref()
+            .expect("medida desde la descripción");
+        assert_eq!(
+            (t.width, t.profile, t.rim, t.load_index),
+            (225, 40, 18, Some(92))
+        );
+        assert_eq!(t.season, Some(Season::Invierno));
+        assert!(offers[1].tyre.is_none());
+        assert!(offers[2].tyre.is_none(), "las llantas no son neumáticos");
     }
 
     #[test]
