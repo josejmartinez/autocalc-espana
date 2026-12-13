@@ -75,6 +75,8 @@ AFFILIATE_PARTNER_DOMAINS = {
     "desguaceslatorre": ("desguaceslatorre.es",),
     "elchoque": ("elchoque.com",),
     "evdance": ("evdances.com",),
+    "neumaticoses": ("neumaticos.es",),
+    "motoblouz": ("motoblouz.es",),
 }
 AFFILIATE_PARTNER_LABELS = {
     "autodoc": "AUTODOC",
@@ -89,6 +91,8 @@ AFFILIATE_PARTNER_LABELS = {
     "desguaceslatorre": "Desguaces La Torre",
     "elchoque": "El Choque",
     "evdance": "EVDANCE",
+    "neumaticoses": "Neumaticos.es",
+    "motoblouz": "Motoblouz",
 }
 AMAZON_DISCLOSURE = "En calidad de Afiliado de Amazon, obtengo ingresos por las compras adscritas que cumplen los requisitos aplicables."
 
@@ -1430,6 +1434,24 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                         <p class="text-xs text-slate-300 mt-1">Enlace directo mientras se confirma si existe un programa de afiliación aplicable a España y automoción.</p>
                     </div>
                     <span class="mt-4 inline-block text-center bg-slate-600 hover:bg-slate-500 text-white font-bold text-xs py-2 rounded-lg">Consultar Costco →</span>
+                </a>
+
+                <a id="cta-neumaticoses" href="https://www.neumaticos.es/" target="_blank" rel="nofollow sponsored" class="order-9 bg-slate-800 hover:bg-slate-700 p-4 rounded-xl border border-slate-700 transition flex flex-col justify-between">
+                    <div>
+                        <span class="text-xs text-sky-300 font-semibold">Comparador de neumáticos</span>
+                        <h3 class="font-bold text-sm mt-1">Neumaticos.es · neumáticos y llantas</h3>
+                        <p class="text-xs text-slate-300 mt-1">Miles de neumáticos y llantas con envío a taller; compara marcas y precios.</p>
+                    </div>
+                    <span class="mt-4 inline-block text-center bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs py-2 rounded-lg">Ver en Neumaticos.es →</span>
+                </a>
+
+                <a id="cta-motoblouz" href="https://www.motoblouz.es/" target="_blank" rel="nofollow sponsored" class="order-10 bg-slate-800 hover:bg-slate-700 p-4 rounded-xl border border-slate-700 transition flex flex-col justify-between">
+                    <div>
+                        <span class="text-xs text-rose-300 font-semibold">Si vas en moto</span>
+                        <h3 class="font-bold text-sm mt-1">Motoblouz · neumáticos y equipamiento de moto</h3>
+                        <p class="text-xs text-slate-300 mt-1">Neumáticos, cascos, ropa y recambios para moto y scooter.</p>
+                    </div>
+                    <span class="mt-4 inline-block text-center bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs py-2 rounded-lg">Ver en Motoblouz →</span>
                 </a>
             </div>
         </section>

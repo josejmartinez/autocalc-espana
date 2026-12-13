@@ -50,13 +50,19 @@ jobs:
       - name: Descargar catálogos
         if: steps.secrets.outputs.ok == 'true'
         env:
+          AWIN_COLUMNS_TEXTO: "%2Cproduct_short_description%2Cdescription%2Cspecifications%2Cproduct_model%2Cmodel_number%2Cdimensions%2Ckeywords%2Cmpn%2Ccustom_1%2Ccustom_2%2Ccustom_3%2Ccustom_4%2Ccustom_5"
           AWIN: ${{ secrets.AWIN_FEED_APIKEY }}
           EFFINITY: ${{ secrets.EFFINITY_FEED_APIKEY }}
         run: |
           mkdir -p "$RUNNER_TEMP/feeds"
           awin() { echo "https://productdata.awin.com/datafeed/download/apikey/${AWIN}/fid/$1/format/csv/language/es/delimiter/%2C/compression/gzip/columns/${AWIN_COLUMNS}/"; }
           curl -fsS --retry 3 --retry-delay 20 -o "$RUNNER_TEMP/feeds/autodoc.csv.gz" "$(awin 119719)"
-          curl -fsS --retry 3 --retry-delay 20 -o "$RUNNER_TEMP/feeds/neumaticos.csv.gz" "$(awin 22139)"
+          # Neumaticos.es no pone la medida en el título: se piden también los campos de texto
+          # donde suele venir. Si Awin rechazara alguno, se repite con las columnas básicas.
+          if ! curl -fsS --retry 3 --retry-delay 20 -o "$RUNNER_TEMP/feeds/neumaticos.csv.gz" "$(AWIN_COLUMNS="${AWIN_COLUMNS}${AWIN_COLUMNS_TEXTO}" awin 22139)"; then
+            echo "::warning::Awin no aceptó las columnas de texto para Neumaticos.es; se usan las básicas."
+            curl -fsS --retry 3 --retry-delay 20 -o "$RUNNER_TEMP/feeds/neumaticos.csv.gz" "$(awin 22139)"
+          fi
           curl -fsS --retry 3 --retry-delay 20 -o "$RUNNER_TEMP/feeds/norauto.csv" "https://products.effinity.fr/product-output/output/23353519?apikey=${EFFINITY}"
           ls -la "$RUNNER_TEMP/feeds"
 
