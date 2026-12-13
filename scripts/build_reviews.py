@@ -14,6 +14,10 @@ import re
 import xml.etree.ElementTree as ET
 from html import escape
 from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from marca import aplicar_marca  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "public"
@@ -105,7 +109,7 @@ def update_sitemap() -> None:
 def main() -> None:
     PUBLIC.mkdir(parents=True, exist_ok=True)
     REVIEWS_DIR.mkdir(parents=True, exist_ok=True)
-    (REVIEWS_DIR / "index.html").write_text(render_page(), encoding="utf-8")
+    (REVIEWS_DIR / "index.html").write_text(aplicar_marca(render_page(), ""), encoding="utf-8")
     schema = {
         "schema_version": 1,
         "status": "editorial-hub-only",
