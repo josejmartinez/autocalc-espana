@@ -106,6 +106,9 @@ jobs:
       - name: Precios de neumáticos
         run: python scripts/test_precios_neumaticos.py
 
+      - name: Logo «A!» en todas las páginas
+        run: python scripts/test_marca.py
+
       - name: Validate generated site
         run: |
           python - <<'PY'
