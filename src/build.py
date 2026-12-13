@@ -2225,7 +2225,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             const clave = `${parseInt(a, 10)}-${parseInt(p, 10)}-${parseInt(l, 10)}`;
             if (!/^\d{3}-\d{2}-\d{2}$/.test(clave)) return null;
             try {
-                const r = await fetch(`/datos/neumaticos/${clave}.json`, { cache: 'force-cache' });
+                const r = await fetch(`datos/neumaticos/${clave}.json`, { cache: 'force-cache' });
                 if (!r.ok) return null;
                 return await r.json();
             } catch (e) { return null; }

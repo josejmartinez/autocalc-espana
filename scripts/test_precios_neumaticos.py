@@ -48,7 +48,7 @@ def main():
         html = f.read()
     assert 'id="precios-neumaticos"' in html
     assert "cargarPreciosNeumaticos([[a1, p1, l1], [a2, p2, l2]])" in html
-    assert "/datos/neumaticos/" in html and 'rel="nofollow sponsored noopener"' in html
+    assert "fetch(`datos/neumaticos/" in html and 'rel="nofollow sponsored noopener"' in html
     with open(os.path.join(BASE, "vercel.json"), encoding="utf-8") as f:
         vercel = json.load(f)
     datos = [h for h in vercel["headers"] if h["source"] == "/datos/(.*)"]
