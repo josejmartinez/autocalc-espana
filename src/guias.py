@@ -23,6 +23,10 @@ class Guia:
     entradilla: str
     calculadora: tuple[str, str]  # (texto del botón, enlace)
     cuerpo: str
+    fuentes: str = (
+        "Reglamento General de Vehículos (Real Decreto 2822/1998) y Manual de Reformas de Vehículos "
+        "del Ministerio de Industria, en su versión vigente"
+    )
 
 
 GUIAS: tuple[Guia, ...] = (
@@ -165,6 +169,7 @@ GUIAS: tuple[Guia, ...] = (
 <h3>¿Y si mi coche es eléctrico?</h3>
 <p>Funciona igual cambiando litros por kWh y el precio del litro por el de la electricidad. Tienes una calculadora específica de carga para coches eléctricos.</p>
 """,
+        fuentes="Precios de carburantes publicados por el Ministerio para la Transición Ecológica (Geoportal de gasolineras)",
     ),
     Guia(
         slug="diesel-hibrido-o-glp",
@@ -215,6 +220,182 @@ GUIAS: tuple[Guia, ...] = (
 <h3>¿Y un eléctrico?</h3>
 <p>Depende sobre todo de dónde puedas cargar. Con carga en casa el coste por kilómetro suele ser muy bajo; nuestra calculadora de carga te ayuda a estimarlo.</p>
 """,
+        fuentes="Clasificación de distintivos ambientales de la DGT y Reglamento General de Vehículos",
+    ),
+    Guia(
+        slug="coches-hidrogeno",
+        titulo="Coches de hidrógeno en España: cómo funcionan, ventajas y dónde repostar",
+        descripcion=(
+            "Qué es un coche de pila de combustible, qué modelos se venden, cuántas hidrogeneras hay, "
+            "qué apoyo da el Estado y hacia dónde va la industria del hidrógeno en España."
+        ),
+        entradilla=(
+            "El coche de hidrógeno es un eléctrico que fabrica su propia electricidad a bordo. Reposta en "
+            "minutos y solo emite agua, pero en España choca con un problema muy concreto: casi no hay "
+            "dónde repostar. Repasamos la tecnología, las ayudas y lo que está haciendo la industria."
+        ),
+        calculadora=("Comparar el coste por kilómetro de cada motor", "/?tab=amortizacion#sec-amortizacion"),
+        cuerpo="""
+<h2>Cómo funciona</h2>
+<p>Un coche de hidrógeno de pila de combustible (en inglés, FCEV) lleva depósitos de hidrógeno a alta presión y una pila que combina ese hidrógeno con el oxígeno del aire. La reacción produce electricidad, que mueve un motor eléctrico, y agua, que es lo único que sale por el escape. Lleva además una batería pequeña que guarda la energía de las frenadas.</p>
+
+<h2>Ventajas</h2>
+<ul class="check">
+<li><strong>Repostaje rápido:</strong> se llena en unos cinco minutos, como un coche de gasolina.</li>
+<li><strong>Autonomía:</strong> los modelos actuales anuncian del orden de 600 a 800 km por depósito.</li>
+<li><strong>Cero emisiones en el uso:</strong> solo vapor de agua. Por eso lleva la etiqueta 0 emisiones de la DGT, con sus ventajas de acceso a zonas de bajas emisiones y de aparcamiento.</li>
+<li><strong>Silencio y suavidad</strong> de un eléctrico.</li>
+</ul>
+
+<h2>El gran problema: las hidrogeneras</h2>
+<p>En España solo se venden dos turismos de hidrógeno, el Toyota Mirai y el Hyundai Nexo, y ambos rondan los 70.000 €. La red de repostaje es muy pequeña: la asociación del sector (Gasnam) contaba una docena de hidrogeneras operativas y unas ocho en construcción, y muchas están pensadas para flotas de autobuses o camiones y no están abiertas a cualquier conductor. Antes de plantearse un coche de hidrógeno hay que comprobar que se tiene una hidrogenera pública a mano en el día a día.</p>
+<p>El hidrógeno además se paga por kilo, y hoy el coste por kilómetro suele ser mayor que el de un eléctrico que carga en casa. Puedes compararlo con nuestra calculadora de coste por kilómetro.</p>
+
+<h2>Qué hace el Estado</h2>
+<ul class="check">
+<li><strong>Etiqueta 0 emisiones</strong> y las ventajas que conceden los ayuntamientos a esa etiqueta (zonas de bajas emisiones, aparcamiento regulado, bonificaciones en el impuesto de circulación según cada municipio).</li>
+<li><strong>Hoja de Ruta del Hidrógeno:</strong> el Gobierno se fijó para 2030 llegar a entre 100 y 150 hidrogeneras, con prioridad para autobuses, camiones y trenes.</li>
+<li><strong>Ayudas a la producción de hidrógeno verde</strong> dentro del PERTE de Energías Renovables, Hidrógeno y Almacenamiento (ERHA): programas como H2 Pioneros, H2 Cadena de Valor y H2 Valles, y subastas para financiar la producción.</li>
+</ul>
+
+<h2>La industria</h2>
+<p>Donde más se mueve el hidrógeno en España no es en el coche particular, sino en la industria y el transporte pesado. Los llamados <strong>valles de hidrógeno</strong> reúnen en un mismo polo industrial la producción con grandes electrolizadores (de 100 MW o más), el almacenamiento y el consumo. Hay proyectos en Aragón, Andalucía, Castilla y León, Cataluña y Galicia, entre otros, para sustituir el hidrógeno de origen fósil que ya usan refinerías y fábricas de fertilizantes y para abastecer a camiones y autobuses.</p>
+
+<h2>¿Compensa hoy?</h2>
+<p>Para un particular, en la mayoría de los casos todavía no: precio de compra alto, pocas hidrogeneras y combustible caro. Puede tener sentido para flotas con una hidrogenera propia o muy cerca. Si buscas cero emisiones para uso diario, hoy el coche eléctrico de batería es una opción mucho más práctica en España.</p>
+
+<h2>Preguntas frecuentes</h2>
+<h3>¿Es peligroso llevar hidrógeno en el coche?</h3>
+<p>Los depósitos están diseñados y homologados para soportar choques y altas presiones, con válvulas que liberan el gas de forma controlada si hace falta. Los modelos a la venta superan las mismas pruebas de seguridad que cualquier coche.</p>
+<h3>¿Un motor de gasolina puede quemar hidrógeno?</h3>
+<p>Existen motores de combustión de hidrógeno, sobre todo en vehículos industriales en pruebas, pero los turismos a la venta en España usan pila de combustible.</p>
+""",
+        fuentes=(
+            "Hoja de Ruta del Hidrógeno y comunicados del Ministerio para la Transición Ecológica sobre el PERTE ERHA "
+            "y los valles de hidrógeno (2024-2026); datos de hidrogeneras de Gasnam (2025)"
+        ),
+    ),
+    Guia(
+        slug="combustibles-renovables",
+        titulo="Combustibles renovables (HVO y e-fuels): qué son y si sirven para tu coche",
+        descripcion=(
+            "Diésel y gasolina de origen renovable: qué son, dónde se venden en España, si valen para "
+            "cualquier motor, qué dice la normativa europea sobre 2035 y qué está haciendo la industria."
+        ),
+        entradilla=(
+            "Ya hay gasolineras en España que venden diésel y gasolina 100 % renovables, que se echan en el "
+            "mismo depósito que los de siempre. Te explicamos de dónde salen, qué ventajas tienen y qué papel "
+            "les da Europa en el futuro del motor de combustión."
+        ),
+        calculadora=("Calcular cuánto me cuesta un viaje", "/?tab=consumo#sec-consumo"),
+        cuerpo="""
+<h2>Tipos de combustibles renovables</h2>
+<ul class="check">
+<li><strong>HVO (aceite vegetal hidrotratado):</strong> un diésel renovable que se fabrica a partir de residuos, como aceite de cocina usado, grasas animales o restos agrícolas. No contiene gasóleo fósil y cumple la norma europea EN 15940 de combustibles parafínicos.</li>
+<li><strong>Gasolina renovable:</strong> gasolina de origen biológico o residual que cumple la misma norma (EN 228) que la gasolina convencional.</li>
+<li><strong>Biodiésel mezclado (B7, B10):</strong> el gasóleo de cualquier gasolinera ya lleva hasta un 7 % de biodiésel (B7); el B10 lleva hasta un 10 %.</li>
+<li><strong>E-fuels o combustibles sintéticos:</strong> se fabrican con hidrógeno renovable y CO₂ capturado. Son químicamente parecidos a la gasolina o al diésel, pero hoy se producen en cantidades muy pequeñas y a un coste alto.</li>
+</ul>
+
+<h2>Ventajas</h2>
+<ul class="check">
+<li><strong>Sirven para el coche que ya tienes:</strong> los fabricantes de estos combustibles los anuncian aptos para motores de gasolina o diésel sin cambios. Aun así, consulta el manual o al fabricante del coche si el diésel es parafínico (etiqueta XTL en el surtidor).</li>
+<li><strong>Menos emisiones en el ciclo completo:</strong> el CO₂ que sale por el escape es en buena parte el que se capturó al producir las materias primas. Los productores declaran reducciones de emisiones netas de entre el 70 % y el 90 % frente al combustible fósil, según el producto.</li>
+<li><strong>Usan la red existente:</strong> mismos surtidores, mismos camiones cisterna y mismos depósitos.</li>
+</ul>
+<p>La contrapartida es el precio: suelen costar más por litro que el gasóleo o la gasolina convencionales, y la oferta depende de que haya residuos suficientes como materia prima.</p>
+
+<h2>Dónde encontrarlos en España</h2>
+<p>Repsol vende diésel y gasolina 100 % renovables en varios cientos de estaciones de la península, y Moeve ofrece HVO en una treintena de estaciones y a clientes profesionales. Para encontrarlos, lo más práctico es usar el buscador de gasolineras de cada compañía y filtrar por combustibles renovables. Etiquetas que verás en el surtidor: B7, B10 y XTL (diésel parafínico como el HVO).</p>
+
+<h2>Qué dice la normativa</h2>
+<p>La Unión Europea aprobó que a partir de 2035 los coches nuevos no emitan CO₂ por el escape, con el compromiso de abrir una vía para vehículos que funcionen solo con combustibles neutros en carbono. Esa norma tenía una revisión prevista en 2026, y en Bruselas está en debate dar más cabida a los e-fuels y biocombustibles sostenibles. Mientras no se apruebe un texto definitivo, conviene tomar con prudencia cualquier titular sobre «el fin» o «la salvación» del motor de combustión.</p>
+<p>En España, la Hoja de Ruta de los Biocombustibles y las obligaciones de venta de renovables en el transporte empujan a las petroleras a mezclar cada vez más combustible de origen renovable.</p>
+
+<h2>La industria en España</h2>
+<p>España es un actor importante en estos combustibles. Repsol puso en marcha en 2024 en su complejo de Cartagena la primera planta a gran escala de combustibles 100 % renovables de España, que produce diésel renovable y combustible de aviación sostenible a partir de residuos. Moeve produce biocombustibles de segunda generación en su parque energético de La Rábida (Huelva) y construye una planta más grande junto a Bio-Oils. Las refinerías españolas están adaptando sus instalaciones con nuevas líneas de producción renovable.</p>
+
+<h2>Preguntas frecuentes</h2>
+<h3>¿Puedo mezclar HVO con el diésel normal?</h3>
+<p>Sí: los productores lo presentan como mezclable en cualquier proporción con el gasóleo convencional.</p>
+<h3>¿Cambia la etiqueta ambiental de mi coche?</h3>
+<p>No. La etiqueta de la DGT depende del coche (tipo de motor y año), no del combustible que eches.</p>
+""",
+        fuentes=(
+            "Reglamento (UE) 2023/851 sobre emisiones de CO₂ de turismos y furgonetas y su revisión en curso; "
+            "normas EN 15940 y EN 228; información pública de Repsol y Moeve sobre producción y venta (2024-2026)"
+        ),
+    ),
+    Guia(
+        slug="vehiculos-historicos",
+        titulo="Vehículos históricos: requisitos, ITV, ventajas y cómo matricularlos",
+        descripcion=(
+            "El Reglamento de Vehículos Históricos de 2024: requisitos de 30 años, grupos A y B, ITV según la "
+            "antigüedad, uso ocasional, impuesto de circulación y acceso a zonas de bajas emisiones."
+        ),
+        entradilla=(
+            "Desde octubre de 2024 rige un nuevo Reglamento de Vehículos Históricos que simplifica los trámites "
+            "y cambia la ITV de los coches y motos clásicos. Te explicamos quién puede pasar su vehículo a "
+            "histórico, qué ventajas tiene y qué limitaciones de uso implica."
+        ),
+        calculadora=("Consultar la antigüedad de una matrícula", "/?tab=dgt#sec-dgt"),
+        cuerpo="""
+<h2>La norma</h2>
+<p>El Reglamento de Vehículos Históricos aprobado por el Real Decreto 892/2024 está en vigor desde el 1 de octubre de 2024 y sustituye al de 1995. Reconoce estos vehículos como parte del patrimonio, simplifica su clasificación y fija cómo pueden circular.</p>
+
+<h2>Requisitos</h2>
+<ul class="check">
+<li><strong>Antigüedad:</strong> al menos 30 años desde su fabricación o su primera matriculación.</li>
+<li><strong>Estado original:</strong> sin modificaciones sustanciales en motor, frenos, dirección, suspensión o carrocería; se admiten las reformas propias de su época.</li>
+<li>Los antiguos «vehículos de colección» ya no pueden clasificarse como históricos.</li>
+</ul>
+
+<h2>Dos vías para conseguirlo</h2>
+<div class="table-wrap"><table>
+<tr><th>Grupo</th><th>A quién se aplica</th><th>Trámite</th></tr>
+<tr><td>A (abreviado)</td><td>Vehículos con matrícula española, al menos 30 años, en circulación y con la ITV en vigor.</td><td>Cambio de servicio a histórico en Tráfico. Si tiene reformas permitidas, hace falta un certificado de idoneidad de una entidad de vehículos históricos.</td></tr>
+<tr><td>B (ordinario)</td><td>Los que no cumplen lo anterior: ITV caducada, importados o sin documentación española.</td><td>Informe favorable de un Servicio Técnico de Vehículos Históricos, inspección en una estación ITV y matriculación en la DGT.</td></tr>
+</table></div>
+<p>Desaparece la antigua resolución de catalogación y el vehículo pasa a tener una sola matrícula.</p>
+
+<h2>La ITV de un histórico</h2>
+<div class="table-wrap"><table>
+<tr><th>Antigüedad</th><th>Frecuencia</th></tr>
+<tr><td>Menos de 40 años</td><td>Cada 2 años</td></tr>
+<tr><td>Entre 40 y 45 años</td><td>Cada 3 años</td></tr>
+<tr><td>Más de 45 años</td><td>Cada 4 años</td></tr>
+</table></div>
+<p>Los históricos de más de 60 años y los ciclomotores históricos quedan exentos de ITV obligatoria, aunque pueden pasarla de forma voluntaria. En la inspección no se exigen elementos mecánicos o de seguridad que el vehículo no llevaba de origen.</p>
+
+<h2>Cómo pueden circular</h2>
+<ul class="check">
+<li><strong>Uso ocasional:</strong> como máximo 96 días al año, y no como medio de transporte del día a día.</li>
+<li><strong>Velocidad:</strong> límite de 80 km/h para los que, por diseño, no tienen cinturones en las plazas delanteras; además, en vías interurbanas no pueden viajar en ellos menores de 135 cm de estatura si les falta el cinturón.</li>
+<li><strong>Distintivo:</strong> llevan un distintivo circular amarillo con una «H» negra.</li>
+<li>Siguen necesitando seguro obligatorio y, si les corresponde, la ITV al día.</li>
+</ul>
+
+<h2>Ventajas</h2>
+<ul class="check">
+<li><strong>Zonas de bajas emisiones:</strong> el reglamento permite que circulen por ellas en las condiciones que fije cada ayuntamiento en su ordenanza, aunque no tengan etiqueta ambiental. Consulta la de tu ciudad antes de entrar.</li>
+<li><strong>Impuesto de circulación:</strong> los ayuntamientos pueden bonificarlo hasta el 100 % para los vehículos históricos. La DGT comunica el cambio, pero conviene pedir la bonificación directamente en tu ayuntamiento.</li>
+<li><strong>Seguro:</strong> muchas aseguradoras tienen pólizas específicas, más baratas, por su uso ocasional.</li>
+<li><strong>ITV más espaciada</strong>, como se ve en la tabla.</li>
+</ul>
+
+<h2>El sector</h2>
+<p>La DGT contaba unos 47.000 vehículos históricos cuando entró en vigor el nuevo reglamento, que se negoció con la Federación Española de Vehículos Antiguos (FEVA) y las comunidades autónomas. Alrededor de los clásicos hay un sector de restauración, recambios, seguros, eventos y turismo que el reglamento quiere favorecer simplificando los trámites.</p>
+
+<h2>Preguntas frecuentes</h2>
+<h3>¿Mi coche de 30 años es histórico automáticamente?</h3>
+<p>No. Tener 30 años es un requisito, pero hay que solicitar el cambio a histórico. Mientras tanto sigue siendo un vehículo ordinario, con su ITV y su etiqueta.</p>
+<h3>¿Puedo usar un histórico para ir a trabajar a diario?</h3>
+<p>No. Su uso está limitado a ocasiones puntuales, hasta 96 días al año.</p>
+""",
+        fuentes=(
+            "Real Decreto 892/2024, Reglamento de Vehículos Históricos (BOE de 18 de septiembre de 2024); "
+            "información de la DGT sobre vehículos históricos; Ley Reguladora de las Haciendas Locales"
+        ),
     ),
 )
 
@@ -289,7 +470,7 @@ def _articulo(g: Guia, dominio: str) -> str:
 <article class="wrap">
 {g.cuerpo}
 <p><a class="cta" href="{enlace}">{escape(texto)} →</a></p>
-<p class="fuentes">Fuentes: Reglamento General de Vehículos (Real Decreto 2822/1998) y Manual de Reformas de Vehículos del Ministerio de Industria, en su versión vigente. Esta guía es informativa: la decisión final sobre un vehículo concreto corresponde a la estación ITV, la DGT o el ayuntamiento, según el caso.</p>
+<p class="fuentes">Fuentes: {escape(g.fuentes)}. Esta guía es informativa: la decisión final sobre un vehículo concreto corresponde a la estación ITV, la DGT o el ayuntamiento, según el caso.</p>
 </article>
 {ld}"""
 
