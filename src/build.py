@@ -72,15 +72,6 @@ AFFILIATE_FIXED_DEEPLINKS = CFG.get("affiliate_fixed_deeplinks", {})
 AFFILIATE_PARTNER_DOMAINS = {
     "autodoc": ("autodoc.es",),
     "norauto": ("norauto.es",),
-    "ebay": ("ebay.es",),
-    "oscaro": ("oscaro.es",),
-    "aurgi": ("aurgi.com",),
-    "feuvert": ("feuvert.es",),
-    "costco": ("costco.es",),
-    "muchoneumatico": ("muchoneumatico.com",),
-    "recambioverde": ("recambioverde.es",),
-    "desguaceslatorre": ("desguaceslatorre.es",),
-    "elchoque": ("elchoque.com",),
     "evdance": ("evdances.com",),
     "neumaticoses": ("neumaticos.es",),
     "motoblouz": ("motoblouz.es",),
@@ -88,15 +79,6 @@ AFFILIATE_PARTNER_DOMAINS = {
 AFFILIATE_PARTNER_LABELS = {
     "autodoc": "AUTODOC",
     "norauto": "Norauto",
-    "ebay": "eBay Partner Network",
-    "oscaro": "Oscaro",
-    "aurgi": "Aurgi",
-    "feuvert": "Feu Vert",
-    "costco": "Costco",
-    "muchoneumatico": "Muchoneumático",
-    "recambioverde": "RecambioVerde",
-    "desguaceslatorre": "Desguaces La Torre",
-    "elchoque": "El Choque",
     "evdance": "EVDANCE",
     "neumaticoses": "Neumaticos.es",
     "motoblouz": "Motoblouz",
@@ -288,8 +270,8 @@ def affiliate_disclosure_for_other_merchants():
             + ". La remuneración depende de las condiciones del programa y de la compra atribuida."
         )
     return (
-        "Los enlaces a AUTODOC, Norauto, Oscaro, Aurgi, Feu Vert, eBay, Costco, Muchoneumático, EVDANCE y los desguaces son enlaces directos "
-        "mientras no se configure una URL de seguimiento de afiliación aprobada para cada comercio."
+        "Solo enlazamos tiendas con las que tenemos un programa de afiliación aprobado; "
+        "si alguno no está configurado, su enlace no se muestra."
     )
 
 DIRECT_AD_SLOT_NAMES = ("sidebar_left", "sidebar_right", "inline")
@@ -480,7 +462,6 @@ def generar_tabla_equivalencias_html(a_orig, p_orig, l_orig):
                     s_pct = "+" if diff_pct > 0 else ""
                     s_alt = "+" if delta_alt > 0 else ""
 
-                    url_mucho = f"https://www.muchoneumatico.com/buscar?controller=search&s={ancho}+{perfil}+{llanta}"
                     url_norauto = f"https://www.norauto.es/c/47595-neumaticos.html?q={ancho}%2F{perfil}R{llanta}"
                     url_amz = f"https://www.amazon.es/s?k=neumaticos+{ancho}+{perfil}+R{llanta}&tag={AMAZON_TAG}"
 
@@ -499,7 +480,6 @@ def generar_tabla_equivalencias_html(a_orig, p_orig, l_orig):
                         <td class="py-2.5 px-3 text-center text-slate-600">{s_alt}{delta_alt:.1f} mm</td>
                         <td class="py-2.5 px-3 text-right">
                             <div class="flex flex-wrap justify-end gap-1">
-                                <a href="{url_mucho}" target="_blank" rel="nofollow sponsored" class="text-[11px] bg-sky-600 hover:bg-sky-700 text-white font-semibold px-2 py-1 rounded transition">Muchoneumático</a>
                                 <a href="{url_norauto}" target="_blank" rel="nofollow sponsored" class="text-[11px] bg-blue-900 hover:bg-blue-950 text-white font-semibold px-2 py-1 rounded transition">Norauto</a>
                                 <a href="{url_amz}" target="_blank" rel="nofollow sponsored" class="text-[11px] bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-2 py-1 rounded transition">Amazon</a>
                             </div>
@@ -1223,7 +1203,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
         <!-- ==================== SECCIÓN 6: COMPARADOR DE 16 REFERENCIAS ORIENTATIVAS EDITABLES ==================== -->
         <section id="sec-desguace" class="space-y-6 hidden">
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-                <h2 class="text-lg font-bold mb-1 text-slate-900">6. Calculadora maestra de recambios: ¿desguace, Autodoc o taller (Norauto / Feu Vert)?</h2>
+                <h2 class="text-lg font-bold mb-1 text-slate-900">6. Calculadora maestra de recambios: ¿desguace, Autodoc o taller?</h2>
                 <p class="text-xs text-slate-500 mb-4">Compara una pieza usada, una nueva montada por tu cuenta y una reparación en taller. Los importes precargados son ejemplos editables, no precios en tiempo real ni ofertas verificadas. Sustitúyelos por presupuestos reales, confirma la referencia exacta y añade envío, desplazamientos, impuestos y cualquier gasto adicional que corresponda.</p>
 
                 <div class="mb-4">
@@ -1308,7 +1288,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             <p class="mt-1">__OTHER_AFFILIATE_DISCLOSURE__</p>
         </aside>
 
-        <!-- COMPARADOR MULTITIENDA (MUCHONEUMÁTICO + AUTODOC + NORAUTO/FEU VERT + AMAZON) -->
+        <!-- COMPARADOR DE TIENDAS AFILIADAS (AUTODOC + NORAUTO + AMAZON + NEUMATICOS.ES + MOTOBLOUZ) -->
         <section class="mt-8 bg-gradient-to-br from-slate-900 to-slate-800 text-white p-6 rounded-2xl shadow-md no-print">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                 <div>
@@ -1318,15 +1298,6 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                 <span class="text-xs bg-amber-500/20 text-amber-300 px-3 py-1 rounded-full w-fit">Selección mecánica experta</span>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <a id="cta-muchoneumatico" href="https://www.muchoneumatico.com/buscar?controller=search&s=__VAL_A1__+__VAL_P1__+__VAL_L1__" target="_blank" rel="nofollow sponsored" class="order-5 bg-slate-800 hover:bg-slate-700 p-4 rounded-xl border border-slate-700 transition flex flex-col justify-between">
-                    <div>
-                        <span class="text-xs text-sky-400 font-semibold">Especialista en ruedas</span>
-                        <h3 id="txt-cta-mucho" class="font-bold text-sm mt-1">Muchoneumático __VAL_A1__/__VAL_P1__ R__VAL_L1__</h3>
-                        <p class="text-xs text-slate-300 mt-1">Gran stock en primeras marcas y segundas líneas con envío gratuito.</p>
-                    </div>
-                    <span class="mt-4 inline-block text-center bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold text-xs py-2 rounded-lg">Ver en Muchoneumático →</span>
-                </a>
-
                 <a id="cta-autodoc" href="https://www.autodoc.es/search?keyword=__CAR_AUTODOC_QUERY__" target="_blank" rel="nofollow sponsored" class="order-1 border-orange-400 ring-2 ring-orange-400/60 bg-slate-800 hover:bg-slate-700 p-4 rounded-xl border transition flex flex-col justify-between">
                     <div>
                         <span class="text-xs text-orange-400 font-semibold">Prioridad 1 · recambio nuevo</span>
@@ -1342,9 +1313,8 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                         <h3 id="txt-cta-norauto" class="font-bold text-sm mt-1">Montaje __VAL_A2__/__VAL_P2__ R__VAL_L2__</h3>
                         <p class="text-xs text-slate-300 mt-1">Compra online tus neumáticos o batería con cita de montaje en tu centro más cercano.</p>
                     </div>
-                    <div class="grid grid-cols-2 gap-2 mt-4">
+                    <div class="grid grid-cols-1 gap-2 mt-4">
                         <a id="cta-norauto" href="https://www.norauto.es/c/47595-neumaticos.html?q=__VAL_A2__%2F__VAL_P2__R__VAL_L2__" target="_blank" rel="nofollow sponsored" class="text-center bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs py-2 rounded-lg transition">Norauto →</a>
-                        <a id="cta-feuvert" href="https://www.feuvert.es/neumaticos?q=__VAL_A2__+__VAL_P2__+__VAL_L2__" target="_blank" rel="nofollow sponsored" class="text-center bg-slate-600 hover:bg-slate-500 text-white font-bold text-xs py-2 rounded-lg transition">Feu Vert →</a>
                     </div>
                 </div>
 
@@ -1357,42 +1327,6 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                     <span class="mt-4 inline-block text-center bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs py-2 rounded-lg">Ver en Amazon →</span>
                 </a>
                 
-                <a id="cta-oscaro" href="https://www.oscaro.es/" target="_blank" rel="nofollow" class="order-3 bg-slate-800 hover:bg-slate-700 p-4 rounded-xl border border-slate-700 transition flex flex-col justify-between">
-                    <div>
-                        <span class="text-xs text-emerald-400 font-semibold">Recambio nuevo · candidato prioritario</span>
-                        <h3 class="font-bold text-sm mt-1">Oscaro · piezas para tu coche</h3>
-                        <p class="text-xs text-slate-300 mt-1">Compara referencias y disponibilidad en su catálogo. Confirma compatibilidad por matrícula, versión o referencia OEM.</p>
-                    </div>
-                    <span class="mt-4 inline-block text-center bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2 rounded-lg">Buscar en Oscaro →</span>
-                </a>
-
-                <a id="cta-aurgi" href="https://www.aurgi.com/" target="_blank" rel="nofollow" class="order-4 bg-slate-800 hover:bg-slate-700 p-4 rounded-xl border border-slate-700 transition flex flex-col justify-between">
-                    <div>
-                        <span class="text-xs text-cyan-400 font-semibold">Neumáticos, baterías y taller</span>
-                        <h3 class="font-bold text-sm mt-1">Aurgi · productos y montaje</h3>
-                        <p class="text-xs text-slate-300 mt-1">Consulta el precio del producto y el montaje por separado y pide cita en tu centro.</p>
-                    </div>
-                    <span class="mt-4 inline-block text-center bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs py-2 rounded-lg">Ver Aurgi →</span>
-                </a>
-
-
-                <a id="cta-ebay" href="https://www.ebay.es/sch/i.html?_nkw=neumaticos+__VAL_A1__+__VAL_P1__+R__VAL_L1__" target="_blank" rel="nofollow" class="order-6 bg-slate-800 hover:bg-slate-700 p-4 rounded-xl border border-slate-700 transition flex flex-col justify-between">
-                    <div>
-                        <span class="text-xs text-violet-400 font-semibold">Nuevo y usado · catálogo amplio</span>
-                        <h3 id="txt-cta-ebay" class="font-bold text-sm mt-1">eBay: neumáticos __VAL_A1__/__VAL_P1__ R__VAL_L1__ y recambio usado</h3>
-                        <p class="text-xs text-slate-300 mt-1">Útil para comparar piezas OEM usadas y nuevas. Revisa estado, vendedor, devolución, compatibilidad y coste total.</p>
-                    </div>
-                    <span class="mt-4 inline-block text-center bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs py-2 rounded-lg">Buscar en eBay →</span>
-                </a>
-                <a id="cta-costco" href="https://www.costco.es/" target="_blank" rel="nofollow" class="order-8 bg-slate-800 hover:bg-slate-700 p-4 rounded-xl border border-slate-700 transition flex flex-col justify-between">
-                    <div>
-                        <span class="text-xs text-slate-300 font-semibold">Proveedor complementario</span>
-                        <h3 class="font-bold text-sm mt-1">Costco · catálogo y accesorios</h3>
-                        <p class="text-xs text-slate-300 mt-1">Enlace directo mientras se confirma si existe un programa de afiliación aplicable a España y automoción.</p>
-                    </div>
-                    <span class="mt-4 inline-block text-center bg-slate-600 hover:bg-slate-500 text-white font-bold text-xs py-2 rounded-lg">Consultar Costco →</span>
-                </a>
-
                 <a id="cta-neumaticoses" href="https://www.neumaticos.es/" target="_blank" rel="nofollow sponsored" class="order-9 bg-slate-800 hover:bg-slate-700 p-4 rounded-xl border border-slate-700 transition flex flex-col justify-between">
                     <div>
                         <span class="text-xs text-sky-300 font-semibold">Comparador de neumáticos</span>
@@ -2189,12 +2123,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             dibujarComparadorSVG(a1, p1, l1, d1, a2, p2, l2, d2);
             cargarPreciosNeumaticos([[a1, p1, l1], [a2, p2, l2]]);
 
-            setPartnerLink('cta-muchoneumatico', 'muchoneumatico', `https://www.muchoneumatico.com/buscar?controller=search&s=${a1}+${p1}+${l1}`);
-            document.getElementById('txt-cta-mucho').innerText = `Muchoneumático ${a1}/${p1} R${l1}`;
             setPartnerLink('cta-norauto', 'norauto', `https://www.norauto.es/c/47595-neumaticos.html?q=${a2}%2F${p2}R${l2}`);
-            setPartnerLink('cta-feuvert', 'feuvert', `https://www.feuvert.es/neumaticos?q=${a2}+${p2}+${l2}`);
-            setPartnerLink('cta-ebay', 'ebay', `https://www.ebay.es/sch/i.html?_nkw=neumaticos+${a1}+${p1}+R${l1}`);
-            document.getElementById('txt-cta-ebay').innerText = `eBay: ${a1}/${p1} R${l1} y recambio usado`;
             document.getElementById('txt-cta-norauto').innerText = `Montaje ${a2}/${p2} R${l2}`;
             document.getElementById('cta-neumatico-orig').href = `https://www.amazon.es/s?k=neumaticos+${a1}+${p1}+R${l1}&tag=${AMAZON_TAG}`;
             document.getElementById('txt-cta-orig').innerText = `Amazon: ${a1}/${p1} R${l1} y V16`;
@@ -2908,7 +2837,7 @@ def main():
     ]
     seo_home = """
         <h2 class="text-base font-bold text-slate-900">Portal técnico del motor: equivalencias ITV, matrículas, gasolineras en tiempo real y recambios</h2>
-        <p>En <strong>AutoCalc España</strong> dispones de todas las calculadoras esenciales para el conductor y el mecánico: equivalencia de neumáticos ITV (±3 %) y desplazamiento ET de llantas, precio de gasolineras hoy en tiempo real conectado al Ministerio, cálculo de consumo real de depósito, datador de matrículas españolas, calculadora de potencia fiscal (caballos fiscales CVF), diccionario de averías OBD2 y comparador de recambios entre <strong>Autodoc, Muchoneumático, Norauto, Feu Vert, Amazon y grandes desguaces</strong>.</p>
+        <p>En <strong>AutoCalc España</strong> dispones de todas las calculadoras esenciales para el conductor y el mecánico: equivalencia de neumáticos ITV (±3 %) y desplazamiento ET de llantas, precio de gasolineras hoy en tiempo real conectado al Ministerio, cálculo de consumo real de depósito, datador de matrículas españolas, calculadora de potencia fiscal (caballos fiscales CVF), diccionario de averías OBD2 y comparador de recambios y neumáticos entre <strong>Autodoc, Norauto, Neumaticos.es y Amazon</strong>.</p>
     """ + bloque_zonas_desguaces()
     render_page(
         "index.html",

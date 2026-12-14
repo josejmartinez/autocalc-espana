@@ -18,15 +18,6 @@
   "affiliate_link_templates": {
     "autodoc": "",
     "norauto": "https://track.effiliation.com/servlet/effi.redir?id_compteur=23335562&url={destination}",
-    "feuvert": "",
-    "muchoneumatico": "",
-    "recambioverde": "",
-    "desguaceslatorre": "",
-    "elchoque": "",
-    "oscaro": "",
-    "aurgi": "",
-    "costco": "",
-    "ebay": "",
     "evdance": "https://www.awin1.com/cread.php?awinmid=67740&awinaffid=3126791&ued={destination}",
     "neumaticoses": "",
     "motoblouz": "https://track.effiliation.com/servlet/effi.redir?id_compteur=23335564&url={destination}"

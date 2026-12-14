@@ -117,26 +117,26 @@ def main() -> int:
     if build_affiliate_url("autodoc", "https://www.autodoc.es/search?keyword=alternador", {}, fixed_deeplinks={}) != "https://www.autodoc.es/search?keyword=alternador":
         raise AssertionError("Sin plantilla, el destino debe permanecer directo.")
 
-    # Priority merchants must be supported by the tracking configuration, even when their
-    # templates stay empty until the user has a real approved campaign link.
-    for partner in ("autodoc", "norauto", "ebay", "oscaro", "aurgi", "feuvert", "costco"):
-        if partner not in AFFILIATE_PARTNER_DOMAINS:
-            raise AssertionError(f"Falta el comercio prioritario {partner} en el sistema de afiliación.")
+    # Solo se enlazan tiendas con programa de afiliación aprobado: cada comercio del
+    # sistema debe tener plantilla, número de Awin o enlace fijo configurado.
+    plantillas = CONFIG.get("affiliate_link_templates", {})
+    awin = CONFIG.get("awin_advertiser_ids", {})
+    for partner in AFFILIATE_PARTNER_DOMAINS:
+        if not (str(plantillas.get(partner, "")).strip() or str(awin.get(partner, "")).strip()
+                or CONFIG.get("affiliate_fixed_deeplinks", {}).get(partner)):
+            raise AssertionError(f"{partner} está en la web sin programa de afiliación configurado.")
 
-    oscaro_html = '<a href="https://www.oscaro.es/" target="_blank" rel="nofollow">Oscaro</a>'
-    oscaro_tracked = apply_affiliate_links(oscaro_html, {
-        "oscaro": "https://tracking.example/click?destination={destination}"
-    })
-    oscaro_rel = re.search(r'rel="([^"]+)"', oscaro_tracked)
-    if "Enlace de afiliado" not in oscaro_tracked or not oscaro_rel or "sponsored" not in oscaro_rel.group(1):
-        raise AssertionError("Oscaro no acepta plantilla de seguimiento configurable como afiliado.")
-
-    ebay_html = '<a href="https://www.ebay.es/sch/i.html?_nkw=alternador" target="_blank" rel="nofollow">Buscar en eBay</a>'
-    ebay_tracked = apply_affiliate_links(ebay_html, {
-        "ebay": "https://tracking.example/click?destination={destination}"
-    })
-    if "Enlace de afiliado" not in ebay_tracked:
-        raise AssertionError("eBay no acepta plantilla de seguimiento configurable como afiliado.")
+    # Ningún enlace de las páginas publicadas puede ir a una tienda sin afiliación:
+    # solo redes de afiliación, Amazon con etiqueta, sitios oficiales y los propios.
+    permitidos = ("awin1.com", "track.effiliation.com", "effi.click", "amazon.es",
+                  "autocalc.es", "josejm.es", "dgt.es", "gob.es", "boe.es")
+    for page in PUBLIC.rglob("*.html"):
+        html = page.read_text(encoding="utf-8")
+        for host, url in [(m.group(2), m.group(1)) for m in re.finditer(r'<a\b[^>]*href="(https?://(?:www\.)?([^/"]+)[^"]*)"', html)]:
+            if not any(host == d or host.endswith("." + d) for d in permitidos):
+                raise AssertionError(f"Enlace a {host} sin afiliación en {page.name}: {url[:80]}")
+            if host.endswith("amazon.es") and "tag=" not in url:
+                raise AssertionError(f"Enlace de Amazon sin etiqueta de afiliado en {page.name}")
 
     # A paid direct-sponsor placement remains sponsored even when it is not an affiliate link.
     paid_ad = '<a data-autocalc-paid-ad="true" href="https://sponsor.example/oferta" target="_blank" rel="sponsored nofollow">Publicidad</a>'
