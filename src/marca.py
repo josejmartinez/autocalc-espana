@@ -56,6 +56,17 @@ CALCULADORAS = (
 )
 
 GRUPOS_EXTRA = (
+    ("Guías", (
+        ("guias/", "Todas las guías", "☰"),
+        ("guias/neumaticos-equivalentes-itv.html", "Neumáticos e ITV", "◎"),
+        ("guias/caballos-fiscales.html", "Caballos fiscales", "▤"),
+        ("guias/coste-viaje-coche.html", "Coste de un viaje", "⛽"),
+        ("guias/diesel-hibrido-o-glp.html", "¿Qué motor compensa?", "⚖"),
+        ("guias/coches-hidrogeno.html", "Coches de hidrógeno", "H₂"),
+        ("guias/combustibles-renovables.html", "Combustibles renovables", "♲"),
+        ("guias/vehiculos-historicos.html", "Vehículos históricos", "H"),
+        ("guias/vehiculos-propiedad-estado.html", "Vehículos del Estado", "⚖"),
+    )),
     ("Vehículo eléctrico", (
         ("carga-vehiculo-electrico.html", "Calculadora de carga", "⚡"),
         ("guia-cargadores-electricos.html", "Guía de cargadores", "🔌"),

@@ -1,0 +1,603 @@
+"""Guías prácticas de AutoCalc España.
+
+Cada guía explica, con datos de la normativa española, lo que hay detrás de una
+calculadora del sitio y enlaza a ella. Se publican en /guias/<slug>.html y en el
+índice /guias/. El contenido es propio; las cifras legales se indican con su norma.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from html import escape
+
+from marca import aplicar_marca
+
+ACTUALIZADO = "diciembre de 2026"
+
+
+@dataclass(frozen=True)
+class Guia:
+    slug: str
+    titulo: str
+    descripcion: str
+    entradilla: str
+    calculadora: tuple[str, str]  # (texto del botón, enlace)
+    cuerpo: str
+    fuentes: str = (
+        "Reglamento General de Vehículos (Real Decreto 2822/1998) y Manual de Reformas de Vehículos "
+        "del Ministerio de Industria, en su versión vigente"
+    )
+
+
+GUIAS: tuple[Guia, ...] = (
+    Guia(
+        slug="neumaticos-equivalentes-itv",
+        titulo="Neumáticos equivalentes: qué medidas puedes montar sin problemas en la ITV",
+        descripcion=(
+            "Las tres condiciones para cambiar la medida de los neumáticos sin reforma: índice de carga, "
+            "código de velocidad y diámetro exterior dentro del ±3 %. Con ejemplo de cálculo."
+        ),
+        entradilla=(
+            "Cambiar a una medida distinta de la que trae el coche es posible sin papeleo, siempre que el "
+            "neumático nuevo sea equivalente al que figura en la ficha técnica. Aquí tienes las condiciones, "
+            "cómo se calcula el diámetro y cuándo hace falta legalizar el cambio como reforma."
+        ),
+        calculadora=("Calcular la equivalencia de mis neumáticos", "/?tab=itv#sec-itv"),
+        cuerpo="""
+<h2>Qué se considera un neumático equivalente</h2>
+<p>La referencia es siempre la medida que aparece en la ficha técnica (tarjeta ITV) o en el certificado de conformidad del vehículo. El Reglamento General de Vehículos admite montar otra medida sin tramitar una reforma cuando el nuevo neumático cumple a la vez tres condiciones:</p>
+<ol class="check">
+<li><strong>Índice de carga igual o superior</strong> al del neumático de la ficha técnica.</li>
+<li><strong>Código de velocidad igual o superior</strong> al de la ficha técnica.</li>
+<li><strong>Mismo diámetro exterior</strong>, con una tolerancia de ±3 %. Además, el perfil de la llanta tiene que corresponder al neumático que se monta.</li>
+</ol>
+<p>Si falla cualquiera de las tres, el cambio deja de ser una equivalencia y pasa a ser una <strong>reforma</strong> que debe legalizarse en una estación ITV según el Manual de Reformas de Vehículos, con su documentación y anotación en la ficha técnica.</p>
+
+<h2>Cómo se calcula el diámetro exterior</h2>
+<p>Una medida como <strong>205/55 R16</strong> indica el ancho en milímetros (205), el perfil como porcentaje del ancho (55 %) y el diámetro de la llanta en pulgadas (16). El diámetro exterior es la llanta más dos veces la altura del flanco:</p>
+<div class="table-wrap"><table>
+<tr><th>Paso</th><th>Cálculo</th><th>Resultado</th></tr>
+<tr><td>Altura del flanco</td><td>205 × 0,55</td><td>112,75 mm</td></tr>
+<tr><td>Diámetro de la llanta</td><td>16 × 25,4</td><td>406,4 mm</td></tr>
+<tr><td>Diámetro exterior</td><td>406,4 + 2 × 112,75</td><td>631,9 mm</td></tr>
+</table></div>
+<p>El margen del ±3 % sobre 631,9 mm va de unos 612,9 mm a 650,9 mm. Una <strong>225/45 R17</strong> mide 634,3 mm, un 0,38 % más, así que en diámetro sería equivalente. Aun así, hay que comprobar el índice de carga, el código de velocidad y que la llanta de 17 pulgadas sea adecuada para el coche.</p>
+
+<h2>Lo que el cálculo no comprueba</h2>
+<ul class="check">
+<li><strong>Roces:</strong> un neumático más ancho puede tocar el paso de rueda, la suspensión o la dirección al girar o con el coche cargado.</li>
+<li><strong>Llanta y bombín:</strong> el ancho de llanta admitido para cada neumático lo fija el fabricante; cambiar de llanta (diámetro, ancho o ET) puede ser por sí mismo una reforma.</li>
+<li><strong>Velocímetro y ayudas a la conducción:</strong> con un diámetro mayor, el coche va algo más rápido de lo que marca el cuadro; con uno menor, más despacio. Dentro del margen la diferencia es pequeña, pero existe.</li>
+<li><strong>Medidas homologadas alternativas:</strong> muchos coches ya tienen varias medidas en la ficha técnica o en el certificado de conformidad. Si la que quieres aparece ahí, no hay nada que comprobar.</li>
+</ul>
+
+<h2>Preguntas frecuentes</h2>
+<h3>¿Puedo montar un índice de carga mayor?</h3>
+<p>Sí. Igual o superior está permitido; lo que no se admite es uno menor que el de la ficha técnica.</p>
+<h3>¿Y un código de velocidad inferior en neumáticos de invierno?</h3>
+<p>La regla general es igual o superior. Hay casos particulares para neumáticos de invierno: consúltalos en tu estación ITV antes de montarlos.</p>
+<h3>¿Quién decide si es equivalente?</h3>
+<p>La estación ITV en la inspección. Las calculadoras, también la nuestra, son una comprobación previa orientativa.</p>
+""",
+    ),
+    Guia(
+        slug="caballos-fiscales",
+        titulo="Caballos fiscales (CVF): qué son, cómo se calculan y para qué sirven",
+        descripcion=(
+            "La potencia fiscal no es la potencia del motor: es un valor para el impuesto de circulación. "
+            "Fórmulas oficiales para gasolina, diésel y eléctricos, con ejemplos."
+        ),
+        entradilla=(
+            "Los caballos fiscales aparecen en la ficha técnica y deciden cuánto pagas de impuesto de "
+            "circulación, pero no miden la fuerza del motor. Te explicamos de dónde salen y cómo calcularlos."
+        ),
+        calculadora=("Calcular los caballos fiscales de un coche", "/?tab=dgt#sec-dgt"),
+        cuerpo="""
+<h2>Qué son los caballos fiscales</h2>
+<p>La potencia fiscal, expresada en caballos de vapor fiscales (CVF), es un valor de cálculo que fija el Anexo V del Reglamento General de Vehículos (Real Decreto 2822/1998). No es la potencia real en kW o CV que da el motor: es una cifra pensada para clasificar los vehículos a efectos de impuestos. Figura en la ficha técnica con el nombre de potencia fiscal.</p>
+
+<h2>Fórmula para motores de gasolina y diésel (cuatro tiempos)</h2>
+<p>La fórmula oficial usa el diámetro (D) y la carrera (R) del cilindro en centímetros y el número de cilindros (N):</p>
+<p class="formula">CVF = 0,08 × (0,785 × D² × R)<sup>0,6</sup> × N</p>
+<p>Como 0,785 × D² × R es la cilindrada de un cilindro, se puede calcular con la cilindrada total, que es el dato que viene en la ficha técnica:</p>
+<p class="formula">CVF = 0,08 × (cilindrada en cm³ ÷ N)<sup>0,6</sup> × N</p>
+<div class="table-wrap"><table>
+<tr><th>Motor</th><th>Cálculo</th><th>Potencia fiscal</th></tr>
+<tr><td>1.598 cm³, 4 cilindros</td><td>0,08 × (399,5)<sup>0,6</sup> × 4</td><td>≈ 11,6 CVF</td></tr>
+<tr><td>1.995 cm³, 4 cilindros</td><td>0,08 × (498,75)<sup>0,6</sup> × 4</td><td>≈ 13,3 CVF</td></tr>
+<tr><td>999 cm³, 3 cilindros</td><td>0,08 × (333)<sup>0,6</sup> × 3</td><td>≈ 7,8 CVF</td></tr>
+</table></div>
+<p>Para motores de dos tiempos el coeficiente es 0,11 en lugar de 0,08.</p>
+
+<h2>Fórmula para coches eléctricos</h2>
+<p>En los eléctricos no hay cilindrada. La potencia fiscal se obtiene dividiendo la potencia efectiva en kW entre 5,152:</p>
+<p class="formula">CVF = potencia efectiva (kW) ÷ 5,152</p>
+<p>La potencia efectiva no es la potencia máxima que se anuncia, sino la que el motor mantiene durante 30 minutos según la homologación, que suele ser bastante menor. Por eso muchos eléctricos potentes tienen pocos caballos fiscales.</p>
+
+<h2>Para qué sirven: el impuesto de circulación</h2>
+<p>El impuesto sobre vehículos de tracción mecánica (IVTM), que cobra cada ayuntamiento, se calcula en los turismos por tramos de potencia fiscal: menos de 8 CVF, de 8 a 11,99, de 12 a 15,99, de 16 a 19,99 y 20 o más. La Ley de Haciendas Locales fija una cuota mínima para cada tramo y cada ayuntamiento puede aumentarla hasta un límite y aplicar bonificaciones, por ejemplo a vehículos eléctricos o históricos. Por eso el mismo coche paga distinto según dónde esté empadronado.</p>
+
+<h2>Preguntas frecuentes</h2>
+<h3>¿Dónde veo los caballos fiscales de mi coche?</h3>
+<p>En la ficha técnica (tarjeta ITV), en el apartado de potencia fiscal. Si no la tienes a mano, puedes calcularla con la cilindrada y el número de cilindros.</p>
+<h3>¿Más caballos fiscales significa más potencia?</h3>
+<p>No necesariamente. Dos motores con la misma cilindrada tienen casi los mismos CVF aunque uno rinda mucha más potencia, por ejemplo por llevar turbo.</p>
+""",
+    ),
+    Guia(
+        slug="coste-viaje-coche",
+        titulo="Cuánto cuesta un viaje en coche: cómo calcular el combustible y ahorrar",
+        descripcion=(
+            "La fórmula del gasto en combustible de un viaje, cómo saber tu consumo real y qué hace "
+            "que suba. Con ejemplo de cálculo y consejos para gastar menos."
+        ),
+        entradilla=(
+            "El coste en combustible de un viaje se calcula con tres datos: kilómetros, consumo y precio del "
+            "litro. El que más se suele equivocar es el consumo; aquí te explicamos cómo medir el tuyo."
+        ),
+        calculadora=("Calcular el coste de mi viaje", "/?tab=consumo#sec-consumo"),
+        cuerpo="""
+<h2>La fórmula</h2>
+<p class="formula">Litros = kilómetros × consumo (l/100 km) ÷ 100</p>
+<p class="formula">Coste = litros × precio del litro</p>
+<p>Ejemplo: un viaje de 400 km con un coche que gasta 6,5 l/100 km necesita 26 litros. Con el litro a 1,55 € cuesta 40,30 €. Si sois cuatro, sale a algo más de 10 € por persona, sin contar peajes ni aparcamiento.</p>
+
+<h2>Cómo saber tu consumo real</h2>
+<p>El consumo homologado del catálogo (ciclo WLTP) sirve para comparar coches entre sí, pero en la carretera casi siempre se gasta algo más. Para conocer el tuyo:</p>
+<ol class="check">
+<li>Llena el depósito hasta que salte el surtidor y pon a cero el cuentakilómetros parcial.</li>
+<li>Conduce con normalidad hasta gastar al menos medio depósito.</li>
+<li>Vuelve a llenar hasta que salte y apunta los litros que entran.</li>
+<li>Consumo = litros repostados × 100 ÷ kilómetros recorridos.</li>
+</ol>
+<p>El dato del ordenador de a bordo es útil, pero suele quedarse un poco corto; el método del depósito lleno es más fiable. Hazlo en un trayecto parecido al que vas a calcular: el consumo en autovía y en ciudad puede ser muy distinto.</p>
+
+<h2>Qué hace que suba el consumo</h2>
+<ul class="check">
+<li><strong>Velocidad:</strong> la resistencia del aire crece muy deprisa con la velocidad; bajar de 130 a 110 km/h en autovía se nota en el depósito.</li>
+<li><strong>Carga y baca:</strong> el peso y, sobre todo, cofres y bacas en el techo aumentan el gasto.</li>
+<li><strong>Presión de los neumáticos:</strong> por debajo de la recomendada aumenta la resistencia a la rodadura y el desgaste. La presión correcta está en el marco de la puerta o en la tapa del depósito.</li>
+<li><strong>Aire acondicionado y atascos:</strong> en ciudad y con calor el consumo puede subir mucho.</li>
+</ul>
+
+<h2>Dónde repostar más barato</h2>
+<p>El precio del combustible cambia de una gasolinera a otra, a veces varios céntimos por litro en la misma zona. El Ministerio para la Transición Ecológica publica a diario los precios de todas las estaciones de servicio de España. Nuestra calculadora de viajes los consulta para que elijas dónde repostar antes de salir.</p>
+
+<h2>Preguntas frecuentes</h2>
+<h3>¿Es mejor calcular por persona?</h3>
+<p>Para repartir gastos, sí: divide el coste total entre los ocupantes y añade peajes y aparcamiento si los hay.</p>
+<h3>¿Y si mi coche es eléctrico?</h3>
+<p>Funciona igual cambiando litros por kWh y el precio del litro por el de la electricidad. Tienes una calculadora específica de carga para coches eléctricos.</p>
+""",
+        fuentes="Precios de carburantes publicados por el Ministerio para la Transición Ecológica (Geoportal de gasolineras)",
+    ),
+    Guia(
+        slug="diesel-hibrido-o-glp",
+        titulo="¿Diésel, gasolina, híbrido o GLP? Cómo saber qué coche te compensa",
+        descripcion=(
+            "Qué cuenta de verdad al elegir motor: kilómetros al año, tipo de trayecto, precio de compra, "
+            "etiqueta ambiental de la DGT y coste por kilómetro. Con un método paso a paso."
+        ),
+        entradilla=(
+            "No hay un motor mejor para todo el mundo. Lo que decide es cuántos kilómetros haces, por dónde "
+            "y cuánto más cuesta el coche al comprarlo. Así puedes calcular cuándo se recupera la diferencia."
+        ),
+        calculadora=("Comparar diésel, híbrido y GLP con mis datos", "/?tab=amortizacion#sec-amortizacion"),
+        cuerpo="""
+<h2>Lo que más pesa en la decisión</h2>
+<ul class="check">
+<li><strong>Kilómetros al año:</strong> cuantos más haces, más pesa el ahorro por kilómetro y antes se recupera un precio de compra más alto.</li>
+<li><strong>Tipo de trayecto:</strong> los híbridos rinden mejor en ciudad y atascos, donde recuperan energía al frenar; el diésel brilla en viajes largos por carretera.</li>
+<li><strong>Precio de compra:</strong> la diferencia entre versiones del mismo modelo es lo que hay que recuperar con el ahorro de combustible.</li>
+<li><strong>Dónde aparcas y circulas:</strong> la etiqueta ambiental de la DGT condiciona el acceso a zonas de bajas emisiones.</li>
+</ul>
+
+<h2>El cálculo de la amortización</h2>
+<ol class="check">
+<li>Coste por kilómetro de cada opción = consumo (l/100 km) × precio del litro ÷ 100.</li>
+<li>Ahorro al año = (coste por km de la opción cara de comprar − coste por km de la otra) × kilómetros al año, en valor absoluto.</li>
+<li>Años para recuperar la diferencia = diferencia de precio de compra ÷ ahorro al año.</li>
+</ol>
+<p>Ejemplo orientativo: si un híbrido cuesta 3.000 € más que su versión de gasolina y te ahorra 2 litros cada 100 km con el litro a 1,55 €, ahorras 3,10 € cada 100 km. Haciendo 15.000 km al año son 465 € al año, y la diferencia se recupera en unos seis años y medio. Con 30.000 km al año, en algo más de tres.</p>
+<p>Conviene añadir al cálculo el mantenimiento, el seguro y el valor de reventa, que también cambian según el motor.</p>
+
+<h2>Las etiquetas ambientales de la DGT</h2>
+<div class="table-wrap"><table>
+<tr><th>Etiqueta</th><th>A quién se da (turismos)</th></tr>
+<tr><td>0 emisiones</td><td>Eléctricos y enchufables con al menos 40 km de autonomía eléctrica.</td></tr>
+<tr><td>ECO</td><td>Híbridos no enchufables, enchufables con menos de 40 km de autonomía y coches de gas (GLP o gas natural).</td></tr>
+<tr><td>C</td><td>Gasolina matriculados desde 2006 y diésel desde septiembre de 2015 (normas Euro 4, 5 y 6 en gasolina; Euro 6 en diésel).</td></tr>
+<tr><td>B</td><td>Gasolina matriculados desde 2001 y diésel desde 2006.</td></tr>
+</table></div>
+<p>Los coches sin etiqueta tienen cada vez más restricciones en las zonas de bajas emisiones de las grandes ciudades. Comprueba la etiqueta exacta de un coche concreto con su matrícula en la sede electrónica de la DGT.</p>
+
+<h2>El caso del GLP</h2>
+<p>El autogás suele costar bastante menos por litro que la gasolina, aunque el motor gasta algo más de GLP que de gasolina. Da etiqueta ECO y muchos coches de GLP pueden funcionar también con gasolina. La pega es encontrar surtidores en algunas zonas; revisa los que tienes cerca antes de decidir.</p>
+
+<h2>Preguntas frecuentes</h2>
+<h3>¿Sigue compensando el diésel?</h3>
+<p>Para quien hace muchos kilómetros por carretera puede seguir siendo la opción más barata por kilómetro, pero ten en cuenta las restricciones de acceso y el precio de compra.</p>
+<h3>¿Y un eléctrico?</h3>
+<p>Depende sobre todo de dónde puedas cargar. Con carga en casa el coste por kilómetro suele ser muy bajo; nuestra calculadora de carga te ayuda a estimarlo.</p>
+""",
+        fuentes="Clasificación de distintivos ambientales de la DGT y Reglamento General de Vehículos",
+    ),
+    Guia(
+        slug="coches-hidrogeno",
+        titulo="Coches de hidrógeno en España: cómo funcionan, ventajas y dónde repostar",
+        descripcion=(
+            "Qué es un coche de pila de combustible, qué modelos se venden, cuántas hidrogeneras hay, "
+            "qué apoyo da el Estado y hacia dónde va la industria del hidrógeno en España."
+        ),
+        entradilla=(
+            "El coche de hidrógeno es un eléctrico que fabrica su propia electricidad a bordo. Reposta en "
+            "minutos y solo emite agua, pero en España choca con un problema muy concreto: casi no hay "
+            "dónde repostar. Repasamos la tecnología, las ayudas y lo que está haciendo la industria."
+        ),
+        calculadora=("Comparar el coste por kilómetro de cada motor", "/?tab=amortizacion#sec-amortizacion"),
+        cuerpo="""
+<h2>Cómo funciona</h2>
+<p>Un coche de hidrógeno de pila de combustible (en inglés, FCEV) lleva depósitos de hidrógeno a alta presión y una pila que combina ese hidrógeno con el oxígeno del aire. La reacción produce electricidad, que mueve un motor eléctrico, y agua, que es lo único que sale por el escape. Lleva además una batería pequeña que guarda la energía de las frenadas.</p>
+
+<h2>Ventajas</h2>
+<ul class="check">
+<li><strong>Repostaje rápido:</strong> se llena en unos cinco minutos, como un coche de gasolina.</li>
+<li><strong>Autonomía:</strong> los modelos actuales anuncian del orden de 600 a 800 km por depósito.</li>
+<li><strong>Cero emisiones en el uso:</strong> solo vapor de agua. Por eso lleva la etiqueta 0 emisiones de la DGT, con sus ventajas de acceso a zonas de bajas emisiones y de aparcamiento.</li>
+<li><strong>Silencio y suavidad</strong> de un eléctrico.</li>
+</ul>
+
+<h2>El gran problema: las hidrogeneras</h2>
+<p>En España solo se venden dos turismos de hidrógeno, el Toyota Mirai y el Hyundai Nexo, y ambos rondan los 70.000 €. La red de repostaje es muy pequeña: la asociación del sector (Gasnam) contaba una docena de hidrogeneras operativas y unas ocho en construcción, y muchas están pensadas para flotas de autobuses o camiones y no están abiertas a cualquier conductor. Antes de plantearse un coche de hidrógeno hay que comprobar que se tiene una hidrogenera pública a mano en el día a día.</p>
+<p>El hidrógeno además se paga por kilo, y hoy el coste por kilómetro suele ser mayor que el de un eléctrico que carga en casa. Puedes compararlo con nuestra calculadora de coste por kilómetro.</p>
+
+<h2>Qué hace el Estado</h2>
+<ul class="check">
+<li><strong>Etiqueta 0 emisiones</strong> y las ventajas que conceden los ayuntamientos a esa etiqueta (zonas de bajas emisiones, aparcamiento regulado, bonificaciones en el impuesto de circulación según cada municipio).</li>
+<li><strong>Hoja de Ruta del Hidrógeno:</strong> el Gobierno se fijó para 2030 llegar a entre 100 y 150 hidrogeneras, con prioridad para autobuses, camiones y trenes.</li>
+<li><strong>Ayudas a la producción de hidrógeno verde</strong> dentro del PERTE de Energías Renovables, Hidrógeno y Almacenamiento (ERHA): programas como H2 Pioneros, H2 Cadena de Valor y H2 Valles, y subastas para financiar la producción.</li>
+</ul>
+
+<h2>La industria</h2>
+<p>Donde más se mueve el hidrógeno en España no es en el coche particular, sino en la industria y el transporte pesado. Los llamados <strong>valles de hidrógeno</strong> reúnen en un mismo polo industrial la producción con grandes electrolizadores (de 100 MW o más), el almacenamiento y el consumo. Hay proyectos en Aragón, Andalucía, Castilla y León, Cataluña y Galicia, entre otros, para sustituir el hidrógeno de origen fósil que ya usan refinerías y fábricas de fertilizantes y para abastecer a camiones y autobuses.</p>
+
+<h2>¿Compensa hoy?</h2>
+<p>Para un particular, en la mayoría de los casos todavía no: precio de compra alto, pocas hidrogeneras y combustible caro. Puede tener sentido para flotas con una hidrogenera propia o muy cerca. Si buscas cero emisiones para uso diario, hoy el coche eléctrico de batería es una opción mucho más práctica en España.</p>
+
+<h2>¿Y si el coche pasa a ser propiedad del Estado?</h2>
+<p>Un coche de hidrógeno sigue las mismas reglas que cualquier otro vehículo. Si su dueño lo deja abandonado en un depósito, si un juez lo decomisa o si su titular muere sin herederos, la Administración puede quedárselo, adjudicarlo o subastarlo. Si se destruye, tiene que pasar por un centro autorizado de tratamiento (CAT) que lo descontamine, como cualquier otro coche. Lo explicamos paso a paso en nuestra <a href="/guias/vehiculos-propiedad-estado.html">guía sobre vehículos que pasan a ser del Estado</a>.</p>
+
+<h2>Preguntas frecuentes</h2>
+<h3>¿Es peligroso llevar hidrógeno en el coche?</h3>
+<p>Los depósitos están diseñados y homologados para soportar choques y altas presiones, con válvulas que liberan el gas de forma controlada si hace falta. Los modelos a la venta superan las mismas pruebas de seguridad que cualquier coche.</p>
+<h3>¿Un motor de gasolina puede quemar hidrógeno?</h3>
+<p>Existen motores de combustión de hidrógeno, sobre todo en vehículos industriales en pruebas, pero los turismos a la venta en España usan pila de combustible.</p>
+""",
+        fuentes=(
+            "Hoja de Ruta del Hidrógeno y comunicados del Ministerio para la Transición Ecológica sobre el PERTE ERHA "
+            "y los valles de hidrógeno (2024-2026); datos de hidrogeneras de Gasnam (2025); artículo 106 de la Ley sobre Tráfico (RDL 6/2015)"
+        ),
+    ),
+    Guia(
+        slug="combustibles-renovables",
+        titulo="Combustibles renovables (HVO y e-fuels): qué son y si sirven para tu coche",
+        descripcion=(
+            "Diésel y gasolina de origen renovable: qué son, dónde se venden en España, si valen para "
+            "cualquier motor, qué dice la normativa europea sobre 2035 y qué está haciendo la industria."
+        ),
+        entradilla=(
+            "Ya hay gasolineras en España que venden diésel y gasolina 100 % renovables, que se echan en el "
+            "mismo depósito que los de siempre. Te explicamos de dónde salen, qué ventajas tienen y qué papel "
+            "les da Europa en el futuro del motor de combustión."
+        ),
+        calculadora=("Calcular cuánto me cuesta un viaje", "/?tab=consumo#sec-consumo"),
+        cuerpo="""
+<h2>Tipos de combustibles renovables</h2>
+<ul class="check">
+<li><strong>HVO (aceite vegetal hidrotratado):</strong> un diésel renovable que se fabrica a partir de residuos, como aceite de cocina usado, grasas animales o restos agrícolas. No contiene gasóleo fósil y cumple la norma europea EN 15940 de combustibles parafínicos.</li>
+<li><strong>Gasolina renovable:</strong> gasolina de origen biológico o residual que cumple la misma norma (EN 228) que la gasolina convencional.</li>
+<li><strong>Biodiésel mezclado (B7, B10):</strong> el gasóleo de cualquier gasolinera ya lleva hasta un 7 % de biodiésel (B7); el B10 lleva hasta un 10 %.</li>
+<li><strong>E-fuels o combustibles sintéticos:</strong> se fabrican con hidrógeno renovable y CO₂ capturado. Son químicamente parecidos a la gasolina o al diésel, pero hoy se producen en cantidades muy pequeñas y a un coste alto.</li>
+</ul>
+
+<h2>Ventajas</h2>
+<ul class="check">
+<li><strong>Sirven para el coche que ya tienes:</strong> los fabricantes de estos combustibles los anuncian aptos para motores de gasolina o diésel sin cambios. Aun así, consulta el manual o al fabricante del coche si el diésel es parafínico (etiqueta XTL en el surtidor).</li>
+<li><strong>Menos emisiones en el ciclo completo:</strong> el CO₂ que sale por el escape es en buena parte el que se capturó al producir las materias primas. Los productores declaran reducciones de emisiones netas de entre el 70 % y el 90 % frente al combustible fósil, según el producto.</li>
+<li><strong>Usan la red existente:</strong> mismos surtidores, mismos camiones cisterna y mismos depósitos.</li>
+</ul>
+<p>La contrapartida es el precio: suelen costar más por litro que el gasóleo o la gasolina convencionales, y la oferta depende de que haya residuos suficientes como materia prima.</p>
+
+<h2>Dónde encontrarlos en España</h2>
+<p>Repsol vende diésel y gasolina 100 % renovables en varios cientos de estaciones de la península, y Moeve ofrece HVO en una treintena de estaciones y a clientes profesionales. Para encontrarlos, lo más práctico es usar el buscador de gasolineras de cada compañía y filtrar por combustibles renovables. Etiquetas que verás en el surtidor: B7, B10 y XTL (diésel parafínico como el HVO).</p>
+
+<h2>Qué dice la normativa</h2>
+<p>La Unión Europea aprobó que a partir de 2035 los coches nuevos no emitan CO₂ por el escape, con el compromiso de abrir una vía para vehículos que funcionen solo con combustibles neutros en carbono. Esa norma tenía una revisión prevista en 2026, y en Bruselas está en debate dar más cabida a los e-fuels y biocombustibles sostenibles. Mientras no se apruebe un texto definitivo, conviene tomar con prudencia cualquier titular sobre «el fin» o «la salvación» del motor de combustión.</p>
+<p>En España, la Hoja de Ruta de los Biocombustibles y las obligaciones de venta de renovables en el transporte empujan a las petroleras a mezclar cada vez más combustible de origen renovable.</p>
+
+<h2>La industria en España</h2>
+<p>España es un actor importante en estos combustibles. Repsol puso en marcha en 2024 en su complejo de Cartagena la primera planta a gran escala de combustibles 100 % renovables de España, que produce diésel renovable y combustible de aviación sostenible a partir de residuos. Moeve produce biocombustibles de segunda generación en su parque energético de La Rábida (Huelva) y construye una planta más grande junto a Bio-Oils. Las refinerías españolas están adaptando sus instalaciones con nuevas líneas de producción renovable.</p>
+
+<h2>¿Y si el vehículo pasa a ser propiedad del Estado?</h2>
+<p>El combustible no cambia nada: un coche que funcione con HVO o con gasolina renovable se trata igual que uno de gasóleo o gasolina convencional cuando pasa a manos de la Administración, ya sea por abandono, por decomiso judicial o por una herencia sin herederos. Lo explicamos en nuestra <a href="/guias/vehiculos-propiedad-estado.html">guía sobre vehículos que pasan a ser del Estado</a>.</p>
+
+<h2>Preguntas frecuentes</h2>
+<h3>¿Puedo mezclar HVO con el diésel normal?</h3>
+<p>Sí: los productores lo presentan como mezclable en cualquier proporción con el gasóleo convencional.</p>
+<h3>¿Cambia la etiqueta ambiental de mi coche?</h3>
+<p>No. La etiqueta de la DGT depende del coche (tipo de motor y año), no del combustible que eches.</p>
+""",
+        fuentes=(
+            "Reglamento (UE) 2023/851 sobre emisiones de CO₂ de turismos y furgonetas y su revisión en curso; "
+            "normas EN 15940 y EN 228; información pública de Repsol y Moeve sobre producción y venta (2024-2026)"
+        ),
+    ),
+    Guia(
+        slug="vehiculos-historicos",
+        titulo="Vehículos históricos: requisitos, ITV, ventajas y cómo matricularlos",
+        descripcion=(
+            "El Reglamento de Vehículos Históricos de 2024: requisitos de 30 años, grupos A y B, ITV según la "
+            "antigüedad, uso ocasional, impuesto de circulación y acceso a zonas de bajas emisiones."
+        ),
+        entradilla=(
+            "Desde octubre de 2024 rige un nuevo Reglamento de Vehículos Históricos que simplifica los trámites "
+            "y cambia la ITV de los coches y motos clásicos. Te explicamos quién puede pasar su vehículo a "
+            "histórico, qué ventajas tiene y qué limitaciones de uso implica."
+        ),
+        calculadora=("Consultar la antigüedad de una matrícula", "/?tab=dgt#sec-dgt"),
+        cuerpo="""
+<h2>La norma</h2>
+<p>El Reglamento de Vehículos Históricos aprobado por el Real Decreto 892/2024 está en vigor desde el 1 de octubre de 2024 y sustituye al de 1995. Reconoce estos vehículos como parte del patrimonio, simplifica su clasificación y fija cómo pueden circular.</p>
+
+<h2>Requisitos</h2>
+<ul class="check">
+<li><strong>Antigüedad:</strong> al menos 30 años desde su fabricación o su primera matriculación.</li>
+<li><strong>Estado original:</strong> sin modificaciones sustanciales en motor, frenos, dirección, suspensión o carrocería; se admiten las reformas propias de su época.</li>
+<li>Los antiguos «vehículos de colección» ya no pueden clasificarse como históricos.</li>
+</ul>
+
+<h2>Dos vías para conseguirlo</h2>
+<div class="table-wrap"><table>
+<tr><th>Grupo</th><th>A quién se aplica</th><th>Trámite</th></tr>
+<tr><td>A (abreviado)</td><td>Vehículos con matrícula española, al menos 30 años, en circulación y con la ITV en vigor.</td><td>Cambio de servicio a histórico en Tráfico. Si tiene reformas permitidas, hace falta un certificado de idoneidad de una entidad de vehículos históricos.</td></tr>
+<tr><td>B (ordinario)</td><td>Los que no cumplen lo anterior: ITV caducada, importados o sin documentación española.</td><td>Informe favorable de un Servicio Técnico de Vehículos Históricos, inspección en una estación ITV y matriculación en la DGT.</td></tr>
+</table></div>
+<p>Desaparece la antigua resolución de catalogación y el vehículo pasa a tener una sola matrícula.</p>
+
+<h2>La ITV de un histórico</h2>
+<div class="table-wrap"><table>
+<tr><th>Antigüedad</th><th>Frecuencia</th></tr>
+<tr><td>Menos de 40 años</td><td>Cada 2 años</td></tr>
+<tr><td>Entre 40 y 45 años</td><td>Cada 3 años</td></tr>
+<tr><td>Más de 45 años</td><td>Cada 4 años</td></tr>
+</table></div>
+<p>Los históricos de más de 60 años y los ciclomotores históricos quedan exentos de ITV obligatoria, aunque pueden pasarla de forma voluntaria. En la inspección no se exigen elementos mecánicos o de seguridad que el vehículo no llevaba de origen.</p>
+
+<h2>Cómo pueden circular</h2>
+<ul class="check">
+<li><strong>Uso ocasional:</strong> como máximo 96 días al año, y no como medio de transporte del día a día.</li>
+<li><strong>Velocidad:</strong> límite de 80 km/h para los que, por diseño, no tienen cinturones en las plazas delanteras; además, en vías interurbanas no pueden viajar en ellos menores de 135 cm de estatura si les falta el cinturón.</li>
+<li><strong>Distintivo:</strong> llevan un distintivo circular amarillo con una «H» negra.</li>
+<li>Siguen necesitando seguro obligatorio y, si les corresponde, la ITV al día.</li>
+</ul>
+
+<h2>Ventajas</h2>
+<ul class="check">
+<li><strong>Zonas de bajas emisiones:</strong> el reglamento permite que circulen por ellas en las condiciones que fije cada ayuntamiento en su ordenanza, aunque no tengan etiqueta ambiental. Consulta la de tu ciudad antes de entrar.</li>
+<li><strong>Impuesto de circulación:</strong> los ayuntamientos pueden bonificarlo hasta el 100 % para los vehículos históricos. La DGT comunica el cambio, pero conviene pedir la bonificación directamente en tu ayuntamiento.</li>
+<li><strong>Seguro:</strong> muchas aseguradoras tienen pólizas específicas, más baratas, por su uso ocasional.</li>
+<li><strong>ITV más espaciada</strong>, como se ve en la tabla.</li>
+</ul>
+
+<h2>El sector</h2>
+<p>La DGT contaba unos 47.000 vehículos históricos cuando entró en vigor el nuevo reglamento, que se negoció con la Federación Española de Vehículos Antiguos (FEVA) y las comunidades autónomas. Alrededor de los clásicos hay un sector de restauración, recambios, seguros, eventos y turismo que el reglamento quiere favorecer simplificando los trámites.</p>
+
+<h2>Cuando un histórico pasa a ser propiedad del Estado</h2>
+<p>Muchos clásicos acaban en manos del Estado por dos caminos: herencias sin herederos, en las que el Estado hereda todos los bienes, coches incluidos, y decomisos judiciales. En ambos casos se suelen vender en subasta pública. En el BOE se han anunciado, por ejemplo, subastas de motos y coches antiguos procedentes de herencias recibidas por el Estado.</p>
+<ul class="check">
+<li><strong>Si compras uno en subasta:</strong> comprueba en el informe de la DGT si ya figura como histórico. Si no, o si tiene la ITV caducada, tendrás que ir por la vía ordinaria (grupo B), con informe de un Servicio Técnico de Vehículos Históricos e inspección en ITV.</li>
+<li><strong>Si guardas un clásico en un taller o depósito:</strong> la Ley de Tráfico permite tratar como residuo un vehículo que, tras una avería o un accidente, se deja en un recinto y su titular no lo retira en dos meses. Antes de enviarlo al desguace la Administración tiene que requerirte para que lo retires. Atiende siempre esas notificaciones y mantén al día tu domicilio en la DGT.</li>
+</ul>
+<p>Todo el detalle está en nuestra <a href="/guias/vehiculos-propiedad-estado.html">guía sobre vehículos que pasan a ser del Estado</a>.</p>
+
+<h2>Preguntas frecuentes</h2>
+<h3>¿Mi coche de 30 años es histórico automáticamente?</h3>
+<p>No. Tener 30 años es un requisito, pero hay que solicitar el cambio a histórico. Mientras tanto sigue siendo un vehículo ordinario, con su ITV y su etiqueta.</p>
+<h3>¿Puedo usar un histórico para ir a trabajar a diario?</h3>
+<p>No. Su uso está limitado a ocasiones puntuales, hasta 96 días al año.</p>
+""",
+        fuentes=(
+            "Real Decreto 892/2024, Reglamento de Vehículos Históricos (BOE de 18 de septiembre de 2024); "
+            "información de la DGT sobre vehículos históricos; Ley Reguladora de las Haciendas Locales; artículo 106 de la Ley sobre Tráfico (RDL 6/2015); anuncios de subasta de la Dirección General del Patrimonio del Estado en el BOE"
+        ),
+    ),
+    Guia(
+        slug="vehiculos-propiedad-estado",
+        titulo="Cuándo un vehículo pasa a ser propiedad del Estado: abandono, decomiso y herencias",
+        descripcion=(
+            "Los casos en que un coche o una moto pasa a manos de la Administración: abandono en el depósito, "
+            "decomiso judicial, herencia sin herederos. Qué se hace con ellos y cómo comprar uno en subasta."
+        ),
+        entradilla=(
+            "Un vehículo puede acabar en manos del Estado aunque nadie lo venda: porque su dueño lo deja "
+            "en el depósito, porque un juez lo decomisa o porque su titular muere sin herederos. Te explicamos "
+            "qué dice la ley en cada caso, qué hace después la Administración y cómo se compran estos vehículos."
+        ),
+        calculadora=("Calcular cuánto me dan por el coche en el desguace", "/?tab=desguace#sec-desguace"),
+        cuerpo="""
+<h2>Las cuatro vías</h2>
+<div class="table-wrap"><table>
+<tr><th>Vía</th><th>Norma</th><th>Qué pasa con el vehículo</th></tr>
+<tr><td>Abandono</td><td>Artículo 106 de la Ley sobre Tráfico (RDL 6/2015)</td><td>Se desguaza en un CAT o se adjudica a los servicios de vigilancia del tráfico.</td></tr>
+<tr><td>Decomiso penal</td><td>Código Penal; Ley 17/2003 del Fondo de bienes decomisados</td><td>Pasa al Estado con la sentencia firme y normalmente se subasta.</td></tr>
+<tr><td>Herencia sin herederos</td><td>Código Civil (arts. 956 a 958); Ley 33/2003 del Patrimonio de las Administraciones Públicas</td><td>El Estado hereda y vende los bienes, normalmente en subasta.</td></tr>
+<tr><td>Contrabando y aduanas</td><td>Normativa aduanera</td><td>La Agencia Tributaria los subasta.</td></tr>
+</table></div>
+
+<h2>1. Vehículos abandonados</h2>
+<p>La Ley sobre Tráfico permite a la Administración tratar un vehículo como residuo y mandarlo a un centro autorizado de tratamiento (CAT) para descontaminarlo y destruirlo en tres casos:</p>
+<ul class="check">
+<li>Lleva <strong>más de dos meses en el depósito</strong> después de haber sido inmovilizado o retirado de la vía pública, y su titular no ha presentado alegaciones.</li>
+<li>Lleva <strong>más de un mes estacionado en el mismo sitio</strong> con desperfectos que le impiden moverse por sí mismo, o sin matrícula.</li>
+<li>Tras una <strong>avería o un accidente</strong>, se ha dejado en un recinto y su titular no lo ha retirado en dos meses.</li>
+</ul>
+<p>Antes de ordenar el traslado, la Administración tiene que requerir al titular para que retire el vehículo en el plazo de un mes. Si la notificación personal no es posible, se publica en el Tablón Edictal Único del BOE: por eso conviene tener al día el domicilio que figura en la DGT.</p>
+<p>La ley permite una alternativa al desguace: <strong>adjudicar el vehículo a los servicios de vigilancia del tráfico</strong> (policía local o Guardia Civil de Tráfico, según quién lo retiró). En ese caso se inscribe el cambio de titular en el Registro de Vehículos y queda anotado que fue adjudicado por esta vía.</p>
+<p>Los gastos de grúa y de depósito corren a cargo del titular, según la ordenanza fiscal de cada ayuntamiento. Dejar el coche en el depósito no los anula.</p>
+
+<h2>2. Vehículos decomisados por un juez</h2>
+<p>Cuando un vehículo se ha usado para cometer un delito o procede de él, el juez puede decomisarlo. Con la sentencia firme pasa a ser propiedad del Estado.</p>
+<ul class="check">
+<li><strong>Narcotráfico:</strong> los vehículos decomisados por tráfico de drogas y delitos relacionados entran en el Fondo de bienes decomisados (Ley 17/2003), que gestiona la Delegación del Gobierno para el Plan Nacional sobre Drogas. Lo que se obtiene en las subastas vuelve al Fondo y se dedica a la prevención y la lucha contra las drogas. Según el Ministerio de Sanidad, entre 1996 y 2023 se decomisaron 20.521 vehículos, y en 2023 fueron casi el 41 % de todos los bienes decomisados. Un convenio con la DGT agiliza los trámites del Registro de Vehículos.</li>
+<li><strong>Otros delitos:</strong> la Oficina de Recuperación y Gestión de Activos (ORGA), del Ministerio de Justicia, localiza, conserva y, si el juez se lo encarga, vende los bienes intervenidos o decomisados, por subasta pública o a través de una entidad especializada.</li>
+</ul>
+
+<h2>3. Herencias sin herederos</h2>
+<p>Si una persona muere sin testamento y sin parientes con derecho a heredar, el Código Civil llama al Estado como heredero. La Delegación de Economía y Hacienda de la provincia instruye el expediente y la Dirección General del Patrimonio del Estado lo resuelve. Los bienes, coches y motos incluidos, suelen venderse en subasta pública, anunciada en el BOE y en la web del Ministerio de Hacienda. Por esta vía salen a la venta a veces vehículos clásicos.</p>
+
+<h2>4. Contrabando y aduanas</h2>
+<p>La Agencia Tributaria subasta, entre otros bienes, vehículos decomisados en procedimientos aduaneros. Quien se adjudica un vehículo matriculado en España tiene que comunicarlo a la Jefatura de Tráfico en el plazo de diez días desde la adjudicación.</p>
+
+<h2>Cómo comprar un vehículo del Estado</h2>
+<ul class="check">
+<li><strong>Dónde mirar:</strong> el Portal de Subastas del BOE, la web de subastas del Plan Nacional sobre Drogas, la de la ORGA en el Ministerio de Justicia, la sección de subastas de la Agencia Tributaria y los anuncios de Patrimonio del Estado del Ministerio de Hacienda.</li>
+<li><strong>Se venden tal cual:</strong> normalmente sin garantía y con un día de exposición para verlos. Revisa el pliego de condiciones.</li>
+<li><strong>Pide un informe de la DGT</strong> con la matrícula antes de pujar: ITV, cargas, embargos y si el vehículo tiene alguna anotación.</li>
+<li><strong>Cuenta los gastos:</strong> impuestos de la transmisión, traslado y, a menudo, los gastos de la propia subasta corren a cargo del comprador.</li>
+<li><strong>Haz el cambio de titular</strong> en la DGT en el plazo que marque el pliego.</li>
+</ul>
+
+<h2>Preguntas frecuentes</h2>
+<h3>¿Me pueden quitar el coche si lo dejo mucho tiempo aparcado en la calle?</h3>
+<p>Solo si lleva más de un mes en el mismo sitio y además tiene desperfectos que le impiden moverse o le faltan las placas. Un coche en buen estado y con matrícula no entra en ese supuesto, aunque la ordenanza municipal puede limitar el tiempo de estacionamiento por otras razones.</p>
+<h3>¿Puedo recuperar mi coche del depósito después de dos meses?</h3>
+<p>Mientras no se haya ordenado su tratamiento como residuo o su adjudicación, sí, pagando las tasas. Lo más seguro es responder al requerimiento en cuanto llegue.</p>
+<h3>¿El Estado usa los coches decomisados?</h3>
+<p>La Ley de Tráfico permite adjudicar los vehículos abandonados a los servicios de vigilancia del tráfico. Los decomisados por un juez se suelen vender en subasta.</p>
+""",
+        fuentes=(
+            "Artículo 106 de la Ley sobre Tráfico (Real Decreto Legislativo 6/2015) e Instrucción VEH 2022/26 de la DGT; "
+            "Ley 17/2003 del Fondo de bienes decomisados y datos del Ministerio de Sanidad (2024); Real Decreto 948/2015 "
+            "de la Oficina de Recuperación y Gestión de Activos; Código Civil y Ley 33/2003 del Patrimonio de las "
+            "Administraciones Públicas; anuncios de subasta de la Agencia Tributaria"
+        ),
+    ),
+)
+
+ESTILO = """
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0}
+.wrap{width:min(860px,calc(100% - 32px));margin:auto}
+.hero{padding:44px 0 30px}.eyebrow{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;font-weight:800}
+h1{font-size:clamp(1.9rem,4.4vw,3rem);margin:.5rem 0 1rem}.lead{font-size:1.1rem;color:#34414a;max-width:760px}
+h2{line-height:1.2;letter-spacing:-.02em;margin-top:2.2rem}h3{line-height:1.3;margin-top:1.4rem}
+.check{padding-left:1.3rem}.check li{margin:.5rem 0}
+table{width:100%;border-collapse:collapse;background:#fffef9;margin:16px 0}th,td{text-align:left;padding:10px 12px;border:1px solid #d5d2c7;vertical-align:top}.table-wrap{overflow-x:auto}
+.formula{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#fffef9;border:1px solid #202a31;padding:12px 14px;font-size:.98rem}
+.cta{display:inline-block;padding:12px 16px;text-decoration:none;font-weight:800;margin:8px 8px 0 0}
+.fuentes{font-size:.85rem;color:#4a5962;margin-top:2.5rem;border-top:1px solid #d5d2c7;padding-top:1rem}
+footer{margin-top:46px;color:#cbd5e1;padding:26px 0;font-size:.9rem}footer a{color:#fff}
+.lista-guias{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));margin:24px 0}
+.lista-guias a{display:block;padding:18px;text-decoration:none;color:inherit}.lista-guias strong{display:block;font-size:1.05rem;margin-bottom:6px}
+"""
+
+
+def _pagina(titulo: str, descripcion: str, url: str, cuerpo: str, dominio: str, verificacion: str,
+            tipo: str = "article") -> str:
+    meta_verif = (f'<meta name="google-site-verification" content="{escape(verificacion, quote=True)}">'
+                  if verificacion else "")
+    return f"""<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{escape(titulo)} | AutoCalc España</title>
+<meta name="description" content="{escape(descripcion, quote=True)}">
+<link rel="canonical" href="{escape(url, quote=True)}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+{meta_verif}
+<meta property="og:type" content="{tipo}">
+<meta property="og:title" content="{escape(titulo, quote=True)}">
+<meta property="og:description" content="{escape(descripcion, quote=True)}">
+<meta property="og:url" content="{escape(url, quote=True)}">
+<meta property="og:locale" content="es_ES">
+<style>{ESTILO}</style>
+</head>
+<body>
+<header><a href="{dominio}/">AutoCalc España</a></header>
+<main>
+{cuerpo}
+</main>
+<footer><div class="wrap">
+<p>AutoCalc España · <a href="/guias/">Guías</a> · <a href="/quienes-somos.html">Quiénes somos</a> · <a href="/aviso-legal.html">Aviso legal</a> · <a href="/privacidad-cookies.html">Privacidad y cookies</a></p>
+<p>Información orientativa. Comprueba siempre la ficha técnica de tu vehículo y la normativa vigente.</p>
+</div></footer>
+</body>
+</html>
+"""
+
+
+def _articulo(g: Guia, dominio: str) -> str:
+    url = f"{dominio}/guias/{g.slug}.html"
+    ld = (
+        '<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article",'
+        f'"headline":{_json(g.titulo)},"description":{_json(g.descripcion)},"inLanguage":"es-ES",'
+        f'"mainEntityOfPage":{_json(url)},"author":{{"@type":"Person","name":"José Javier Martínez Campano",'
+        f'"url":"https://josejm.es"}},"publisher":{{"@type":"Organization","name":"AutoCalc España","url":{_json(dominio + "/")}}}}}'
+        "</script>"
+    )
+    texto, enlace = g.calculadora
+    return f"""<section class="hero"><div class="wrap">
+<p class="eyebrow">Guía práctica · actualizada en {ACTUALIZADO}</p>
+<h1>{escape(g.titulo)}</h1>
+<p class="lead">{escape(g.entradilla)}</p>
+<a class="cta" href="{enlace}">{escape(texto)} →</a>
+</div></section>
+<article class="wrap">
+{g.cuerpo}
+<p><a class="cta" href="{enlace}">{escape(texto)} →</a></p>
+<p class="fuentes">Fuentes: {escape(g.fuentes)}. Esta guía es informativa: la decisión final sobre un vehículo concreto corresponde a la estación ITV, la DGT o el ayuntamiento, según el caso.</p>
+</article>
+{ld}"""
+
+
+def _json(texto: str) -> str:
+    import json
+
+    return json.dumps(texto, ensure_ascii=False)
+
+
+def _indice(dominio: str) -> str:
+    tarjetas = "".join(
+        f'<a class="card" href="/guias/{g.slug}.html"><strong>{escape(g.titulo)}</strong>'
+        f"<span>{escape(g.descripcion)}</span></a>"
+        for g in GUIAS
+    )
+    return f"""<section class="hero"><div class="wrap">
+<p class="eyebrow">Guías prácticas</p>
+<h1>Guías para entender los números de tu coche</h1>
+<p class="lead">Explicamos, con la normativa española delante, lo que hay detrás de cada calculadora: equivalencias de neumáticos, caballos fiscales, coste de los viajes, qué motor compensa, nuevas energías, históricos y qué pasa cuando un vehículo pasa a ser del Estado.</p>
+</div></section>
+<section class="wrap"><div class="lista-guias">{tarjetas}</div>
+<p>¿Echas en falta alguna guía? Escríbenos desde <a href="/quienes-somos.html">Quiénes somos</a>.</p></section>"""
+
+
+def publicar_guias(output_dir: str, dominio: str, verificacion: str = "") -> list[tuple[str, str, str]]:
+    """Escribe las guías y devuelve las entradas para el sitemap (archivo, url, título)."""
+    import os
+
+    carpeta = os.path.join(output_dir, "guias")
+    os.makedirs(carpeta, exist_ok=True)
+    entradas = []
+    for g in GUIAS:
+        url = f"{dominio}/guias/{g.slug}.html"
+        html = _pagina(g.titulo, g.descripcion, url, _articulo(g, dominio), dominio, verificacion)
+        with open(os.path.join(carpeta, f"{g.slug}.html"), "w", encoding="utf-8") as f:
+            f.write(aplicar_marca(html, f"guias/{g.slug}.html"))
+        entradas.append((f"guias/{g.slug}.html", url, g.titulo))
+    url = f"{dominio}/guias/"
+    html = _pagina("Guías prácticas", "Guías sobre neumáticos e ITV, caballos fiscales, coste de los viajes y elección de motor.",
+                   url, _indice(dominio), dominio, verificacion, tipo="website")
+    with open(os.path.join(carpeta, "index.html"), "w", encoding="utf-8") as f:
+        f.write(aplicar_marca(html, "guias/"))
+    entradas.insert(0, ("guias/index.html", url, "Guías prácticas de AutoCalc España"))
+    return entradas
