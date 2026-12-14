@@ -19,6 +19,7 @@ from html import escape, unescape
 from urllib.parse import quote, urlsplit
 from catalogo import MEDIDAS_ESPANA, MODELOS_COCHES, RUTAS_ESPANA, ZONAS_DESGUACES_ITV, GARGANTA_POR_ANCHO
 from carga_electrica import render_charge_page
+from guias import publicar_guias
 from patrocinadores import ESTILO_TIENDAS, SECCIONES as SECCIONES_TIENDAS, activos as patrocinadores_activos, bloque_seccion
 from marca import BOTON_MENU, ESTILO_APP, ICONOS_HEAD, SCRIPT_MENU, logo_cabecera, menu_lateral, publicar_marca
 
@@ -2966,6 +2967,8 @@ def main():
         "Quiénes somos", "Quién hace AutoCalc España y cómo trabajamos.",
         205, 55, 16, 225, 45, 17, 450, 5.8, "itv", "", texto_quienes, internal_links_html, faqs_home
     )
+    for archivo, url_guia, titulo_guia in publicar_guias(OUTPUT_DIR, DOMINIO, GOOGLE_SITE_VERIFICATION):
+        sitemap_urls.append((archivo, url_guia, titulo_guia))
     sitemap_urls.append(("quienes-somos.html", f"{DOMINIO}/quienes-somos.html", "Quiénes somos: el equipo y la forma de trabajar de AutoCalc España"))
 
     # Las páginas legales aportan transparencia y deben poder descubrirse en buscadores.
