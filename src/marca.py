@@ -65,6 +65,7 @@ GRUPOS_EXTRA = (
         ("guias/coches-hidrogeno.html", "Coches de hidrógeno", "H₂"),
         ("guias/combustibles-renovables.html", "Combustibles renovables", "♲"),
         ("guias/vehiculos-historicos.html", "Vehículos históricos", "H"),
+        ("guias/vehiculos-propiedad-estado.html", "Vehículos del Estado", "⚖"),
     )),
     ("Vehículo eléctrico", (
         ("carga-vehiculo-electrico.html", "Calculadora de carga", "⚡"),

@@ -264,6 +264,9 @@ GUIAS: tuple[Guia, ...] = (
 <h2>¿Compensa hoy?</h2>
 <p>Para un particular, en la mayoría de los casos todavía no: precio de compra alto, pocas hidrogeneras y combustible caro. Puede tener sentido para flotas con una hidrogenera propia o muy cerca. Si buscas cero emisiones para uso diario, hoy el coche eléctrico de batería es una opción mucho más práctica en España.</p>
 
+<h2>¿Y si el coche pasa a ser propiedad del Estado?</h2>
+<p>Un coche de hidrógeno sigue las mismas reglas que cualquier otro vehículo. Si su dueño lo deja abandonado en un depósito, si un juez lo decomisa o si su titular muere sin herederos, la Administración puede quedárselo, adjudicarlo o subastarlo. Si se destruye, tiene que pasar por un centro autorizado de tratamiento (CAT) que lo descontamine, como cualquier otro coche. Lo explicamos paso a paso en nuestra <a href="/guias/vehiculos-propiedad-estado.html">guía sobre vehículos que pasan a ser del Estado</a>.</p>
+
 <h2>Preguntas frecuentes</h2>
 <h3>¿Es peligroso llevar hidrógeno en el coche?</h3>
 <p>Los depósitos están diseñados y homologados para soportar choques y altas presiones, con válvulas que liberan el gas de forma controlada si hace falta. Los modelos a la venta superan las mismas pruebas de seguridad que cualquier coche.</p>
@@ -272,7 +275,7 @@ GUIAS: tuple[Guia, ...] = (
 """,
         fuentes=(
             "Hoja de Ruta del Hidrógeno y comunicados del Ministerio para la Transición Ecológica sobre el PERTE ERHA "
-            "y los valles de hidrógeno (2024-2026); datos de hidrogeneras de Gasnam (2025)"
+            "y los valles de hidrógeno (2024-2026); datos de hidrogeneras de Gasnam (2025); artículo 106 de la Ley sobre Tráfico (RDL 6/2015)"
         ),
     ),
     Guia(
@@ -314,6 +317,9 @@ GUIAS: tuple[Guia, ...] = (
 
 <h2>La industria en España</h2>
 <p>España es un actor importante en estos combustibles. Repsol puso en marcha en 2024 en su complejo de Cartagena la primera planta a gran escala de combustibles 100 % renovables de España, que produce diésel renovable y combustible de aviación sostenible a partir de residuos. Moeve produce biocombustibles de segunda generación en su parque energético de La Rábida (Huelva) y construye una planta más grande junto a Bio-Oils. Las refinerías españolas están adaptando sus instalaciones con nuevas líneas de producción renovable.</p>
+
+<h2>¿Y si el vehículo pasa a ser propiedad del Estado?</h2>
+<p>El combustible no cambia nada: un coche que funcione con HVO o con gasolina renovable se trata igual que uno de gasóleo o gasolina convencional cuando pasa a manos de la Administración, ya sea por abandono, por decomiso judicial o por una herencia sin herederos. Lo explicamos en nuestra <a href="/guias/vehiculos-propiedad-estado.html">guía sobre vehículos que pasan a ser del Estado</a>.</p>
 
 <h2>Preguntas frecuentes</h2>
 <h3>¿Puedo mezclar HVO con el diésel normal?</h3>
@@ -386,6 +392,14 @@ GUIAS: tuple[Guia, ...] = (
 <h2>El sector</h2>
 <p>La DGT contaba unos 47.000 vehículos históricos cuando entró en vigor el nuevo reglamento, que se negoció con la Federación Española de Vehículos Antiguos (FEVA) y las comunidades autónomas. Alrededor de los clásicos hay un sector de restauración, recambios, seguros, eventos y turismo que el reglamento quiere favorecer simplificando los trámites.</p>
 
+<h2>Cuando un histórico pasa a ser propiedad del Estado</h2>
+<p>Muchos clásicos acaban en manos del Estado por dos caminos: herencias sin herederos, en las que el Estado hereda todos los bienes, coches incluidos, y decomisos judiciales. En ambos casos se suelen vender en subasta pública. En el BOE se han anunciado, por ejemplo, subastas de motos y coches antiguos procedentes de herencias recibidas por el Estado.</p>
+<ul class="check">
+<li><strong>Si compras uno en subasta:</strong> comprueba en el informe de la DGT si ya figura como histórico. Si no, o si tiene la ITV caducada, tendrás que ir por la vía ordinaria (grupo B), con informe de un Servicio Técnico de Vehículos Históricos e inspección en ITV.</li>
+<li><strong>Si guardas un clásico en un taller o depósito:</strong> la Ley de Tráfico permite tratar como residuo un vehículo que, tras una avería o un accidente, se deja en un recinto y su titular no lo retira en dos meses. Antes de enviarlo al desguace la Administración tiene que requerirte para que lo retires. Atiende siempre esas notificaciones y mantén al día tu domicilio en la DGT.</li>
+</ul>
+<p>Todo el detalle está en nuestra <a href="/guias/vehiculos-propiedad-estado.html">guía sobre vehículos que pasan a ser del Estado</a>.</p>
+
 <h2>Preguntas frecuentes</h2>
 <h3>¿Mi coche de 30 años es histórico automáticamente?</h3>
 <p>No. Tener 30 años es un requisito, pero hay que solicitar el cambio a histórico. Mientras tanto sigue siendo un vehículo ordinario, con su ITV y su etiqueta.</p>
@@ -394,7 +408,78 @@ GUIAS: tuple[Guia, ...] = (
 """,
         fuentes=(
             "Real Decreto 892/2024, Reglamento de Vehículos Históricos (BOE de 18 de septiembre de 2024); "
-            "información de la DGT sobre vehículos históricos; Ley Reguladora de las Haciendas Locales"
+            "información de la DGT sobre vehículos históricos; Ley Reguladora de las Haciendas Locales; artículo 106 de la Ley sobre Tráfico (RDL 6/2015); anuncios de subasta de la Dirección General del Patrimonio del Estado en el BOE"
+        ),
+    ),
+    Guia(
+        slug="vehiculos-propiedad-estado",
+        titulo="Cuándo un vehículo pasa a ser propiedad del Estado: abandono, decomiso y herencias",
+        descripcion=(
+            "Los casos en que un coche o una moto pasa a manos de la Administración: abandono en el depósito, "
+            "decomiso judicial, herencia sin herederos. Qué se hace con ellos y cómo comprar uno en subasta."
+        ),
+        entradilla=(
+            "Un vehículo puede acabar en manos del Estado aunque nadie lo venda: porque su dueño lo deja "
+            "en el depósito, porque un juez lo decomisa o porque su titular muere sin herederos. Te explicamos "
+            "qué dice la ley en cada caso, qué hace después la Administración y cómo se compran estos vehículos."
+        ),
+        calculadora=("Calcular cuánto me dan por el coche en el desguace", "/?tab=desguace#sec-desguace"),
+        cuerpo="""
+<h2>Las cuatro vías</h2>
+<div class="table-wrap"><table>
+<tr><th>Vía</th><th>Norma</th><th>Qué pasa con el vehículo</th></tr>
+<tr><td>Abandono</td><td>Artículo 106 de la Ley sobre Tráfico (RDL 6/2015)</td><td>Se desguaza en un CAT o se adjudica a los servicios de vigilancia del tráfico.</td></tr>
+<tr><td>Decomiso penal</td><td>Código Penal; Ley 17/2003 del Fondo de bienes decomisados</td><td>Pasa al Estado con la sentencia firme y normalmente se subasta.</td></tr>
+<tr><td>Herencia sin herederos</td><td>Código Civil (arts. 956 a 958); Ley 33/2003 del Patrimonio de las Administraciones Públicas</td><td>El Estado hereda y vende los bienes, normalmente en subasta.</td></tr>
+<tr><td>Contrabando y aduanas</td><td>Normativa aduanera</td><td>La Agencia Tributaria los subasta.</td></tr>
+</table></div>
+
+<h2>1. Vehículos abandonados</h2>
+<p>La Ley sobre Tráfico permite a la Administración tratar un vehículo como residuo y mandarlo a un centro autorizado de tratamiento (CAT) para descontaminarlo y destruirlo en tres casos:</p>
+<ul class="check">
+<li>Lleva <strong>más de dos meses en el depósito</strong> después de haber sido inmovilizado o retirado de la vía pública, y su titular no ha presentado alegaciones.</li>
+<li>Lleva <strong>más de un mes estacionado en el mismo sitio</strong> con desperfectos que le impiden moverse por sí mismo, o sin matrícula.</li>
+<li>Tras una <strong>avería o un accidente</strong>, se ha dejado en un recinto y su titular no lo ha retirado en dos meses.</li>
+</ul>
+<p>Antes de ordenar el traslado, la Administración tiene que requerir al titular para que retire el vehículo en el plazo de un mes. Si la notificación personal no es posible, se publica en el Tablón Edictal Único del BOE: por eso conviene tener al día el domicilio que figura en la DGT.</p>
+<p>La ley permite una alternativa al desguace: <strong>adjudicar el vehículo a los servicios de vigilancia del tráfico</strong> (policía local o Guardia Civil de Tráfico, según quién lo retiró). En ese caso se inscribe el cambio de titular en el Registro de Vehículos y queda anotado que fue adjudicado por esta vía.</p>
+<p>Los gastos de grúa y de depósito corren a cargo del titular, según la ordenanza fiscal de cada ayuntamiento. Dejar el coche en el depósito no los anula.</p>
+
+<h2>2. Vehículos decomisados por un juez</h2>
+<p>Cuando un vehículo se ha usado para cometer un delito o procede de él, el juez puede decomisarlo. Con la sentencia firme pasa a ser propiedad del Estado.</p>
+<ul class="check">
+<li><strong>Narcotráfico:</strong> los vehículos decomisados por tráfico de drogas y delitos relacionados entran en el Fondo de bienes decomisados (Ley 17/2003), que gestiona la Delegación del Gobierno para el Plan Nacional sobre Drogas. Lo que se obtiene en las subastas vuelve al Fondo y se dedica a la prevención y la lucha contra las drogas. Según el Ministerio de Sanidad, entre 1996 y 2023 se decomisaron 20.521 vehículos, y en 2023 fueron casi el 41 % de todos los bienes decomisados. Un convenio con la DGT agiliza los trámites del Registro de Vehículos.</li>
+<li><strong>Otros delitos:</strong> la Oficina de Recuperación y Gestión de Activos (ORGA), del Ministerio de Justicia, localiza, conserva y, si el juez se lo encarga, vende los bienes intervenidos o decomisados, por subasta pública o a través de una entidad especializada.</li>
+</ul>
+
+<h2>3. Herencias sin herederos</h2>
+<p>Si una persona muere sin testamento y sin parientes con derecho a heredar, el Código Civil llama al Estado como heredero. La Delegación de Economía y Hacienda de la provincia instruye el expediente y la Dirección General del Patrimonio del Estado lo resuelve. Los bienes, coches y motos incluidos, suelen venderse en subasta pública, anunciada en el BOE y en la web del Ministerio de Hacienda. Por esta vía salen a la venta a veces vehículos clásicos.</p>
+
+<h2>4. Contrabando y aduanas</h2>
+<p>La Agencia Tributaria subasta, entre otros bienes, vehículos decomisados en procedimientos aduaneros. Quien se adjudica un vehículo matriculado en España tiene que comunicarlo a la Jefatura de Tráfico en el plazo de diez días desde la adjudicación.</p>
+
+<h2>Cómo comprar un vehículo del Estado</h2>
+<ul class="check">
+<li><strong>Dónde mirar:</strong> el Portal de Subastas del BOE, la web de subastas del Plan Nacional sobre Drogas, la de la ORGA en el Ministerio de Justicia, la sección de subastas de la Agencia Tributaria y los anuncios de Patrimonio del Estado del Ministerio de Hacienda.</li>
+<li><strong>Se venden tal cual:</strong> normalmente sin garantía y con un día de exposición para verlos. Revisa el pliego de condiciones.</li>
+<li><strong>Pide un informe de la DGT</strong> con la matrícula antes de pujar: ITV, cargas, embargos y si el vehículo tiene alguna anotación.</li>
+<li><strong>Cuenta los gastos:</strong> impuestos de la transmisión, traslado y, a menudo, los gastos de la propia subasta corren a cargo del comprador.</li>
+<li><strong>Haz el cambio de titular</strong> en la DGT en el plazo que marque el pliego.</li>
+</ul>
+
+<h2>Preguntas frecuentes</h2>
+<h3>¿Me pueden quitar el coche si lo dejo mucho tiempo aparcado en la calle?</h3>
+<p>Solo si lleva más de un mes en el mismo sitio y además tiene desperfectos que le impiden moverse o le faltan las placas. Un coche en buen estado y con matrícula no entra en ese supuesto, aunque la ordenanza municipal puede limitar el tiempo de estacionamiento por otras razones.</p>
+<h3>¿Puedo recuperar mi coche del depósito después de dos meses?</h3>
+<p>Mientras no se haya ordenado su tratamiento como residuo o su adjudicación, sí, pagando las tasas. Lo más seguro es responder al requerimiento en cuanto llegue.</p>
+<h3>¿El Estado usa los coches decomisados?</h3>
+<p>La Ley de Tráfico permite adjudicar los vehículos abandonados a los servicios de vigilancia del tráfico. Los decomisados por un juez se suelen vender en subasta.</p>
+""",
+        fuentes=(
+            "Artículo 106 de la Ley sobre Tráfico (Real Decreto Legislativo 6/2015) e Instrucción VEH 2022/26 de la DGT; "
+            "Ley 17/2003 del Fondo de bienes decomisados y datos del Ministerio de Sanidad (2024); Real Decreto 948/2015 "
+            "de la Oficina de Recuperación y Gestión de Activos; Código Civil y Ley 33/2003 del Patrimonio de las "
+            "Administraciones Públicas; anuncios de subasta de la Agencia Tributaria"
         ),
     ),
 )
@@ -490,7 +575,7 @@ def _indice(dominio: str) -> str:
     return f"""<section class="hero"><div class="wrap">
 <p class="eyebrow">Guías prácticas</p>
 <h1>Guías para entender los números de tu coche</h1>
-<p class="lead">Explicamos, con la normativa española delante, lo que hay detrás de cada calculadora: equivalencias de neumáticos, caballos fiscales, coste de los viajes y qué motor compensa.</p>
+<p class="lead">Explicamos, con la normativa española delante, lo que hay detrás de cada calculadora: equivalencias de neumáticos, caballos fiscales, coste de los viajes, qué motor compensa, nuevas energías, históricos y qué pasa cuando un vehículo pasa a ser del Estado.</p>
 </div></section>
 <section class="wrap"><div class="lista-guias">{tarjetas}</div>
 <p>¿Echas en falta alguna guía? Escríbenos desde <a href="/quienes-somos.html">Quiénes somos</a>.</p></section>"""
