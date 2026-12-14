@@ -4,7 +4,7 @@
   "amazon_tag": "autocalces-21",
   "adsense_client": "ca-pub-1754459878527476",
   "google_site_verification": "ygUlG2Pg9SCogkqx8g4IBREETgPeDhS9pRcb2wbhPxE",
-  "contact_email": "javierprimero@outlook.es",
+  "contact_email": "sistemas@quadra-servicios.es",
   "google_analytics_id": "G-QN5542F4NX",
   "google_certified_cmp_configured": false,
   "custom_domain": "autocalc.es",
@@ -72,5 +72,10 @@
   },
   "awin_programas_aprobados": [
     96499
-  ]
+  ],
+  "titular_nombre": "José Javier Martínez Campano",
+  "titular_nif": "50481122D",
+  "titular_localidad": "Aranjuez (Madrid)",
+  "titular_web": "https://josejm.es",
+  "titular_domicilio": "Calle Cuesta de las Perdices 3, 1.º C, Aranjuez (Madrid)"
 }

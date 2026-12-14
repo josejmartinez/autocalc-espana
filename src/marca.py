@@ -61,6 +61,7 @@ GRUPOS_EXTRA = (
         ("guia-cargadores-electricos.html", "Guía de cargadores", "🔌"),
     )),
     ("Información", (
+        ("quienes-somos.html", "Quiénes somos", "☺"),
         ("aviso-legal.html", "Aviso legal", "§"),
         ("privacidad-cookies.html", "Privacidad y cookies", "🔒"),
     )),

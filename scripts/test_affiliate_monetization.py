@@ -6,6 +6,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from html import escape
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,6 +21,7 @@ from build import (  # noqa: E402
 )
 
 PUBLIC = ROOT / "public"
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
 
 
 def main() -> int:
@@ -58,10 +60,15 @@ def main() -> int:
         if "__AFFILIATE_LINK_TEMPLATES_JSON__" in html or "__AMAZON_DISCLOSURE__" in html:
             raise AssertionError(f"Quedó un marcador de plantilla en {page.name}.")
         if page.name == "aviso-legal.html":
-            if "javierprimero@outlook.es" not in html or "624597253" not in html:
+            contacto = str(CONFIG.get("contact_email", ""))
+            telefono = str(CONFIG.get("contact_phone", ""))
+            if contacto not in html or telefono not in html:
                 raise AssertionError("El aviso legal debe mostrar el correo y teléfono de contacto configurados.")
-            if "El titular debe completar y revisar la información identificativa" not in html:
-                raise AssertionError("El aviso legal debe dejar claro que el contacto no sustituye los datos identificativos legales.")
+            for clave in ("titular_nombre", "titular_nif", "titular_domicilio"):
+                if not str(CONFIG.get(clave, "")).strip() or escape(str(CONFIG[clave])) not in html:
+                    raise AssertionError(f"El aviso legal debe mostrar {clave} (artículo 10 de la LSSI-CE).")
+            if "pendiente de completar" in html:
+                raise AssertionError("El aviso legal no puede publicarse con datos pendientes de completar.")
 
     sample = '<a href="https://www.autodoc.es/search?keyword=alternador" target="_blank" rel="nofollow sponsored">Buscar AUTODOC</a>'
     direct = apply_affiliate_links(sample, {}, fixed_deeplinks={})
