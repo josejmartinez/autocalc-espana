@@ -91,7 +91,7 @@ def menu_lateral(pagina: str = "") -> str:
         for href, texto, icono in enlaces:
             actual = ' aria-current="page"' if href == pagina else ""
             filas.append(
-                f'    <a class="ac-nav" href="{href}"{actual}>'
+                f'    <a class="ac-nav" href="/{href}"{actual}>'
                 f'<span class="ac-icono" aria-hidden="true">{icono}</span><span class="ac-texto">{escape(texto)}</span></a>'
             )
         filas.append("  </details>")
@@ -205,3 +205,57 @@ SCRIPT_MENU = """
   sync();
 })();
 """
+
+
+# Ajustes para las páginas de texto (guía de cargadores, reseñas), que tienen su
+# propio CSS: mismo papel, esquinas rectas y sombra dura que la calculadora.
+ESTILO_PAGINA_TEXTO = """
+body{font-size:16px;line-height:1.7}
+.hero{background:var(--ac-papel)!important;border-bottom:2px solid var(--ac-tinta)!important}
+.eyebrow{color:var(--ac-cielo-texto)!important;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+h1{font-weight:900!important;letter-spacing:-.055em!important;line-height:1!important}
+.card,.note,details.card{border-radius:0!important;background:var(--ac-blanco)!important;border:1px solid var(--ac-tinta)!important;box-shadow:var(--ac-sombra)!important}
+.note{border-left:6px solid var(--ac-cielo)!important}
+.table-wrap{border-radius:0!important;border:1px solid var(--ac-tinta)}th{background:#e7e5dc!important}
+.cta,.button,a.btn{border-radius:0!important;background:var(--ac-tinta)!important;color:#fff!important;border:1px solid var(--ac-tinta)!important}
+.cta:hover,.button:hover{background:var(--ac-cielo-texto)!important}
+footer{background:var(--ac-tinta)!important}
+a{color:var(--ac-cielo-texto)}
+"""
+
+
+def aplicar_marca(html: str, pagina: str) -> str:
+    """Pone la cabecera, el menú lateral y el estilo común a una página propia.
+
+    Sustituye su primer <header>, envuelve el resto en el armazón del menú y
+    añade iconos y estilos. Los enlaces son absolutos, así sirve también en
+    subcarpetas como /resenas/.
+    """
+    import re
+
+    if 'id="ac-menu"' in html:
+        return html
+    inicio = html.index("<header")
+    fin = html.index("</header>", inicio) + len("</header>")
+    cabecera = (
+        '<a class="ac-saltar" href="#contenido">Saltar al contenido</a>\n'
+        '<header class="ac-topbar no-print">\n'
+        f"  {BOTON_MENU}\n"
+        '  <a href="/" class="ac-marca-enlace" aria-label="AutoCalc España, inicio">\n'
+        f"    {logo_cabecera('w-9 h-9')}\n"
+        '    <span class="ac-marca">AutoCalc España</span>\n'
+        '    <span class="ac-lema">Portal técnico del motor</span>\n'
+        "  </a>\n"
+        "</header>\n"
+        '<div id="ac-shell" class="ac-shell">\n'
+        f"{menu_lateral(pagina)}\n"
+        '<div class="ac-velo" aria-hidden="true"></div>\n'
+        '<div class="ac-contenido">'
+    )
+    html = html[:inicio] + cabecera + html[fin:]
+    html = html.replace("<main>", '<main id="contenido">', 1)
+    cierre = html.index("</footer>") + len("</footer>")
+    html = html[:cierre] + f"\n</div>\n</div>\n<script>{SCRIPT_MENU}</script>" + html[cierre:]
+    html = re.sub(r'<meta name="theme-color"[^>]*>\n?', "", html, count=1)
+    cabeza = f"{ICONOS_HEAD}\n<style id=\"ac-estilo-app\">{ESTILO_APP}{ESTILO_PAGINA_TEXTO}</style>\n"
+    return html.replace("</head>", cabeza + "</head>", 1)

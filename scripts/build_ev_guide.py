@@ -5,6 +5,10 @@ import json
 import xml.etree.ElementTree as ET
 from html import escape
 from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from marca import aplicar_marca  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "public"
@@ -192,6 +196,7 @@ def main() -> None:
     PUBLIC.mkdir(parents=True, exist_ok=True)
     page = PAGE.replace("<h2>Preguntas frecuentes</h2>", render_evdance_product_section() + "<h2>Preguntas frecuentes</h2>")
     page = page.replace("</body></html>", CONSENT.replace("__BASE__", escape(BASE, quote=True)).replace("__GA_ID__", escape(str(CFG.get("google_analytics_id", "")), quote=True)) + "</body></html>")
+    page = aplicar_marca(page, "guia-cargadores-electricos.html")
     (PUBLIC / "guia-cargadores-electricos.html").write_text(page, encoding="utf-8")
     update_sitemap()
     print(f"[OK] Guía de cargadores generada: {URL}")
