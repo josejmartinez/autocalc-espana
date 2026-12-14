@@ -49,6 +49,10 @@ AMAZON_TAG = CFG["amazon_tag"]
 SITE_NAME = CFG["site_name"]
 EMAIL_CONTACTO = CFG["contact_email"]
 TELEFONO_CONTACTO = str(CFG.get("contact_phone", "")).strip()
+TITULAR_NOMBRE = str(CFG.get("titular_nombre", "")).strip()
+TITULAR_NIF = str(CFG.get("titular_nif", "")).strip()
+TITULAR_LOCALIDAD = str(CFG.get("titular_localidad", "")).strip()
+TITULAR_WEB = str(CFG.get("titular_web", "")).strip()
 ADSENSE_CLIENT = CFG.get("adsense_client", "").strip()
 ADSENSE_ADS_ENABLED = CFG.get("adsense_ads_enabled", False) is True
 GOOGLE_ANALYTICS_ID = CFG.get("google_analytics_id", "").strip()
@@ -1439,6 +1443,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                 <a href="index.html" class="hover:text-white transition">Inicio</a>
                 <a href="/?tab=desguace#sec-desguace" class="hover:text-white transition">Desguaces Madrid Sur y Aranjuez</a>
                 <a href="carga-vehiculo-electrico.html" class="hover:text-white transition">Carga eléctrica</a>
+                <a href="quienes-somos.html" class="hover:text-white transition">Quiénes somos</a>
                 <a href="aviso-legal.html" class="hover:text-white transition">Aviso legal</a>
                 <a href="privacidad-cookies.html" class="hover:text-white transition">Privacidad y cookies</a>
                 <button type="button" onclick="mostrarPreferenciasCookies()" class="hover:text-white transition underline">Configurar cookies</button>
@@ -2967,11 +2972,23 @@ def main():
         if TELEFONO_CONTACTO
         else '<strong>Teléfono no publicado</strong>'
     )
+    titular_html = escape(TITULAR_NOMBRE) if TITULAR_NOMBRE else "<strong>Titular pendiente de completar</strong>"
+    nif_html = escape(TITULAR_NIF) if TITULAR_NIF else "<strong>NIF pendiente de completar</strong>"
+    localidad_html = escape(TITULAR_LOCALIDAD) if TITULAR_LOCALIDAD else "<strong>Domicilio pendiente de completar</strong>"
     texto_legal = f"""
         <h2 class="text-lg font-bold text-slate-900">Aviso legal y condiciones de uso</h2>
-        <p><strong>Portal:</strong> {SITE_NAME} ({DOMINIO}). <strong>Correo de contacto:</strong> {contacto_publico}. <strong>Teléfono profesional:</strong> {telefono_publico}.</p>
-        <p>El titular debe completar y revisar la información identificativa y los datos de contacto de este aviso antes de la explotación comercial. Este sitio ofrece cálculos informativos, no asesoramiento técnico ni una certificación administrativa.</p>
+        <h3 class="font-bold text-slate-900">1. Titular del sitio</h3>
+        <p>En cumplimiento del artículo 10 de la Ley 34/2002, de servicios de la sociedad de la información y de comercio electrónico (LSSI-CE), se informa de que {SITE_NAME} ({DOMINIO}) es un sitio web de <strong>{titular_html}</strong>, con NIF <strong>{nif_html}</strong> y domicilio en {localidad_html}.</p>
+        <p><strong>Correo de contacto:</strong> {contacto_publico}. <strong>Teléfono:</strong> {telefono_publico}. Más información sobre el titular en <a href="quienes-somos.html" class="underline">Quiénes somos</a>.</p>
+        <h3 class="font-bold text-slate-900">2. Objeto y condiciones de uso</h3>
+        <p>El sitio ofrece calculadoras y guías gratuitas para conductores y talleres. Su uso es libre y no requiere registro. Los resultados son orientativos: no son asesoramiento técnico, jurídico ni fiscal, ni una certificación administrativa.</p>
         <p>Los cálculos de equivalencia de neumáticos e impuestos son orientativos. Una diferencia de diámetro de ±3 % no demuestra por sí sola que una medida sea equivalente o admisible en ITV. Verifique ficha técnica, homologación, índice de carga, código de velocidad, compatibilidad mecánica y normativa aplicable antes de realizar modificaciones.</p>
+        <h3 class="font-bold text-slate-900">3. Enlaces de afiliado y responsabilidad</h3>
+        <p>Algunos enlaces llevan a tiendas asociadas y pueden generar una comisión para el titular sin coste adicional para el usuario; se señalan como enlaces de afiliado. Los precios, la disponibilidad y las condiciones de compra son responsabilidad de cada tienda. El titular no responde de los contenidos de sitios de terceros enlazados.</p>
+        <h3 class="font-bold text-slate-900">4. Propiedad intelectual</h3>
+        <p>Los textos, el diseño, el logotipo y el código de {SITE_NAME} pertenecen a su titular, salvo las marcas y contenidos de terceros, que son de sus respectivos propietarios. Se permite enlazar libremente a cualquier página del sitio.</p>
+        <h3 class="font-bold text-slate-900">5. Legislación aplicable</h3>
+        <p>Estas condiciones se rigen por la legislación española. Para cualquier controversia, las partes se someten a los juzgados y tribunales que correspondan conforme a la normativa de consumidores y usuarios.</p>
     """
     render_page(
         "aviso-legal.html", f"Aviso legal | {SITE_NAME}", "Aviso legal y condiciones de uso del portal.",
@@ -2981,18 +2998,44 @@ def main():
 
     texto_privacidad = f"""
         <h2 class="text-lg font-bold text-slate-900">Política de privacidad, cookies y afiliación</h2>
-        <p><strong>1. Contacto:</strong> {contacto_publico}. <strong>Teléfono profesional:</strong> {telefono_publico}. La identidad completa del responsable, domicilio y demás datos legalmente exigibles deben ser revisados y completados por el titular cuando correspondan.</p>
+        <p><strong>1. Responsable:</strong> {titular_html}, NIF {nif_html}, {localidad_html}. Contacto: {contacto_publico}. El sitio no tiene registro de usuarios ni formularios: solo trata datos de navegación si aceptas la analítica, con la finalidad de medir el uso del sitio y sobre la base de tu consentimiento, que puedes retirar en cualquier momento. Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo al correo de contacto, y reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>
         <p><strong>2. Analítica:</strong> Google Analytics 4 (si está configurado) solo se carga tras aceptar expresamente la opción «Aceptar analítica». Si se elige «Rechazar analítica», la etiqueta no se carga; si se revoca una aceptación durante la visita, se envía la señal de denegación cuando procede y se intenta eliminar las cookies de Analytics accesibles desde este dominio. La elección se recuerda en el almacenamiento local del navegador.</p>
         <p><strong>3. Cambiar la decisión:</strong> puede volver a abrir el aviso desde el enlace «Configurar cookies» del pie de página y cambiar su elección. Los enlaces a sitios de terceros se rigen también por las políticas de esos proveedores.</p>
         <p><strong>4. Publicidad:</strong> Google AdSense no está activado en la configuración actual. Los espacios de publicidad directa solo se mostrarán cuando se configure una colaboración comercial concreta. AdSense no deberá habilitarse hasta disponer de aprobación, identificadores reales de bloques publicitarios e integración verificada de una CMP certificada por Google y compatible con el marco TCF para los territorios donde se exija.</p>
         <p><strong>5. Afiliación:</strong> {AMAZON_DISCLOSURE} {SITE_NAME} puede recibir comisiones por compras atribuidas a enlaces de afiliación sin coste adicional para el usuario. {affiliate_disclosure_for_other_merchants()} Las condiciones, precios, disponibilidad y tecnologías de seguimiento dependen de cada comercio y programa.</p>
-        <p>Este texto describe la implementación técnica del sitio, pero no sustituye la revisión legal del titular ni completa por sí solo la información necesaria sobre responsable, base jurídica, conservación de datos y ejercicio de derechos.</p>
     """
     render_page(
         "privacidad-cookies.html", f"Política de privacidad y cookies | {SITE_NAME}", "Política de privacidad, cookies y divulgación de afiliados.",
         "Política de privacidad y cookies (RGPD)", "Transparencia sobre cookies, Google AdSense y programas de afiliación.",
         205, 55, 16, 225, 45, 17, 450, 5.8, "itv", "", texto_privacidad, internal_links_html, faqs_home
     )
+
+    web_titular = (
+        f'<a href="{escape(TITULAR_WEB, quote=True)}" class="underline" rel="author">{escape(TITULAR_WEB.removeprefix("https://"))}</a>'
+        if TITULAR_WEB else ""
+    )
+    texto_quienes = f"""
+        <h2 class="text-lg font-bold text-slate-900">Quiénes somos</h2>
+        <p>{SITE_NAME} es un proyecto de <strong>{titular_html}</strong>, técnico de sistemas en la zona de {localidad_html}. Trabaja en transformación digital, automatización, bases de datos e implantación de programas de gestión (ERP) para empresas, y también desarrolla Contaller, un programa de gestión para talleres mecánicos.</p>
+        <h3 class="font-bold text-slate-900">Por qué existe AutoCalc</h3>
+        <p>Muchas dudas del día a día con el coche se resuelven con una cuenta: si una medida de neumático pasa la ITV, cuánto cuesta un viaje, cuándo compensa un diésel, un híbrido o un GLP, o cuántos caballos fiscales tiene un vehículo. AutoCalc reúne esas cuentas en un solo sitio, gratis, sin registro y pensado para usarse desde el móvil, tanto por conductores como por talleres.</p>
+        <h3 class="font-bold text-slate-900">Cómo trabajamos</h3>
+        <ul class="list-disc pl-5 space-y-1">
+            <li>Los cálculos usan fórmulas conocidas y datos públicos, y se prueban antes de publicarse.</li>
+            <li>Indicamos siempre cuándo un resultado es orientativo y qué hay que comprobar después (ficha técnica, homologación, taller).</li>
+            <li>No publicamos opiniones ni valoraciones inventadas.</li>
+        </ul>
+        <h3 class="font-bold text-slate-900">Cómo se mantiene</h3>
+        <p>El sitio se financia con enlaces de afiliado a tiendas del motor, siempre señalados como tales. Si compras a través de ellos, la tienda puede pagar una comisión sin que a ti te cueste más. Las tiendas no influyen en los resultados de las calculadoras, y los precios que mostramos se actualizan cada día desde sus catálogos.</p>
+        <h3 class="font-bold text-slate-900">Contacto</h3>
+        <p>Escríbenos a {contacto_publico} para avisar de un error, proponer una calculadora o hablar de una colaboración.{" Más sobre el autor en " + web_titular + "." if web_titular else ""}</p>
+    """
+    render_page(
+        "quienes-somos.html", f"Quiénes somos | {SITE_NAME}", f"Quién hace {SITE_NAME}, cómo trabajamos y cómo se mantiene el sitio.",
+        "Quiénes somos", "Quién hace AutoCalc España y cómo trabajamos.",
+        205, 55, 16, 225, 45, 17, 450, 5.8, "itv", "", texto_quienes, internal_links_html, faqs_home
+    )
+    sitemap_urls.append(("quienes-somos.html", f"{DOMINIO}/quienes-somos.html", "Quiénes somos: el equipo y la forma de trabajar de AutoCalc España"))
 
     # Las páginas legales aportan transparencia y deben poder descubrirse en buscadores.
     # No contienen datos de clientes ni requieren noindex; se incluyen explícitamente en sitemap.
