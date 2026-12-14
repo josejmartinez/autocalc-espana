@@ -581,6 +581,24 @@ def _indice(dominio: str) -> str:
 <p>¿Echas en falta alguna guía? Escríbenos desde <a href="/quienes-somos.html">Quiénes somos</a>.</p></section>"""
 
 
+def publicar_pagina_texto(output_dir: str, archivo: str, titulo: str, descripcion: str, entradilla: str,
+                          cuerpo: str, dominio: str, verificacion: str = "") -> None:
+    """Página informativa (quiénes somos, aviso legal, privacidad) sin calculadoras."""
+    import os
+
+    url = f"{dominio}/{archivo}"
+    contenido = f"""<section class="hero"><div class="wrap">
+<h1>{escape(titulo)}</h1>
+<p class="lead">{escape(entradilla)}</p>
+</div></section>
+<article class="wrap">
+{cuerpo}
+</article>"""
+    html = _pagina(titulo, descripcion, url, contenido, dominio, verificacion, tipo="website")
+    with open(os.path.join(output_dir, archivo), "w", encoding="utf-8") as f:
+        f.write(aplicar_marca(html, archivo))
+
+
 def publicar_guias(output_dir: str, dominio: str, verificacion: str = "") -> list[tuple[str, str, str]]:
     """Escribe las guías y devuelve las entradas para el sitemap (archivo, url, título)."""
     import os
