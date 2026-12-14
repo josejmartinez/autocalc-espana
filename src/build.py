@@ -2683,6 +2683,18 @@ BOTON_REVOCAR_COOKIES = """
         <script>
         document.getElementById('ac-revocar-cookies').addEventListener('click', function () {
             try { localStorage.removeItem('autocalc_privacidad_v2'); } catch (e) {}
+            // Igual que «Rechazar analítica»: borra las cookies de Google Analytics de este dominio.
+            var secure = location.protocol === 'https:' ? '; Secure' : '';
+            (document.cookie ? document.cookie.split(';') : []).forEach(function (c) {
+                var nombre = c.split('=')[0].trim();
+                if (!/^_ga(?:_|$)/.test(nombre)) return;
+                var expirada = nombre + '=; Max-Age=0; path=/; SameSite=Lax' + secure;
+                document.cookie = expirada;
+                if (location.hostname) {
+                    document.cookie = expirada + '; domain=' + location.hostname;
+                    document.cookie = expirada + '; domain=.' + location.hostname.replace(/^www[.]/, '');
+                }
+            });
             document.getElementById('ac-revocar-ok').hidden = false;
         });
         </script>
