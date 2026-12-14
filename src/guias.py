@@ -51,7 +51,7 @@ GUIAS: tuple[Guia, ...] = (
 <li><strong>Código de velocidad igual o superior</strong> al de la ficha técnica.</li>
 <li><strong>Mismo diámetro exterior</strong>, con una tolerancia de ±3 %. Además, el perfil de la llanta tiene que corresponder al neumático que se monta.</li>
 </ol>
-<p>Si falla cualquiera de las tres, el cambio deja de ser una equivalencia y pasa a ser una <strong>reforma</strong> que debe legalizarse en una estación ITV según el Manual de Reformas de Vehículos, con su documentación y anotación en la ficha técnica.</p>
+<p>Si falla cualquiera de las tres, el cambio deja de ser una equivalencia. Hay una excepción: si la medida nueva figura en la homologación de tipo del vehículo y no afecta a ninguna otra reforma, el Manual de Reformas de Vehículos solo exige una anotación administrativa en la ficha técnica, no una reforma. En los demás casos es una <strong>reforma</strong> que debe legalizarse en una estación ITV, con su documentación y anotación en la ficha técnica.</p>
 
 <h2>Cómo se calcula el diámetro exterior</h2>
 <p>Una medida como <strong>205/55 R16</strong> indica el ancho en milímetros (205), el perfil como porcentaje del ancho (55 %) y el diámetro de la llanta en pulgadas (16). El diámetro exterior es la llanta más dos veces la altura del flanco:</p>
@@ -195,8 +195,8 @@ GUIAS: tuple[Guia, ...] = (
 <h2>El cálculo de la amortización</h2>
 <ol class="check">
 <li>Coste por kilómetro de cada opción = consumo (l/100 km) × precio del litro ÷ 100.</li>
-<li>Ahorro al año = (coste por km de la opción cara de comprar − coste por km de la otra) × kilómetros al año, en valor absoluto.</li>
-<li>Años para recuperar la diferencia = diferencia de precio de compra ÷ ahorro al año.</li>
+<li>Ahorro al año = (coste por km de la opción más barata de comprar − coste por km de la más cara de comprar) × kilómetros al año.</li>
+<li>Años para recuperar la diferencia = diferencia de precio de compra ÷ ahorro al año. Si el ahorro sale cero o negativo, la opción más cara de comprar también gasta más al usarla y la diferencia no se recupera nunca.</li>
 </ol>
 <p>Ejemplo orientativo: si un híbrido cuesta 3.000 € más que su versión de gasolina y te ahorra 2 litros cada 100 km con el litro a 1,55 €, ahorras 3,10 € cada 100 km. Haciendo 15.000 km al año son 465 € al año, y la diferencia se recupera en unos seis años y medio. Con 30.000 km al año, en algo más de tres.</p>
 <p>Conviene añadir al cálculo el mantenimiento, el seguro y el valor de reventa, que también cambian según el motor.</p>
@@ -205,14 +205,14 @@ GUIAS: tuple[Guia, ...] = (
 <div class="table-wrap"><table>
 <tr><th>Etiqueta</th><th>A quién se da (turismos)</th></tr>
 <tr><td>0 emisiones</td><td>Eléctricos y enchufables con al menos 40 km de autonomía eléctrica.</td></tr>
-<tr><td>ECO</td><td>Híbridos no enchufables, enchufables con menos de 40 km de autonomía y coches de gas (GLP o gas natural).</td></tr>
+<tr><td>ECO</td><td>Híbridos no enchufables, enchufables con menos de 40 km de autonomía y coches de gas (GLP o gas natural), siempre que cumplan además los requisitos de la etiqueta C (en la práctica, Euro 4, 5 o 6 si son de gasolina).</td></tr>
 <tr><td>C</td><td>Gasolina matriculados desde 2006 y diésel desde septiembre de 2015 (normas Euro 4, 5 y 6 en gasolina; Euro 6 en diésel).</td></tr>
 <tr><td>B</td><td>Gasolina matriculados desde 2001 y diésel desde 2006.</td></tr>
 </table></div>
 <p>Los coches sin etiqueta tienen cada vez más restricciones en las zonas de bajas emisiones de las grandes ciudades. Comprueba la etiqueta exacta de un coche concreto con su matrícula en la sede electrónica de la DGT.</p>
 
 <h2>El caso del GLP</h2>
-<p>El autogás suele costar bastante menos por litro que la gasolina, aunque el motor gasta algo más de GLP que de gasolina. Da etiqueta ECO y muchos coches de GLP pueden funcionar también con gasolina. La pega es encontrar surtidores en algunas zonas; revisa los que tienes cerca antes de decidir.</p>
+<p>El autogás suele costar bastante menos por litro que la gasolina, aunque el motor gasta algo más de GLP que de gasolina. Da etiqueta ECO solo si el coche cumple además la norma de emisiones de la etiqueta C (Euro 4, 5 o 6 en gasolina): un coche antiguo transformado a GLP puede quedarse sin ella. Comprueba la etiqueta con la matrícula antes de transformar o comprar. Muchos coches de GLP pueden funcionar también con gasolina. La pega es encontrar surtidores en algunas zonas; revisa los que tienes cerca antes de decidir.</p>
 
 <h2>Preguntas frecuentes</h2>
 <h3>¿Sigue compensando el diésel?</h3>
