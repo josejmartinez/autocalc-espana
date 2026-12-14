@@ -52,6 +52,7 @@ TELEFONO_CONTACTO = str(CFG.get("contact_phone", "")).strip()
 TITULAR_NOMBRE = str(CFG.get("titular_nombre", "")).strip()
 TITULAR_NIF = str(CFG.get("titular_nif", "")).strip()
 TITULAR_LOCALIDAD = str(CFG.get("titular_localidad", "")).strip()
+TITULAR_DOMICILIO = str(CFG.get("titular_domicilio", "")).strip()
 TITULAR_WEB = str(CFG.get("titular_web", "")).strip()
 ADSENSE_CLIENT = CFG.get("adsense_client", "").strip()
 ADSENSE_ADS_ENABLED = CFG.get("adsense_ads_enabled", False) is True
@@ -2974,11 +2975,12 @@ def main():
     )
     titular_html = escape(TITULAR_NOMBRE) if TITULAR_NOMBRE else "<strong>Titular pendiente de completar</strong>"
     nif_html = escape(TITULAR_NIF) if TITULAR_NIF else "<strong>NIF pendiente de completar</strong>"
-    localidad_html = escape(TITULAR_LOCALIDAD) if TITULAR_LOCALIDAD else "<strong>Domicilio pendiente de completar</strong>"
+    localidad_html = escape(TITULAR_LOCALIDAD) if TITULAR_LOCALIDAD else "<strong>Localidad pendiente de completar</strong>"
+    domicilio_html = escape(TITULAR_DOMICILIO) if TITULAR_DOMICILIO else "<strong>Domicilio pendiente de completar</strong>"
     texto_legal = f"""
         <h2 class="text-lg font-bold text-slate-900">Aviso legal y condiciones de uso</h2>
         <h3 class="font-bold text-slate-900">1. Titular del sitio</h3>
-        <p>En cumplimiento del artículo 10 de la Ley 34/2002, de servicios de la sociedad de la información y de comercio electrónico (LSSI-CE), se informa de que {SITE_NAME} ({DOMINIO}) es un sitio web de <strong>{titular_html}</strong>, con NIF <strong>{nif_html}</strong> y domicilio en {localidad_html}.</p>
+        <p>En cumplimiento del artículo 10 de la Ley 34/2002, de servicios de la sociedad de la información y de comercio electrónico (LSSI-CE), se informa de que {SITE_NAME} ({DOMINIO}) es un sitio web de <strong>{titular_html}</strong>, con NIF <strong>{nif_html}</strong> y domicilio en {domicilio_html}.</p>
         <p><strong>Correo de contacto:</strong> {contacto_publico}. <strong>Teléfono:</strong> {telefono_publico}. Más información sobre el titular en <a href="quienes-somos.html" class="underline">Quiénes somos</a>.</p>
         <h3 class="font-bold text-slate-900">2. Objeto y condiciones de uso</h3>
         <p>El sitio ofrece calculadoras y guías gratuitas para conductores y talleres. Su uso es libre y no requiere registro. Los resultados son orientativos: no son asesoramiento técnico, jurídico ni fiscal, ni una certificación administrativa.</p>
@@ -2998,7 +3000,7 @@ def main():
 
     texto_privacidad = f"""
         <h2 class="text-lg font-bold text-slate-900">Política de privacidad, cookies y afiliación</h2>
-        <p><strong>1. Responsable:</strong> {titular_html}, NIF {nif_html}, {localidad_html}. Contacto: {contacto_publico}. El sitio no tiene registro de usuarios ni formularios: solo trata datos de navegación si aceptas la analítica, con la finalidad de medir el uso del sitio y sobre la base de tu consentimiento, que puedes retirar en cualquier momento. Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo al correo de contacto, y reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>
+        <p><strong>1. Responsable:</strong> {titular_html}, NIF {nif_html}, con domicilio en {domicilio_html}. Contacto: {contacto_publico}. El sitio no tiene registro de usuarios ni formularios: solo trata datos de navegación si aceptas la analítica, con la finalidad de medir el uso del sitio y sobre la base de tu consentimiento, que puedes retirar en cualquier momento. Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo al correo de contacto, y reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>
         <p><strong>2. Analítica:</strong> Google Analytics 4 (si está configurado) solo se carga tras aceptar expresamente la opción «Aceptar analítica». Si se elige «Rechazar analítica», la etiqueta no se carga; si se revoca una aceptación durante la visita, se envía la señal de denegación cuando procede y se intenta eliminar las cookies de Analytics accesibles desde este dominio. La elección se recuerda en el almacenamiento local del navegador.</p>
         <p><strong>3. Cambiar la decisión:</strong> puede volver a abrir el aviso desde el enlace «Configurar cookies» del pie de página y cambiar su elección. Los enlaces a sitios de terceros se rigen también por las políticas de esos proveedores.</p>
         <p><strong>4. Publicidad:</strong> Google AdSense no está activado en la configuración actual. Los espacios de publicidad directa solo se mostrarán cuando se configure una colaboración comercial concreta. AdSense no deberá habilitarse hasta disponer de aprobación, identificadores reales de bloques publicitarios e integración verificada de una CMP certificada por Google y compatible con el marco TCF para los territorios donde se exija.</p>

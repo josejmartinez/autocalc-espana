@@ -64,7 +64,7 @@ def main() -> int:
             telefono = str(CONFIG.get("contact_phone", ""))
             if contacto not in html or telefono not in html:
                 raise AssertionError("El aviso legal debe mostrar el correo y teléfono de contacto configurados.")
-            for clave in ("titular_nombre", "titular_nif", "titular_localidad"):
+            for clave in ("titular_nombre", "titular_nif", "titular_domicilio"):
                 if not str(CONFIG.get(clave, "")).strip() or escape(str(CONFIG[clave])) not in html:
                     raise AssertionError(f"El aviso legal debe mostrar {clave} (artículo 10 de la LSSI-CE).")
             if "pendiente de completar" in html:
