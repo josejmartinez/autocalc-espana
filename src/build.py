@@ -64,6 +64,11 @@ GOOGLE_SITE_VERIFICATION_TAG = (
     f'<meta name="google-site-verification" content="{escape(GOOGLE_SITE_VERIFICATION, quote=True)}" />'
     if GOOGLE_SITE_VERIFICATION else ""
 )
+# Identifica el sitio ante AdSense sin cargar anuncios ni cookies (necesario para su revisión).
+ADSENSE_ACCOUNT_TAG = (
+    f'<meta name="google-adsense-account" content="{escape(CFG.get("adsense_client", "").strip(), quote=True)}" />'
+    if CFG.get("adsense_client", "").strip() else ""
+)
 
 
 AFFILIATE_LINK_TEMPLATES = CFG.get("affiliate_link_templates", {})
@@ -2777,7 +2782,7 @@ def render_page(
         "__SIDEBAR_RIGHT_AD_HTML__": render_sidebar_ad("sidebar_right", "norauto", "Norauto · neumáticos y montaje", "Consulta disponibilidad y precio de montaje; confirma las condiciones en el centro.", f"https://www.norauto.es/c/47595-neumaticos.html?q={a2}%2F{p2}R{l2}"),
         "__INLINE_AD_HTML__": render_ad_slot("inline"),
         "__GOOGLE_ANALYTICS_ID__": GOOGLE_ANALYTICS_ID,
-        "__GOOGLE_SITE_VERIFICATION_TAG__": GOOGLE_SITE_VERIFICATION_TAG,
+        "__GOOGLE_SITE_VERIFICATION_TAG__": GOOGLE_SITE_VERIFICATION_TAG + ADSENSE_ACCOUNT_TAG,
         "__CAR_CONTEXT_NAME__": car_context_name,
         "__CAR_SHORT_NAME__": car_short_name,
         "__CAR_AUTODOC_QUERY__": car_autodoc_query
@@ -2911,7 +2916,7 @@ def main():
     ev_filename = "carga-vehiculo-electrico.html"
     render_charge_page(
         os.path.join(OUTPUT_DIR, ev_filename), DOMINIO, SITE_NAME,
-        ADSENSE_CLIENT, GOOGLE_ANALYTICS_ID, GOOGLE_SITE_VERIFICATION_TAG,
+        ADSENSE_CLIENT, GOOGLE_ANALYTICS_ID, GOOGLE_SITE_VERIFICATION_TAG + ADSENSE_ACCOUNT_TAG,
         str(CFG.get("evdance_tracking_url", "") or ""), ev_filename
     )
     sitemap_urls.append((ev_filename, f"{DOMINIO}/{ev_filename}", "Calculadora de carga para coche eléctrico: tiempo, energía y potencia"))
@@ -2919,7 +2924,7 @@ def main():
     guide_filename = "guia-cargadores-electricos.html"
     render_charge_page(
         os.path.join(OUTPUT_DIR, guide_filename), DOMINIO, SITE_NAME,
-        ADSENSE_CLIENT, GOOGLE_ANALYTICS_ID, GOOGLE_SITE_VERIFICATION_TAG,
+        ADSENSE_CLIENT, GOOGLE_ANALYTICS_ID, GOOGLE_SITE_VERIFICATION_TAG + ADSENSE_ACCOUNT_TAG,
         str(AFFILIATE_LINK_TEMPLATES.get("evdance", "") or ""), guide_filename
     )
     sitemap_urls.append((guide_filename, f"{DOMINIO}/{guide_filename}", "Guía para elegir cargadores de coche eléctrico con opciones para comparar"))

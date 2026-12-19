@@ -29,6 +29,86 @@ class Guia:
     )
 
 
+# ---- Datos calculados para las guías con tablas ----
+
+_ALFABETO_MATRICULA = "BCDFGHJKLMNPRSTVWXYZ"
+# Mismos puntos de referencia que la calculadora de matrículas (índice de la serie, año decimal).
+_HITOS_MATRICULA = (
+    (0, 2000.72), (400, 2002.83), (800, 2004.73), (1200, 2006.41), (1600, 2008.12), (2000, 2010.97),
+    (2400, 2014.84), (2800, 2017.47), (3200, 2019.68), (3387, 2021.04), (3522, 2022.04), (3652, 2023.04),
+    (3801, 2024.04), (3961, 2025.04), (4000, 2025.29), (4132, 2025.99), (4228, 2026.48), (4284, 2026.79),
+)
+
+
+def _letras_de_indice(indice: int) -> str:
+    a = _ALFABETO_MATRICULA
+    return a[indice // 400] + a[(indice // 20) % 20] + a[indice % 20]
+
+
+def _indice_en_fecha(anio: float) -> int | None:
+    for (i0, f0), (i1, f1) in zip(_HITOS_MATRICULA, _HITOS_MATRICULA[1:]):
+        if f0 <= anio <= f1:
+            return round(i0 + (i1 - i0) * (anio - f0) / (f1 - f0))
+    return None
+
+
+def _tabla_matriculas() -> str:
+    filas = []
+    for anio in range(2001, 2027):
+        indice = _indice_en_fecha(float(anio))
+        if indice is None:
+            continue
+        filas.append(f"<tr><td>Enero de {anio}</td><td><strong>{_letras_de_indice(indice)}</strong></td></tr>")
+    return ('<div class="table-wrap"><table><tr><th>Fecha</th><th>Letras que se asignaban (aprox.)</th></tr>'
+            + "".join(filas) + "</table></div>")
+
+
+def _diametro(ancho: int, perfil: int, llanta: int) -> float:
+    return 2.0 * ancho * perfil / 100.0 + llanta * 25.4
+
+
+_MEDIDAS_TABLA = (
+    (165, 70, 14), (175, 65, 14), (185, 65, 15), (195, 65, 15), (205, 55, 16), (215, 60, 16),
+    (205, 60, 16), (215, 55, 17), (225, 45, 17), (225, 50, 17), (215, 65, 16), (225, 40, 18),
+    (235, 45, 18), (225, 65, 17),
+)
+_ANCHOS = (155, 165, 175, 185, 195, 205, 215, 225, 235, 245, 255)
+_PERFILES = (35, 40, 45, 50, 55, 60, 65, 70, 75)
+
+
+def _tabla_neumaticos() -> str:
+    filas = []
+    for a, p, l in _MEDIDAS_TABLA:
+        d0 = _diametro(a, p, l)
+        candidatas = []
+        for llanta in (l - 1, l, l + 1):
+            for ancho in _ANCHOS:
+                if abs(ancho - a) > 20:
+                    continue
+                for perfil in _PERFILES:
+                    if (ancho, perfil, llanta) == (a, p, l):
+                        continue
+                    dif = (_diametro(ancho, perfil, llanta) - d0) / d0 * 100
+                    if abs(dif) <= 1.5:
+                        candidatas.append((abs(dif), f"{ancho}/{perfil} R{llanta} ({dif:+.1f} %)".replace(".", ",")))
+        candidatas.sort()
+        lista = ", ".join(t for _, t in candidatas[:5]) or "—"
+        filas.append(f"<tr><td><strong>{a}/{p} R{l}</strong></td><td>{d0:.0f} mm</td><td>{lista}</td></tr>")
+    return ('<div class="table-wrap"><table><tr><th>Medida de la ficha</th><th>Diámetro</th>'
+            '<th>Medidas con menos de un 1,5 % de diferencia de diámetro</th></tr>' + "".join(filas) + "</table></div>")
+
+
+def _amazon(busqueda: str, texto: str) -> str:
+    import json as _j
+    import os as _o
+
+    cfg = _j.load(open(_o.path.join(_o.path.dirname(_o.path.dirname(_o.path.abspath(__file__))), "config.json"), encoding="utf-8"))
+    tag = cfg.get("amazon_tag", "")
+    url = f"https://www.amazon.es/s?k={busqueda}" + (f"&tag={tag}" if tag else "")
+    return (f'<p><a class="cta" href="{escape(url, quote=True)}" target="_blank" rel="nofollow sponsored noopener noreferrer">{escape(texto)} →</a>'
+            '<br><small>Enlace de afiliado de Amazon · puede generar comisión</small></p>')
+
+
 GUIAS: tuple[Guia, ...] = (
     Guia(
         slug="neumaticos-equivalentes-itv",
@@ -43,7 +123,7 @@ GUIAS: tuple[Guia, ...] = (
             "cómo se calcula el diámetro y cuándo hace falta legalizar el cambio como reforma."
         ),
         calculadora=("Calcular la equivalencia de mis neumáticos", "/?tab=itv#sec-itv"),
-        cuerpo="""
+        cuerpo=f"""
 <h2>Qué se considera un neumático equivalente</h2>
 <p>La referencia es siempre la medida que aparece en la ficha técnica (tarjeta ITV) o en el certificado de conformidad del vehículo. El Reglamento General de Vehículos admite montar otra medida sin tramitar una reforma cuando el nuevo neumático cumple a la vez tres condiciones:</p>
 <ol class="check">
@@ -78,6 +158,9 @@ GUIAS: tuple[Guia, ...] = (
 <p>La regla general es igual o superior. Hay casos particulares para neumáticos de invierno: consúltalos en tu estación ITV antes de montarlos.</p>
 <h3>¿Quién decide si es equivalente?</h3>
 <p>La estación ITV en la inspección. Las calculadoras, también la nuestra, son una comprobación previa orientativa.</p>
+<h3>¿Qué más miran en la ITV de los neumáticos?</h3>
+<p>Además de la medida, el estado: cortes, deformaciones y la profundidad del dibujo, que no puede bajar de 1,6 mm. Un medidor de profundidad cuesta poco y te ahorra sorpresas.</p>
+{_amazon("medidor+profundidad+dibujo+neumaticos", "Ver medidores de profundidad del dibujo en Amazon")}
 """,
     ),
     Guia(
@@ -482,6 +565,82 @@ GUIAS: tuple[Guia, ...] = (
             "Administraciones Públicas; anuncios de subasta de la Agencia Tributaria"
         ),
     ),
+    Guia(
+        slug="ano-matricula-coche",
+        titulo="Año de una matrícula: qué letras se asignaban cada año en España",
+        descripcion=(
+            "Tabla orientativa de las letras de matrícula que se asignaban cada año desde 2001, cómo leer una "
+            "placa del sistema actual y por qué la placa no siempre indica la antigüedad real del coche."
+        ),
+        entradilla=(
+            "Las tres letras de una matrícula española del sistema actual avanzan en orden, así que permiten "
+            "estimar cuándo se asignó la placa. Aquí tienes la tabla año por año y los casos en los que esa "
+            "estimación no sirve."
+        ),
+        calculadora=("Calcular la fecha de mi matrícula", "/?tab=dgt#sec-dgt"),
+        fuentes=(
+            "Reglamento General de Vehículos (Real Decreto 2822/1998), anexo XVIII sobre placas de matrícula, y "
+            "series de matriculación publicadas; las fechas de la tabla son estimaciones de AutoCalc"
+        ),
+        cuerpo=f"""
+<h2>Cómo es una matrícula del sistema actual</h2>
+<p>Desde septiembre de 2000, las matrículas ordinarias españolas son nacionales: <strong>cuatro números y tres letras</strong>, sin código de provincia. Las letras son solo consonantes y no se usan la Ñ ni la Q, para evitar confusiones. Eso deja 20 letras posibles: B, C, D, F, G, H, J, K, L, M, N, P, R, S, T, V, W, X, Y y Z.</p>
+<p>La serie empezó en <strong>0000 BBB</strong> y avanza siempre en el mismo orden: primero los números de 0000 a 9999 y, cuando se agotan, la última letra pasa a la siguiente (BBB, BBC, BBD…). Por eso, cuanto más «avanzadas» son las letras, más reciente es la placa.</p>
+
+<h2>Tabla: letras que se asignaban cada año</h2>
+<p>La tabla indica, para enero de cada año, por qué combinación iban aproximadamente las matrículas nuevas. Está calculada con los mismos puntos de referencia que nuestra calculadora, interpolando entre ellos, así que puede desviarse algunas semanas.</p>
+{_tabla_matriculas()}
+<p>Ejemplo: una placa con las letras <strong>JBB</strong> se asignó hacia finales de 2014, porque está entre la combinación de enero de 2014 y la de enero de 2015.</p>
+
+<h2>Cuándo la matrícula no dice la edad del coche</h2>
+<ul class="check">
+<li><strong>Coches importados:</strong> al matricularse en España reciben una placa nueva, aunque el coche tenga años. La fecha de la placa es la de su llegada, no la de fabricación.</li>
+<li><strong>Rematriculaciones:</strong> si un vehículo vuelve a matricularse, la placa actual no refleja su primera matriculación.</li>
+<li><strong>Otras placas:</strong> los ciclomotores llevan una C delante, los vehículos históricos una H y los de alquiler, remolques o diplomáticos tienen series propias. La tabla solo vale para las placas ordinarias.</li>
+</ul>
+<p>Para trámites (ITV, distintivo ambiental, impuestos, compraventa) la fecha que cuenta es la de <strong>primera matriculación</strong> que aparece en el permiso de circulación o en el informe del vehículo de la DGT.</p>
+
+<h2>Preguntas frecuentes</h2>
+<h3>¿Puedo saber el año exacto de un coche por la matrícula?</h3>
+<p>Solo de forma aproximada, y únicamente si la placa es la primera que tuvo. El dato exacto está en el permiso de circulación o en el informe de vehículo de la DGT.</p>
+<h3>¿La matrícula decide cuándo pasa la ITV?</h3>
+<p>No. La ITV se calcula desde la fecha de primera matriculación, no desde las letras de la placa.</p>
+<h3>¿Y la etiqueta ambiental?</h3>
+<p>Depende del combustible, de la norma Euro y de la fecha de matriculación. Se consulta por matrícula en la web de la DGT.</p>
+""",
+    ),
+    Guia(
+        slug="tabla-equivalencias-neumaticos",
+        titulo="Tabla de equivalencias de neumáticos: medidas parecidas a las más comunes",
+        descripcion=(
+            "Medidas de neumático con casi el mismo diámetro que 205/55 R16, 225/45 R17, 195/65 R15 y otras "
+            "medidas habituales, calculadas con el criterio del ±3 % de la ITV."
+        ),
+        entradilla=(
+            "Si buscas otra medida para tu coche, el primer filtro es el diámetro exterior. Esta tabla reúne, "
+            "para las medidas más montadas en España, las alternativas cuyo diámetro se separa menos de un "
+            "1,5 %, la mitad del margen que se admite."
+        ),
+        calculadora=("Comprobar mi medida en la calculadora", "/?tab=itv#sec-itv"),
+        cuerpo=f"""
+<h2>Cómo leer la tabla</h2>
+<p>Para cada medida de la ficha técnica calculamos su diámetro exterior (llanta más dos veces la altura del flanco) y buscamos medidas con anchos cercanos, perfiles habituales y llantas de una pulgada menos, igual o una más. Solo mostramos las que se separan <strong>menos de un 1,5 %</strong>: dejan margen frente al límite del ±3 % y el velocímetro apenas varía.</p>
+{_tabla_neumaticos()}
+<p>La cifra entre paréntesis es la diferencia de diámetro respecto a la medida original. Un valor positivo significa una rueda algo más grande: el coche irá un poco más rápido de lo que marca el cuadro.</p>
+
+<h2>Antes de comprar: tres comprobaciones</h2>
+<ol class="check">
+<li><strong>Índice de carga y código de velocidad</strong> iguales o superiores a los de la ficha técnica. La tabla no los comprueba.</li>
+<li><strong>Llanta:</strong> si cambia el diámetro de la llanta, necesitas otras llantas, y el ancho y el bombín deben ser adecuados para el coche.</li>
+<li><strong>Espacio en el paso de rueda:</strong> un neumático más ancho puede rozar al girar o con el coche cargado.</li>
+</ol>
+<p>Si la medida que quieres ya figura en la ficha técnica o en el certificado de conformidad, no hay nada que justificar. En caso de duda, pregunta en tu estación ITV antes de montar. Lo explicamos con más detalle en la guía de <a href="/guias/neumaticos-equivalentes-itv.html">neumáticos equivalentes en la ITV</a>.</p>
+
+<h2>Presión: lo que cambia con otra medida</h2>
+<p>Con otra medida, la presión recomendada puede cambiar. Usa la del fabricante para la medida que montes y compruébala en frío, al menos una vez al mes y antes de un viaje largo.</p>
+{_amazon("manometro+presion+neumaticos", "Ver manómetros y compresores de neumáticos en Amazon")}
+""",
+    ),
 )
 
 ESTILO = """
@@ -515,6 +674,7 @@ def _pagina(titulo: str, descripcion: str, url: str, cuerpo: str, dominio: str, 
 <link rel="canonical" href="{escape(url, quote=True)}">
 <meta name="robots" content="index,follow,max-image-preview:large">
 {meta_verif}
+<meta name="google-adsense-account" content="ca-pub-1754459878527476">
 <meta property="og:type" content="{tipo}">
 <meta property="og:title" content="{escape(titulo, quote=True)}">
 <meta property="og:description" content="{escape(descripcion, quote=True)}">
@@ -575,7 +735,7 @@ def _indice(dominio: str) -> str:
     return f"""<section class="hero"><div class="wrap">
 <p class="eyebrow">Guías prácticas</p>
 <h1>Guías para entender los números de tu coche</h1>
-<p class="lead">Explicamos, con la normativa española delante, lo que hay detrás de cada calculadora: equivalencias de neumáticos, caballos fiscales, coste de los viajes, qué motor compensa, nuevas energías, históricos y qué pasa cuando un vehículo pasa a ser del Estado.</p>
+<p class="lead">Explicamos, con la normativa española delante, lo que hay detrás de cada calculadora: equivalencias de neumáticos con tabla de medidas, año de una matrícula, caballos fiscales, coste de los viajes, qué motor compensa, nuevas energías, históricos y qué pasa cuando un vehículo pasa a ser del Estado.</p>
 </div></section>
 <section class="wrap"><div class="lista-guias">{tarjetas}</div>
 <p>¿Echas en falta alguna guía? Escríbenos desde <a href="/quienes-somos.html">Quiénes somos</a>.</p></section>"""

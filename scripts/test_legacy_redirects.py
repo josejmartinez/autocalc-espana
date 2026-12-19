@@ -25,7 +25,10 @@ assert len(sources) == len(set(sources)), "Redirecciones duplicadas"
 sitemap = (PUBLIC / "sitemap.xml").read_text(encoding="utf-8")
 ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 locs = [e.text for e in ET.fromstring(sitemap).findall("sm:url/sm:loc", ns)]
-assert len(locs) <= 15, f"El sitemap debe quedarse en las páginas con contenido propio; tiene {len(locs)}"
+# Las guías son contenido propio redactado (test_guias.py las valida); el límite evita que
+# vuelvan las páginas generadas en serie, que son las que no deben crecer.
+sin_guias = [loc for loc in locs if "/guias/" not in loc]
+assert len(sin_guias) <= 15, f"El sitemap debe quedarse en las páginas con contenido propio; tiene {len(sin_guias)} sin contar las guías"
 
 for r in redirects:
     src, dest = r["source"], r["destination"]

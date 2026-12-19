@@ -31,6 +31,14 @@ Notas de las condiciones de cada programa:
 
 El tag `autocalces-21` ya está en todos los enlaces de Amazon. **Tú:** confirma en afiliados.amazon.es que la cuenta está aceptada y que `autocalc.es` figura entre los sitios. Recuerda que Amazon cierra la cuenta si no hay 3 ventas cualificadas en 180 días.
 
+## 1 bis. AdSense (revisado el 19 de diciembre de 2026)
+
+- Estado en AdSense: **«Requiere su atención · Contenido de poco valor»** (última revisión del 26/10/2026). El aviso de `ads.txt` es antiguo: hoy `autocalc.es/ads.txt` responde bien.
+- **Tú:** añade la información de pago en AdSense (lo pide el aviso del panel).
+- **Repositorio:** todas las páginas llevan `google-adsense-account`; se han añadido dos guías con datos propios (tabla de equivalencias de neumáticos y año de una matrícula).
+- **Tú, cuando se publique:** en AdSense › Sitios › autocalc.es, pide una nueva revisión.
+- **Después de la aprobación:** crea el mensaje RGPD en AdSense › Privacidad y mensajes (es la CMP certificada de Google), pon `google_certified_cmp_configured` y `adsense_ads_enabled` a `true` en `config.json` y quita el banner propio de analítica para no mostrar dos avisos.
+
 ## 2. Despliegue en Vercel
 
 Hecho el 7 de diciembre de 2026.
