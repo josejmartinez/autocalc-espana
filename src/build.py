@@ -1273,9 +1273,8 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                 <!-- Enlaces directos a los grandes desguaces cerca de Aranjuez / Madrid Sur y tiendas online -->
                 <div class="mt-6 pt-5 border-t border-slate-200">
                     <h3 class="text-xs font-bold text-slate-700 mb-3">Buscar referencias y consultar disponibilidad (abre cada proveedor para confirmar stock, precio y condiciones):</h3>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                         <a id="link-pieza-autodoc" href="https://www.autodoc.es/search?keyword=alternador" target="_blank" rel="nofollow sponsored" class="p-2.5 bg-orange-500 hover:bg-orange-600 text-slate-950 font-bold rounded-lg text-center transition">Buscar pieza seleccionada en AUTODOC →</a>
-                        <span class="p-2.5 bg-slate-100 text-slate-500 rounded-lg text-center" aria-label="Norauto pendiente de enlace específico">Norauto · enlace específico pendiente</span>
                         <span class="p-2.5 bg-slate-100 text-slate-500 rounded-lg text-center" aria-label="Motorbuz pendiente de enlace específico">Motorbuz · enlace específico pendiente</span>
                     </div>
                 </div>
