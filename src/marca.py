@@ -59,6 +59,8 @@ GRUPOS_EXTRA = (
     ("Guías", (
         ("guias/", "Todas las guías", "☰"),
         ("guias/neumaticos-equivalentes-itv.html", "Neumáticos e ITV", "◎"),
+        ("guias/tabla-equivalencias-neumaticos.html", "Tabla de equivalencias", "◎"),
+        ("guias/ano-matricula-coche.html", "Año de una matrícula", "▤"),
         ("guias/caballos-fiscales.html", "Caballos fiscales", "▤"),
         ("guias/coste-viaje-coche.html", "Coste de un viaje", "⛽"),
         ("guias/diesel-hibrido-o-glp.html", "¿Qué motor compensa?", "⚖"),
