@@ -64,6 +64,7 @@ GRUPOS_EXTRA = (
         ("guias/caballos-fiscales.html", "Caballos fiscales", "▤"),
         ("guias/coste-viaje-coche.html", "Coste de un viaje", "⛽"),
         ("guias/diesel-hibrido-o-glp.html", "¿Qué motor compensa?", "⚖"),
+        ("guias/convertir-coche-glp-gnc.html", "Pasar a GLP o GNC", "⛽"),
         ("guias/coches-hidrogeno.html", "Coches de hidrógeno", "H₂"),
         ("guias/combustibles-renovables.html", "Combustibles renovables", "♲"),
         ("guias/vehiculos-historicos.html", "Vehículos históricos", "H"),
