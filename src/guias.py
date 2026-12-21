@@ -641,6 +641,93 @@ GUIAS: tuple[Guia, ...] = (
 {_amazon("manometro+presion+neumaticos", "Ver manómetros y compresores de neumáticos en Amazon")}
 """,
     ),
+    Guia(
+        slug="convertir-coche-glp-gnc",
+        titulo="Convertir un coche a GLP o GNC: requisitos, ITV, etiqueta ECO y cuándo compensa",
+        descripcion=(
+            "Qué coches se pueden pasar a gas, por qué es una reforma que se legaliza en la ITV, cuándo da "
+            "derecho a la etiqueta ECO y cómo calcular en cuántos kilómetros se recupera la inversión."
+        ),
+        entradilla=(
+            "Adaptar un coche de gasolina para que funcione también con gas abarata cada kilómetro y, si el "
+            "coche cumple ciertas normas de emisiones, permite pasar de la etiqueta C a la ECO. Pero no vale "
+            "cualquier coche ni cualquier taller, y la inversión solo se recupera con kilómetros."
+        ),
+        calculadora=("Calcular si me compensa el GLP", "/?tab=amortizacion#sec-amortizacion"),
+        fuentes=(
+            "Reglamento CEPE/ONU n.º 115 (sistemas de adaptación a GLP y GNC), Reglamentos CEPE/ONU n.º 67 y "
+            "n.º 110 (componentes), Manual de Reformas de Vehículos del Ministerio de Industria y clasificación "
+            "de distintivos ambientales de la DGT, en sus versiones vigentes"
+        ),
+        cuerpo="""
+<h2>GLP y GNC no son lo mismo</h2>
+<div class="table-wrap"><table>
+<tr><th></th><th>GLP (autogás)</th><th>GNC (gas natural comprimido)</th></tr>
+<tr><td>Qué es</td><td>Mezcla de propano y butano, en estado líquido a baja presión</td><td>Metano a muy alta presión</td></tr>
+<tr><td>Depósito</td><td>Suele ir en el hueco de la rueda de repuesto (toroidal) o en el maletero</td><td>Bombonas más grandes y pesadas, normalmente en el maletero o bajo el piso</td></tr>
+<tr><td>Gasolineras en España</td><td>Muchas más; es la opción habitual para transformar un coche</td><td>Bastantes menos; más propio de flotas y coches que ya vienen de fábrica con gas</td></tr>
+<tr><td>Norma del sistema de adaptación</td><td colspan="2">Reglamento CEPE/ONU n.º 115 (parte I para GLP, parte II para GNC)</td></tr>
+<tr><td>Norma de los componentes</td><td>Reglamento CEPE/ONU n.º 67</td><td>Reglamento CEPE/ONU n.º 110</td></tr>
+</table></div>
+<p>En los dos casos el coche queda <strong>bifuel</strong>: conserva el depósito de gasolina y arranca y puede circular con ella, así que la autonomía total aumenta.</p>
+
+<h2>Qué coches se pueden transformar</h2>
+<ul class="check">
+<li><strong>Tiene que existir un sistema de adaptación homologado para tu motor</strong> (Reglamento n.º 115). Si no hay kit homologado para ese motor concreto, no hay transformación legal posible.</li>
+<li><strong>Gasolina, sobre todo.</strong> Los motores de gasolina son los que mejor se adaptan. Los de inyección directa también tienen kits, pero suelen ser más caros y no existen para todos.</li>
+<li><strong>Diésel, en casos concretos.</strong> Existen sistemas de doble combustible para diésel, mucho menos habituales; pregunta al instalador si hay uno homologado para tu motor.</li>
+<li><strong>Estado del motor.</strong> Un motor con consumo de aceite, fallos de encendido o válvulas tocadas no es buen candidato: el gas los agrava.</li>
+</ul>
+
+<h2>Es una reforma: así se legaliza</h2>
+<p>Instalar un sistema de gas es una <strong>reforma de vehículo</strong> recogida en el Manual de Reformas de Vehículos. No basta con montarlo: hay que pasar por la ITV y que se anote en la ficha técnica.</p>
+<ol class="check">
+<li><strong>Instalación en un taller autorizado</strong>, con el sistema homologado para tu motor.</li>
+<li><strong>Documentación del instalador:</strong> el certificado de taller y la documentación del sistema y los componentes que pida el Manual de Reformas para ese código.</li>
+<li><strong>Inspección en la ITV</strong> como reforma, con la documentación anterior.</li>
+<li><strong>Anotación en la ficha técnica</strong> y, si corresponde, cambio de distintivo ambiental en la DGT.</li>
+<li><strong>Aviso a la aseguradora</strong> de la modificación.</li>
+</ol>
+<p>Circular con una instalación sin legalizar puede costar la ITV desfavorable y dar problemas con el seguro en caso de siniestro.</p>
+
+<h2>Cuándo da la etiqueta ECO</h2>
+<p>Según la clasificación de la DGT, los turismos de gasolina adaptados a GLP o GNC obtienen la etiqueta <strong>ECO</strong> si ya cumplían los requisitos de la <strong>etiqueta C</strong>, es decir, si están homologados como <strong>Euro 4, Euro 5 o Euro 6</strong>; en la práctica, la mayoría de los matriculados desde 2006 y algunos anteriores. En los diésel, el requisito equivalente es la Euro 6.</p>
+<div class="table-wrap"><table>
+<tr><th>Coche antes de transformar</th><th>Tras adaptarlo a gas</th></tr>
+<tr><td>Gasolina Euro 4, 5 o 6 (etiqueta C)</td><td>Puede pasar a ECO</td></tr>
+<tr><td>Diésel Euro 6 (etiqueta C)</td><td>Puede pasar a ECO</td></tr>
+<tr><td>Gasolina anterior a Euro 4 (etiqueta B o sin etiqueta)</td><td>Se puede transformar, pero no gana la etiqueta ECO</td></tr>
+</table></div>
+<p>La etiqueta se consulta por matrícula en la web de la DGT una vez anotada la reforma. Si el motivo de la transformación es entrar en una zona de bajas emisiones, comprueba primero que tu coche cumple la norma Euro necesaria: lo verás en la ficha técnica o en el certificado de conformidad. Lo explicamos en la calculadora de <a href="/?tab=dgt#sec-dgt">matrículas, CVF y DGT</a>.</p>
+
+<h2>Cuándo compensa: la cuenta de los kilómetros</h2>
+<p>La transformación se paga una vez; el ahorro llega con cada kilómetro. Para saber cuándo se recupera:</p>
+<p class="formula">Kilómetros para recuperar la inversión = coste de la transformación ÷ ahorro por kilómetro</p>
+<p class="formula">Ahorro por kilómetro = (consumo de gasolina × precio de la gasolina − consumo de GLP × precio del GLP) ÷ 100</p>
+<p>Ten en cuenta que un motor a gas gasta más litros que con gasolina (el GLP tiene menos energía por litro), así que el ahorro real es menor que la simple diferencia de precio en el surtidor. Usa los precios actuales de tu zona y el consumo que te indique el instalador para tu coche.</p>
+<p><strong>Ejemplo con cifras redondas:</strong> si con gasolina gastas 7 l/100 km a 1,60 €/l (11,20 € cada 100 km) y con GLP 8,5 l/100 km a 0,90 €/l (7,65 € cada 100 km), ahorras 3,55 € cada 100 km. Una transformación de 1.800 € se recuperaría en unos 50.700 km: algo más de tres años haciendo 15.000 km al año. Son cifras de ejemplo, no precios actuales: haz la cuenta con los tuyos en la calculadora.</p>
+<ul class="check">
+<li><strong>Compensa más</strong> si haces muchos kilómetros al año, vas a quedarte el coche varios años o necesitas la etiqueta ECO para entrar en una zona de bajas emisiones.</li>
+<li><strong>Compensa menos</strong> si haces pocos kilómetros, el coche es muy antiguo o tienes poca oferta de GLP cerca.</li>
+</ul>
+
+<h2>Lo que cambia en el día a día</h2>
+<ul class="check">
+<li><strong>Maletero o rueda de repuesto:</strong> el depósito suele ocupar el hueco de la rueda; quedarás con un kit antipinchazos.</li>
+<li><strong>Mantenimiento propio del sistema de gas:</strong> filtros y revisiones según el instalador.</li>
+<li><strong>Aparcamientos:</strong> algunos aparcamientos subterráneos limitan la entrada a vehículos de gas; mira la señalización.</li>
+<li><strong>Repostaje:</strong> el GLP no está en todas las gasolineras, y el GNC en muchas menos. Busca las de tu ruta habitual antes de decidir.</li>
+</ul>
+
+<h2>Preguntas frecuentes</h2>
+<h3>¿Puedo instalarlo yo o en cualquier taller?</h3>
+<p>No. Debe hacerlo un taller autorizado, con un sistema homologado para tu motor, y la reforma se legaliza en la ITV.</p>
+<h3>¿Pierdo la garantía del fabricante?</h3>
+<p>Depende del fabricante y de la garantía que ofrezca el instalador sobre su trabajo. Consúltalo antes, sobre todo en coches recientes.</p>
+<h3>¿Cambia el impuesto de circulación?</h3>
+<p>Algunos ayuntamientos bonifican el IVTM según el combustible o la etiqueta. Depende de la ordenanza de cada municipio.</p>
+""",
+    ),
 )
 
 ESTILO = """
@@ -735,7 +822,7 @@ def _indice(dominio: str) -> str:
     return f"""<section class="hero"><div class="wrap">
 <p class="eyebrow">Guías prácticas</p>
 <h1>Guías para entender los números de tu coche</h1>
-<p class="lead">Explicamos, con la normativa española delante, lo que hay detrás de cada calculadora: equivalencias de neumáticos con tabla de medidas, año de una matrícula, caballos fiscales, coste de los viajes, qué motor compensa, nuevas energías, históricos y qué pasa cuando un vehículo pasa a ser del Estado.</p>
+<p class="lead">Explicamos, con la normativa española delante, lo que hay detrás de cada calculadora: equivalencias de neumáticos con tabla de medidas, año de una matrícula, pasar el coche a GLP o GNC, caballos fiscales, coste de los viajes, qué motor compensa, nuevas energías, históricos y qué pasa cuando un vehículo pasa a ser del Estado.</p>
 </div></section>
 <section class="wrap"><div class="lista-guias">{tarjetas}</div>
 <p>¿Echas en falta alguna guía? Escríbenos desde <a href="/quienes-somos.html">Quiénes somos</a>.</p></section>"""
