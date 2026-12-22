@@ -19,5 +19,10 @@ assert data["rules"]["only_approved_reviews_public"] is True
 assert data["rules"]["disclose_free_samples_and_affiliate_links"] is True
 root = ET.parse(ROOT / "public/sitemap.xml").getroot()
 locs = [node.text for node in root.iter() if node.tag.endswith("loc")]
-assert "https://autocalc.es/resenas/" in locs
-print("Reseñas: contrato, transparencia, canonical y sitemap correctos.")
+# Sin reseñas publicadas, la página no se indexa ni se anuncia en el sitemap.
+assert '<meta name="robots" content="noindex,follow">' in page
+assert "https://autocalc.es/resenas/" not in locs
+assert len(locs) > 1, "El sitemap ha perdido el resto de URL"
+robots = (ROOT / "public/robots.txt").read_text(encoding="utf-8")
+assert "/resenas" not in robots, "robots.txt no debe bloquearla: Google tiene que poder leer el noindex"
+print("Reseñas: contrato, transparencia, noindex y sitemap correctos.")

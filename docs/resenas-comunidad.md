@@ -9,7 +9,7 @@ Priorizar una sección de reseñas y experiencias de productos, no un foro gener
 - Página `/resenas/` adaptable a móvil, con categorías de producto, metodología y transparencia editorial.
 - No mostrar estrellas, opiniones ni reseñas inventadas.
 - `/resenas/reviews.json` define el contrato inicial y los estados de moderación.
-- Sitemap ampliado con la landing de reseñas.
+- Mientras no haya reseñas publicadas, la página lleva `noindex` y queda fuera del sitemap; ambas cosas se revierten solas al añadir la primera en `REVIEWS` (`scripts/build_reviews.py`), y entonces hay que adaptar `test_reviews_hub.py`.
 - Pruebas automatizadas del canonical, sitemap y reglas de transparencia.
 
 ## Fase 2 — reseñas dinámicas (requiere configuración de servicio)

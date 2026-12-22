@@ -62,7 +62,6 @@ h1{{font-size:clamp(2rem,5vw,3.2rem);line-height:1.1;letter-spacing:-.04em;max-w
 <p class="lead">La mejor elección depende del vehículo, la instalación disponible, la potencia que puedes aprovechar y cómo cargas a diario. Esta guía prioriza la seguridad y la compatibilidad antes que la marca o el precio.</p>
 <div class="note"><strong>Transparencia editorial:</strong> esta guía explica criterios generales de selección. No es una prueba práctica de un modelo concreto ni una clasificación comercial. Actualizaremos las recomendaciones específicas cuando dispongamos de pruebas verificables.</div>
 <a class="cta" href="{BASE}/carga-vehiculo-electrico.html">Calcular tiempo y coste de carga</a>
-<a class="cta" href="{BASE}/resenas/">Criterios de reseñas</a>
 </div></section>
 <section class="wrap">
 <h2>1. Qué tipo de solución necesitas</h2>
