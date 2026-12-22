@@ -137,6 +137,11 @@ pub struct Offer {
     pub tyre: Option<TyreSpec>,
 }
 
+/// Precio mínimo creíble de un neumático nuevo. Los más baratos de los catálogos rondan los
+/// 21 €; por debajo de este valor es un error del feed (p. ej. la tasa de reciclaje como precio)
+/// y saldría como la oferta más barata de su medida.
+pub const PRECIO_MINIMO_NEUMATICO_EUR: f64 = 15.0;
+
 /// Abre un feed descargado, descomprimiéndolo si termina en `.gz`.
 pub fn open_feed(path: &Path) -> Result<Box<dyn Read>, FeedError> {
     let file = BufReader::new(File::open(path)?);
@@ -151,7 +156,8 @@ pub fn open_feed(path: &Path) -> Result<Box<dyn Read>, FeedError> {
 }
 
 /// Lee un feed completo y devuelve sus ofertas válidas. Las filas sin precio,
-/// sin enlace HTTPS o sin título se descartan.
+/// sin enlace HTTPS o sin título se descartan, igual que las que enlazan a una imagen en vez
+/// de al producto y los neumáticos con un precio imposible.
 pub fn read_feed<R: Read>(
     network: Network,
     merchant: &str,
@@ -265,7 +271,7 @@ pub fn read_feed<R: Read>(
         ) else {
             continue;
         };
-        if !is_affiliate_url(url) || !(0.01..100_000.0).contains(&price) {
+        if !is_affiliate_url(url) || links_to_image(url) || !(0.01..100_000.0).contains(&price) {
             continue;
         }
         let category = match network {
@@ -284,6 +290,8 @@ pub fn read_feed<R: Read>(
         };
 
         let tyre = match (get(pw), get(ph), get(pd)) {
+            // Cadenas y ruedas de repuesto llevan medida, pero no son neumáticos.
+            _ if is_tyre_accessory(title) => None,
             (Some(w), Some(h), Some(d)) => Some(TyreSpec {
                 width: w.parse().unwrap_or(0),
                 profile: h.parse().unwrap_or(0),
@@ -314,6 +322,9 @@ pub fn read_feed<R: Read>(
             _ => None,
         }
         .filter(TyreSpec::plausible);
+        if tyre.is_some() && price < PRECIO_MINIMO_NEUMATICO_EUR {
+            continue;
+        }
 
         offers.push(Offer {
             merchant: merchant.to_string(),
@@ -390,13 +401,45 @@ pub fn is_affiliate_url(url: &str) -> bool {
     )
 }
 
+/// ¿El enlace de seguimiento acaba en una imagen en vez de en la ficha del producto?
+fn links_to_image(url: &str) -> bool {
+    // Effinity lleva el destino codificado en el parámetro «url».
+    let target = url
+        .split(['?', '&'])
+        .find_map(|p| p.strip_prefix("url="))
+        .unwrap_or(url)
+        .to_ascii_lowercase()
+        .replace("%3f", "?")
+        .replace("%23", "#");
+    let path = target.split(['?', '#']).next().unwrap_or("");
+    [".jpg", ".jpeg", ".png", ".webp", ".gif"]
+        .iter()
+        .any(|ext| path.ends_with(ext))
+}
+
+/// Productos que se venden por medida de neumático sin serlo: cadenas y fundas de nieve,
+/// y kits de rueda de repuesto (rueda completa de emergencia).
+fn is_tyre_accessory(title: &str) -> bool {
+    let t = title.to_lowercase();
+    [
+        "cadena",
+        "funda de nieve",
+        "fundas de nieve",
+        "rueda de repuesto",
+    ]
+    .iter()
+    .any(|w| t.contains(w))
+}
+
 /// Para tiendas que solo venden neumáticos: deduce la medida del título aunque la categoría no lo diga.
 pub fn infer_tyres_from_titles(offers: &mut [Offer], merchant: &str) -> usize {
     let mut found = 0;
-    for o in offers
-        .iter_mut()
-        .filter(|o| o.merchant == merchant && o.tyre.is_none())
-    {
+    for o in offers.iter_mut().filter(|o| {
+        o.merchant == merchant
+            && o.tyre.is_none()
+            && o.price_eur >= PRECIO_MINIMO_NEUMATICO_EUR
+            && !is_tyre_accessory(&o.title)
+    }) {
         if let Some(mut t) = parse_tyre_title(&o.title) {
             t.season = t.season.or_else(|| parse_season(&o.category));
             o.tyre = Some(t);
@@ -824,6 +867,56 @@ mod tests {
         assert!(!is_affiliate_url(
             "https://example.com/?u=https://www.awin1.com"
         ));
+    }
+
+    const CABECERA_EFFINITY: &str =
+        "id;title;price;link;category;pneu_largeur;pneu_hauteur;pneu_diametre\n";
+    const ENLACE_EFFINITY: &str =
+        "https://track.effiliation.com/servlet/effi.redir?id_compteur=1&url=https%3A%2F%2F";
+
+    #[test]
+    fn descarta_enlaces_a_imagenes_y_neumaticos_con_precio_imposible() {
+        let csv = format!(
+            "{CABECERA_EFFINITY}\
+             1;Neumático 4 Seasons 235/55 R17;80;{ENLACE_EFFINITY}s1.medias-norauto.es%2Ffoto-1.jpg;Neumáticos;235;55;17\n\
+             2;Neumático Barato 235/55 R17;2,18;{ENLACE_EFFINITY}www.norauto.es%2Fp%2F2.html;Neumáticos;235;55;17\n\
+             3;Neumático Bueno 235/55 R17;80;{ENLACE_EFFINITY}www.norauto.es%2Fp%2F3.html;Neumáticos;235;55;17\n\
+             4;Tapón de válvula;2,18;{ENLACE_EFFINITY}www.norauto.es%2Fp%2F4.html;Accesorios;;;\n"
+        );
+        let offers = read_feed(Network::Effinity, "norauto", csv.as_bytes()).unwrap();
+        let ids: Vec<&str> = offers.iter().map(|o| o.product_id.as_str()).collect();
+        assert_eq!(ids, ["3", "4"], "las piezas baratas se conservan");
+    }
+
+    #[test]
+    fn enlaces_a_imagenes() {
+        assert!(links_to_image(&format!(
+            "{ENLACE_EFFINITY}x.es%2Fa.JPG%3Fw%3D9"
+        )));
+        assert!(!links_to_image(&format!(
+            "{ENLACE_EFFINITY}x.es%2Fa-jpg-1.html"
+        )));
+        assert!(!links_to_image(
+            "https://www.awin1.com/pclick.php?p=1&a=2&m=3"
+        ));
+    }
+
+    #[test]
+    fn cadenas_y_ruedas_de_repuesto_no_son_neumaticos() {
+        let csv = format!(
+            "{CABECERA_EFFINITY}\
+             1;Cadenas De Nieve Metálicas 9mm T65;24,99;{ENLACE_EFFINITY}www.norauto.es%2Fp%2F1.html;Neumáticos;185;70;14\n\
+             2;Neumático Nieve 185/70 R14;50;{ENLACE_EFFINITY}www.norauto.es%2Fp%2F2.html;Neumáticos;185;70;14\n"
+        );
+        let offers = read_feed(Network::Effinity, "norauto", csv.as_bytes()).unwrap();
+        assert!(offers[0].tyre.is_none());
+        assert!(is_tyre_accessory(
+            "2 Cadenas Textiles Para Nieve Norauto Wintertex 3d Grip N3"
+        ));
+        assert!(is_tyre_accessory(
+            "Kit Rueda De Repuesto Galleta Acero 125/70 R18 - Eurasteel M7"
+        ));
+        assert!(offers[1].tyre.is_some());
     }
 
     #[test]
