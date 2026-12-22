@@ -55,21 +55,34 @@ CALCULADORAS = (
     ("desguace", "Desguace o nuevo", "♻"),
 )
 
-GRUPOS_EXTRA = (
-    ("Guías", (
-        ("guias/", "Todas las guías", "☰"),
-        ("guias/neumaticos-equivalentes-itv.html", "Neumáticos e ITV", "◎"),
-        ("guias/tabla-equivalencias-neumaticos.html", "Tabla de equivalencias", "◎"),
-        ("guias/ano-matricula-coche.html", "Año de una matrícula", "▤"),
-        ("guias/caballos-fiscales.html", "Caballos fiscales", "▤"),
-        ("guias/coste-viaje-coche.html", "Coste de un viaje", "⛽"),
-        ("guias/diesel-hibrido-o-glp.html", "¿Qué motor compensa?", "⚖"),
-        ("guias/convertir-coche-glp-gnc.html", "Pasar a GLP o GNC", "⛽"),
-        ("guias/coches-hidrogeno.html", "Coches de hidrógeno", "H₂"),
-        ("guias/combustibles-renovables.html", "Combustibles renovables", "♲"),
-        ("guias/vehiculos-historicos.html", "Vehículos históricos", "H"),
-        ("guias/vehiculos-propiedad-estado.html", "Vehículos del Estado", "⚖"),
+# Guías agrupadas por tema: (clave, título, ((slug, texto del menú, icono), …)).
+# Lo usan el menú lateral (un desplegable por tema) y el índice /guias/. Una guía
+# nueva se añade aquí y en guias.py; test_guias.py comprueba que no falte ninguna.
+GUIAS_POR_TEMA = (
+    ("neumaticos", "Neumáticos", (
+        ("que-neumaticos-lleva-mi-coche", "Qué medida lleva mi coche", "◎"),
+        ("neumaticos-equivalentes-itv", "Equivalentes en la ITV", "◎"),
+        ("tabla-equivalencias-neumaticos", "Tabla de equivalencias", "◎"),
     )),
+    ("averias", "Averías y diagnosis", (
+        ("leer-codigo-averia-obd2", "Leer un código OBD2", "⚠"),
+    )),
+    ("combustible", "Combustible y motor", (
+        ("coste-viaje-coche", "Coste de un viaje", "⛽"),
+        ("diesel-hibrido-o-glp", "¿Qué motor compensa?", "⚖"),
+        ("convertir-coche-glp-gnc", "Pasar a GLP o GNC", "⛽"),
+        ("coches-hidrogeno", "Coches de hidrógeno", "H₂"),
+        ("combustibles-renovables", "Combustibles renovables", "♲"),
+    )),
+    ("matriculas", "Matrículas y trámites", (
+        ("ano-matricula-coche", "Año de una matrícula", "▤"),
+        ("caballos-fiscales", "Caballos fiscales", "▤"),
+        ("vehiculos-historicos", "Vehículos históricos", "H"),
+        ("vehiculos-propiedad-estado", "Vehículos del Estado", "⚖"),
+    )),
+)
+
+GRUPOS_EXTRA = (
     ("Vehículo eléctrico", (
         ("carga-vehiculo-electrico.html", "Calculadora de carga", "⚡"),
         ("guia-cargadores-electricos.html", "Guía de cargadores", "🔌"),
@@ -100,14 +113,29 @@ def menu_lateral(pagina: str = "") -> str:
             f'<span class="ac-icono" aria-hidden="true">{icono}</span><span class="ac-texto">{escape(texto)}</span></a>'
         )
     filas.append("  </details>")
+
+    def enlace(href: str, texto: str, icono: str) -> str:
+        actual = ' aria-current="page"' if href == pagina else ""
+        return (
+            f'    <a class="ac-nav" href="/{href}"{actual}>'
+            f'<span class="ac-icono" aria-hidden="true">{icono}</span><span class="ac-texto">{escape(texto)}</span></a>'
+        )
+
+    # Las guías van plegadas por tema; solo se abre el tema de la guía que se está leyendo.
+    filas.append('  <details class="ac-grupo" open><summary>Guías</summary>')
+    filas.append(enlace("guias/", "Todas las guías", "☰"))
+    for _clave, tema, guias in GUIAS_POR_TEMA:
+        abierto = " open" if any(f"guias/{slug}.html" == pagina for slug, _, _ in guias) else ""
+        filas.append(
+            f'    <details class="ac-tema" name="ac-tema"{abierto}><summary>{escape(tema)}'
+            f' <span class="ac-cuenta">{len(guias)}</span></summary>'
+        )
+        filas.extend(enlace(f"guias/{slug}.html", texto, icono) for slug, texto, icono in guias)
+        filas.append("    </details>")
+    filas.append("  </details>")
     for titulo, enlaces in GRUPOS_EXTRA:
         filas.append(f'  <details class="ac-grupo" open><summary>{escape(titulo)}</summary>')
-        for href, texto, icono in enlaces:
-            actual = ' aria-current="page"' if href == pagina else ""
-            filas.append(
-                f'    <a class="ac-nav" href="/{href}"{actual}>'
-                f'<span class="ac-icono" aria-hidden="true">{icono}</span><span class="ac-texto">{escape(texto)}</span></a>'
-            )
+        filas.extend(enlace(*e) for e in enlaces)
         filas.append("  </details>")
     filas.append('  <p class="ac-menu-pie">Herramientas orientativas. Comprueba siempre la ficha técnica y las condiciones de cada tienda.</p>')
     filas.append("</aside>")
@@ -152,6 +180,14 @@ font:800 9px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.
 font-size:13px;font-weight:700;line-height:1.2;text-decoration:none}
 .ac-nav:hover{background:var(--ac-blanco);border-color:var(--ac-linea)}
 .ac-nav.activo,.ac-nav[aria-current="page"]{background:var(--ac-tinta);color:#fff;box-shadow:inset 4px 0 0 var(--ac-cielo)}
+.ac-tema>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:7px;padding:9px 10px;border:1px solid transparent;font-size:13px;font-weight:700;line-height:1.2}
+.ac-tema>summary::-webkit-details-marker{display:none}
+.ac-tema>summary:hover{background:var(--ac-blanco);border-color:var(--ac-linea)}
+.ac-tema>summary::before{content:"▸";width:20px;flex:0 0 20px;text-align:center;font-size:12px}
+.ac-tema[open]>summary::before{content:"▾"}
+.ac-cuenta{margin-left:auto;font-size:11px;color:var(--ac-gris)}
+.ac-tema>.ac-nav{margin-left:19px;padding:7px 8px;border-left:2px solid var(--ac-linea);font-size:12.5px}
+@media (min-width:901px){.ac-shell.recogido .ac-tema{display:none}}
 .ac-icono{width:20px;text-align:center;flex:0 0 20px;font-size:14px}
 .ac-menu-pie{margin-top:auto;padding:12px 8px 0;border-top:1px solid #b7b4aa;font-size:11px;line-height:1.4;color:var(--ac-gris)}
 .ac-shell.recogido .ac-menu{padding:12px 6px}

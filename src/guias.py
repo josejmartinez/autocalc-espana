@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from html import escape
 
-from marca import aplicar_marca
+from marca import GUIAS_POR_TEMA, aplicar_marca
 
 ACTUALIZADO = "diciembre de 2026"
 
@@ -728,6 +728,186 @@ GUIAS: tuple[Guia, ...] = (
 <p>Algunos ayuntamientos bonifican el IVTM según el combustible o la etiqueta. Depende de la ordenanza de cada municipio.</p>
 """,
     ),
+    Guia(
+        slug="que-neumaticos-lleva-mi-coche",
+        titulo="Qué neumáticos lleva mi coche: dónde mirar la medida y cómo leerla",
+        descripcion=(
+            "Cómo saber la medida de neumáticos de tu coche: ficha técnica (código L.2), pegatina de la puerta "
+            "y flanco del neumático. Con tablas de índice de carga y código de velocidad."
+        ),
+        entradilla=(
+            "La medida que manda es la de la ficha técnica, no la que lleva puesta el coche: puede que un dueño "
+            "anterior la cambiara. Te explicamos dónde encontrarla, qué significa cada número y qué tienes que "
+            "respetar al comprar neumáticos nuevos."
+        ),
+        calculadora=("Comprobar si otra medida es equivalente", "/?tab=itv#sec-itv"),
+        fuentes=(
+            "Real Decreto 750/2010 y apéndice de la DGT sobre los códigos de la ficha técnica (L.2, dimensiones de los "
+            "neumáticos); Real Decreto 920/2017, anexo I, apartado 5.2.3 (neumáticos en la ITV); Reglamento CEPE/ONU "
+            "n.º 30 (marcado, índices de carga y códigos de velocidad)"
+        ),
+        cuerpo=f"""
+<h2>Dónde mirar, por orden de fiabilidad</h2>
+<ol class="check">
+<li><strong>Ficha técnica (tarjeta ITV), código L.2.</strong> Recoge las dimensiones de los neumáticos con su índice de carga y su código de velocidad mínimos. Es la referencia que usa la ITV.</li>
+<li><strong>Observaciones de la ficha técnica.</strong> Muchos coches admiten más de una medida, y las alternativas suelen anotarse ahí. Si la que quieres aparece, puedes montarla sin más trámite.</li>
+<li><strong>Pegatina de presiones.</strong> Suele estar en el marco de la puerta del conductor o en la tapa del depósito. Indica las medidas de fábrica y la presión de cada eje, con el coche vacío y cargado.</li>
+<li><strong>Manual del coche.</strong> Útil para la presión, la rueda de repuesto y el uso de cadenas.</li>
+<li><strong>Flanco del neumático.</strong> Dice lo que el coche lleva ahora, que no siempre es lo que debería llevar.</li>
+</ol>
+<p>Buscar solo por marca y modelo no basta: un mismo coche puede salir de fábrica con dos o tres medidas según el motor y el acabado. Un buscador por modelo orienta, pero confirma siempre el resultado con tu ficha.</p>
+
+<h2>Cómo leer la medida: 205/55 R16 91V</h2>
+<div class="table-wrap"><table>
+<tr><th>Parte</th><th>Qué significa</th></tr>
+<tr><td><strong>205</strong></td><td>Anchura nominal del neumático, en milímetros</td></tr>
+<tr><td><strong>55</strong></td><td>Perfil: la altura del flanco es el 55 % de la anchura</td></tr>
+<tr><td><strong>R</strong></td><td>Construcción radial, la de casi todos los turismos</td></tr>
+<tr><td><strong>16</strong></td><td>Diámetro de la llanta, en pulgadas</td></tr>
+<tr><td><strong>91</strong></td><td>Índice de carga: 615 kg por neumático</td></tr>
+<tr><td><strong>V</strong></td><td>Código de velocidad: hasta 240 km/h</td></tr>
+</table></div>
+<p>Si además lees <strong>XL</strong> o <em>Extra Load</em>, es un neumático reforzado: con la misma medida soporta más peso, a una presión mayor. Si tu ficha pide un índice que solo existe en versión reforzada, tendrás que comprarla así.</p>
+
+<h2>Índice de carga: cuántos kilos aguanta</h2>
+<div class="table-wrap"><table>
+<tr><th>Índice</th><th>Kilos por neumático</th><th>Índice</th><th>Kilos por neumático</th></tr>
+<tr><td>82</td><td>475</td><td>94</td><td>670</td></tr>
+<tr><td>84</td><td>500</td><td>95</td><td>690</td></tr>
+<tr><td>86</td><td>530</td><td>97</td><td>730</td></tr>
+<tr><td>88</td><td>560</td><td>98</td><td>750</td></tr>
+<tr><td>91</td><td>615</td><td>100</td><td>800</td></tr>
+<tr><td>92</td><td>630</td><td>103</td><td>875</td></tr>
+</table></div>
+
+<h2>Código de velocidad</h2>
+<div class="table-wrap"><table>
+<tr><th>Letra</th><th>Velocidad máxima</th><th>Letra</th><th>Velocidad máxima</th></tr>
+<tr><td>Q</td><td>160 km/h</td><td>V</td><td>240 km/h</td></tr>
+<tr><td>S</td><td>180 km/h</td><td>W</td><td>270 km/h</td></tr>
+<tr><td>T</td><td>190 km/h</td><td>Y</td><td>300 km/h</td></tr>
+<tr><td>H</td><td>210 km/h</td><td></td><td></td></tr>
+</table></div>
+<p>La H va entre la T y la V, fuera del orden alfabético: es un despiste habitual al comparar neumáticos. En carga y en velocidad puedes montar un valor igual o superior al de la ficha, nunca inferior.</p>
+
+<h2>La fecha de fabricación</h2>
+<p>Al final del código <strong>DOT</strong> del flanco hay cuatro cifras: las dos primeras son la semana y las dos últimas, el año. <strong>2325</strong> significa semana 23 de 2025. Míralo si compras neumáticos de segunda mano o un coche con pocos kilómetros: la goma envejece aunque quede dibujo.</p>
+
+<h2>Lo que revisan en la ITV</h2>
+<ul class="check">
+<li>Que la medida, el índice de carga y el código de velocidad correspondan a la ficha o sean equivalentes.</li>
+<li>Que los dos neumáticos de un mismo eje sean del mismo tamaño y construcción.</li>
+<li>Que no haya cortes, deformaciones ni cables a la vista, y que el dibujo llegue al mínimo de 1,6 mm.</li>
+<li>Que el neumático no roce con otras piezas y esté bien montado.</li>
+<li>Que el sistema de control de presión, si el coche lo lleva, funcione.</li>
+</ul>
+
+<h2>¿Y si el coche lleva otra medida?</h2>
+<p>Si acabas de comprar un coche usado y el flanco no coincide con la ficha, no tiene por qué ser ilegal. Compara las dos medidas en la <a href="/?tab=itv#sec-itv">calculadora de equivalencias</a>: si el diámetro se separa menos de un 3 % y los índices son iguales o superiores, puede ser un neumático equivalente. Tienes los requisitos completos en la guía de <a href="/guias/neumaticos-equivalentes-itv.html">neumáticos equivalentes en la ITV</a> y ejemplos ya calculados en la <a href="/guias/tabla-equivalencias-neumaticos.html">tabla de equivalencias</a>.</p>
+
+<h2>La presión correcta</h2>
+<p>Usa la de la pegatina o el manual, no la cifra «MAX» del flanco: esa es el límite del neumático, no la recomendada para tu coche. Mídela en frío, al menos una vez al mes y antes de un viaje con carga.</p>
+{_amazon("inflador+portatil+coche+manometro+digital", "Ver infladores portátiles con manómetro en Amazon")}
+
+<h2>Preguntas frecuentes</h2>
+<h3>¿Puedo saber la medida por la matrícula?</h3>
+<p>Algunas tiendas permiten buscar por matrícula y proponen medidas para esa versión del coche. Sirve como pista; antes de pagar, compáralas con el código L.2 de tu ficha.</p>
+<h3>¿Pueden ser distintos los neumáticos delanteros y traseros?</h3>
+<p>Entre ejes, sí: algunos coches llevan de fábrica medidas distintas delante y detrás. Lo que no puede cambiar es el tamaño dentro del mismo eje.</p>
+<h3>¿Tengo que cambiar los cuatro a la vez?</h3>
+<p>No es obligatorio, pero cámbialos al menos por parejas del mismo eje. En un coche con tracción total, consulta el manual: algunos fabricantes limitan la diferencia de desgaste entre ejes.</p>
+""",
+    ),
+    Guia(
+        slug="leer-codigo-averia-obd2",
+        titulo="Cómo leer un código de avería OBD2: qué significa cada letra y qué hacer después",
+        descripcion=(
+            "Dónde está el conector OBD2, cómo leer un código como P0420 paso a paso, qué lector necesitas y por "
+            "qué no conviene borrar los códigos justo antes de la ITV."
+        ),
+        entradilla=(
+            "Se enciende el testigo del motor y el coche parece ir bien. Con un lector sencillo puedes saber qué "
+            "ha registrado la centralita antes de ir al taller. El código no te dice qué pieza cambiar, pero sí "
+            "por dónde empezar a mirar."
+        ),
+        calculadora=("Consultar un código frecuente", "/?tab=preitv#sec-preitv"),
+        fuentes=(
+            "Directiva 98/69/CE (diagnóstico a bordo en turismos); normas ISO 15031-6 y SAE J2012 (estructura de los "
+            "códigos de avería); Real Decreto 920/2017, anexo I, apartado 8.2 (lectura del diagnóstico a bordo en la "
+            "ITV) y AECA-ITV"
+        ),
+        cuerpo=f"""
+<h2>Primero, el testigo: ¿puedo seguir circulando?</h2>
+<div class="table-wrap"><table>
+<tr><th>Lo que ves</th><th>Qué hacer</th></tr>
+<tr><td>Testigo del motor <strong>fijo</strong>, el coche va normal</td><td>Puedes conducir con suavidad, pero lee el código y revísalo pronto</td></tr>
+<tr><td>Testigo del motor <strong>parpadeando</strong></td><td>Suele indicar fallos de encendido que pueden dañar el catalizador: reduce la marcha y para en cuanto sea seguro</td></tr>
+<tr><td>Testigo <strong>rojo</strong> de aceite o de temperatura</td><td>Para en un lugar seguro y apaga el motor. No sigas para leer el código</td></tr>
+<tr><td>Pérdida de potencia, humo, olor a quemado o ruidos</td><td>No sigas circulando: llama a la asistencia</td></tr>
+</table></div>
+<p>El significado exacto de cada testigo está en el manual de tu coche.</p>
+
+<h2>¿Tiene mi coche conector OBD2?</h2>
+<p>En Europa, el sistema se llama EOBD y llegó con la Directiva 98/69/CE. Como regla práctica, lo llevan los turismos de <strong>gasolina desde 2001</strong> y los <strong>diésel desde 2004</strong>. Algunos modelos anteriores tienen el mismo conector, pero no siempre responden a un lector genérico.</p>
+<p>Es una toma de 16 contactos con forma de trapecio. Suele estar bajo el volante, a veces detrás de una tapa, junto a la caja de fusibles o en la consola central.</p>
+
+<h2>Leer el código paso a paso</h2>
+<ol class="check">
+<li>Aparca, apaga el motor y enchufa el lector en la toma.</li>
+<li>Pon el contacto. Muchos lectores funcionan sin arrancar el motor.</li>
+<li>Elige la lectura de códigos (<em>Read codes</em> o DTC).</li>
+<li><strong>Apunta todos los códigos</strong>, también los pendientes, y los datos congelados (<em>freeze frame</em>) si aparecen: guardan la temperatura, las revoluciones y la velocidad en el momento del fallo.</li>
+<li>Quita el contacto y desenchufa el lector.</li>
+</ol>
+<p>No consultes el lector ni el móvil mientras conduces. Y no dejes un adaptador enchufado siempre: puede gastar batería y, si es inalámbrico, deja abierto un acceso al coche.</p>
+
+<h2>Qué significa cada carácter</h2>
+<p>Un código tiene una letra y cuatro caracteres. Tomemos <strong>P0420</strong>:</p>
+<div class="table-wrap"><table>
+<tr><th>Posición</th><th>En P0420</th><th>Opciones</th></tr>
+<tr><td>1.ª: sistema</td><td><strong>P</strong>, motor y transmisión</td><td>P (motor y transmisión), B (carrocería), C (chasis: ABS, dirección), U (red de comunicación)</td></tr>
+<tr><td>2.ª: tipo</td><td><strong>0</strong>, genérico</td><td>En los P: 0 y 2 son comunes a todas las marcas, 1 es propio del fabricante y 3 se reparte entre ambos</td></tr>
+<tr><td>3.ª: zona</td><td><strong>4</strong>, control de emisiones</td><td>1 y 2: aire y combustible; 3: encendido; 4: emisiones; 5: velocidad y ralentí; 6: centralita; 7, 8 y 9: transmisión</td></tr>
+<tr><td>4.ª y 5.ª: fallo</td><td><strong>20</strong></td><td>El fallo concreto: aquí, eficiencia del catalizador por debajo del umbral</td></tr>
+</table></div>
+<p>Los que empiezan por <strong>P1</strong> cambian de una marca a otra. Búscalos junto a la marca, el modelo y el motor, porque el mismo número puede significar cosas distintas.</p>
+
+<h2>Códigos frecuentes y qué comprobar primero</h2>
+<div class="table-wrap"><table>
+<tr><th>Código</th><th>Qué detecta</th><th>Por dónde empezar</th></tr>
+<tr><td><strong>P0171</strong></td><td>Mezcla pobre (banco 1)</td><td>Entradas de aire, caudalímetro y presión de combustible</td></tr>
+<tr><td><strong>P0300</strong></td><td>Fallos de encendido en varios cilindros</td><td>Bujías, bobinas, inyección y compresión</td></tr>
+<tr><td><strong>P0401</strong></td><td>Caudal insuficiente de la EGR</td><td>Conductos, válvula, sensores y cableado</td></tr>
+<tr><td><strong>P0420</strong></td><td>Eficiencia baja del catalizador</td><td>Fugas de escape, sondas lambda y fallos de encendido, antes que el catalizador</td></tr>
+<tr><td><strong>P2002</strong></td><td>Eficiencia baja del filtro de partículas</td><td>Sensor de presión diferencial, fugas y condiciones de regeneración</td></tr>
+<tr><td><strong>P0299</strong></td><td>Presión del turbo por debajo de lo esperado</td><td>Manguitos, fugas y control del turbo</td></tr>
+</table></div>
+
+<h2>El error más caro: cambiar la pieza que nombra el código</h2>
+<p>La centralita detecta un valor fuera de rango, no una pieza rota. Un código de la sonda lambda puede venir de la sonda, de su cableado o de una fuga de escape que altera la lectura. Antes de comprar nada, busca el síntoma, revisa conectores y manguitos, y pide un diagnóstico si no lo ves claro. Si al final toca cambiar una pieza cara, compara en la calculadora de <a href="/?tab=desguace#sec-desguace">desguace o recambio nuevo</a>.</p>
+
+<h2>Borrar códigos y pasar la ITV</h2>
+<p>En los turismos <strong>Euro 5 y Euro 6</strong>, la estación también lee el sistema de diagnóstico a bordo. Una avería en el control de emisiones puede suponer un defecto grave y una inspección desfavorable.</p>
+<p>Borrar los códigos la víspera no arregla nada. El fallo vuelve si la causa sigue ahí y, además, el borrado reinicia los autodiagnósticos del coche, que necesitan varios trayectos para completarse; el lector de la estación puede verlo. Lo sensato es reparar, borrar, circular unos días con normalidad y volver a leer. Repasa el resto de puntos en la <a href="/?tab=preitv#sec-preitv">lista pre-ITV</a>.</p>
+
+<h2>Qué lector necesitas</h2>
+<ul class="check">
+<li><strong>Lector con pantalla:</strong> lee y borra códigos sin móvil ni aplicaciones. Es lo más sencillo para tener en casa.</li>
+<li><strong>Adaptador Bluetooth o wifi:</strong> funciona con una aplicación y muestra datos en directo. Comprueba que sea compatible con tu teléfono; con iPhone, muchos adaptadores Bluetooth clásicos no sirven.</li>
+<li><strong>Equipo multisistema:</strong> más caro. Hace falta para ABS, airbag o códigos propios de la marca, que un lector básico no suele leer.</li>
+</ul>
+<p>Antes de comprar, confirma que admite tu marca, motor y año.</p>
+{_amazon("lector+obd2+coche", "Ver lectores OBD2 en Amazon")}
+
+<h2>Preguntas frecuentes</h2>
+<h3>¿Un coche eléctrico tiene códigos OBD2?</h3>
+<p>Guarda averías, pero la norma EOBD se pensó para las emisiones de motores de combustión. Un lector genérico puede no mostrar nada útil: necesitarás uno compatible con ese modelo.</p>
+<h3>¿Y si el testigo se apaga solo?</h3>
+<p>El fallo puede ser intermitente. El código suele quedar guardado un tiempo, así que léelo igualmente.</p>
+<h3>¿Puedo leerlo gratis?</h3>
+<p>Algunos talleres y tiendas de recambios hacen una lectura básica gratis o a bajo precio. Pregunta antes si incluye el diagnóstico o solo la lectura del código.</p>
+""",
+    ),
 )
 
 ESTILO = """
@@ -814,17 +994,22 @@ def _json(texto: str) -> str:
 
 
 def _indice(dominio: str) -> str:
-    tarjetas = "".join(
-        f'<a class="card" href="/guias/{g.slug}.html"><strong>{escape(g.titulo)}</strong>'
-        f"<span>{escape(g.descripcion)}</span></a>"
-        for g in GUIAS
-    )
+    por_slug = {g.slug: g for g in GUIAS}
+    bloques = []
+    for clave, tema, guias in GUIAS_POR_TEMA:
+        tarjetas = "".join(
+            f'<a class="card" href="/guias/{slug}.html"><strong>{escape(por_slug[slug].titulo)}</strong>'
+            f"<span>{escape(por_slug[slug].descripcion)}</span></a>"
+            for slug, _, _ in guias
+        )
+        bloques.append(f'<h2 id="{clave}">{escape(tema)}</h2>\n<div class="lista-guias">{tarjetas}</div>')
+    temas = "\n".join(bloques)
     return f"""<section class="hero"><div class="wrap">
 <p class="eyebrow">Guías prácticas</p>
 <h1>Guías para entender los números de tu coche</h1>
-<p class="lead">Explicamos, con la normativa española delante, lo que hay detrás de cada calculadora: equivalencias de neumáticos con tabla de medidas, año de una matrícula, pasar el coche a GLP o GNC, caballos fiscales, coste de los viajes, qué motor compensa, nuevas energías, históricos y qué pasa cuando un vehículo pasa a ser del Estado.</p>
+<p class="lead">Explicamos, con la normativa española delante, lo que hay detrás de cada calculadora. Elige un tema: neumáticos, averías, combustible y motor, o matrículas y trámites.</p>
 </div></section>
-<section class="wrap"><div class="lista-guias">{tarjetas}</div>
+<section class="wrap">{temas}
 <p>¿Echas en falta alguna guía? Escríbenos desde <a href="/quienes-somos.html">Quiénes somos</a>.</p></section>"""
 
 
@@ -860,7 +1045,7 @@ def publicar_guias(output_dir: str, dominio: str, verificacion: str = "") -> lis
             f.write(aplicar_marca(html, f"guias/{g.slug}.html"))
         entradas.append((f"guias/{g.slug}.html", url, g.titulo))
     url = f"{dominio}/guias/"
-    html = _pagina("Guías prácticas", "Guías sobre neumáticos e ITV, caballos fiscales, coste de los viajes y elección de motor.",
+    html = _pagina("Guías prácticas", "Guías por temas: neumáticos e ITV, averías OBD2, combustible y elección de motor, matrículas y trámites.",
                    url, _indice(dominio), dominio, verificacion, tipo="website")
     with open(os.path.join(carpeta, "index.html"), "w", encoding="utf-8") as f:
         f.write(aplicar_marca(html, "guias/"))
