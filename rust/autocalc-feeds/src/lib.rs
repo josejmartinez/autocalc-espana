@@ -290,8 +290,8 @@ pub fn read_feed<R: Read>(
         };
 
         let tyre = match (get(pw), get(ph), get(pd)) {
-            // Cadenas y ruedas de repuesto llevan medida, pero no son neumáticos.
-            _ if is_tyre_accessory(title) => None,
+            // Llevan medida, pero no son neumáticos de coche ni de moto.
+            _ if excluded_from_tyres(title) => None,
             (Some(w), Some(h), Some(d)) => Some(TyreSpec {
                 width: w.parse().unwrap_or(0),
                 profile: h.parse().unwrap_or(0),
@@ -417,15 +417,16 @@ fn links_to_image(url: &str) -> bool {
         .any(|ext| path.ends_with(ext))
 }
 
-/// Productos que se venden por medida de neumático sin serlo: cadenas y fundas de nieve,
-/// y kits de rueda de repuesto (rueda completa de emergencia).
-fn is_tyre_accessory(title: &str) -> bool {
+/// Productos con medida de neumático que no van en un coche o una moto: cadenas y fundas de
+/// nieve, kits de rueda de repuesto (rueda completa de emergencia) y neumáticos de remolque.
+fn excluded_from_tyres(title: &str) -> bool {
     let t = title.to_lowercase();
     [
         "cadena",
         "funda de nieve",
         "fundas de nieve",
         "rueda de repuesto",
+        "remolque",
     ]
     .iter()
     .any(|w| t.contains(w))
@@ -438,7 +439,7 @@ pub fn infer_tyres_from_titles(offers: &mut [Offer], merchant: &str) -> usize {
         o.merchant == merchant
             && o.tyre.is_none()
             && o.price_eur >= PRECIO_MINIMO_NEUMATICO_EUR
-            && !is_tyre_accessory(&o.title)
+            && !excluded_from_tyres(&o.title)
     }) {
         if let Some(mut t) = parse_tyre_title(&o.title) {
             t.season = t.season.or_else(|| parse_season(&o.category));
@@ -910,11 +911,18 @@ mod tests {
         );
         let offers = read_feed(Network::Effinity, "norauto", csv.as_bytes()).unwrap();
         assert!(offers[0].tyre.is_none());
-        assert!(is_tyre_accessory(
+        assert!(excluded_from_tyres(
             "2 Cadenas Textiles Para Nieve Norauto Wintertex 3d Grip N3"
         ));
-        assert!(is_tyre_accessory(
+        assert!(excluded_from_tyres(
             "Kit Rueda De Repuesto Galleta Acero 125/70 R18 - Eurasteel M7"
+        ));
+        assert!(excluded_from_tyres("Neumático De Remolque 155/70r13"));
+        assert!(!excluded_from_tyres(
+            "Neumático Trazano Z-107 155/65 R14 75 T"
+        ));
+        assert!(!excluded_from_tyres(
+            "Neumático Moto Pirelli Diablo 180/55 R17"
         ));
         assert!(offers[1].tyre.is_some());
     }
