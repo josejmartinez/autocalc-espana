@@ -22,6 +22,7 @@ from carga_electrica import render_charge_page
 from guias import publicar_guias, publicar_pagina_texto
 from patrocinadores import ESTILO_TIENDAS, SECCIONES as SECCIONES_TIENDAS, activos as patrocinadores_activos, bloque_seccion
 from marca import BOTON_MENU, ESTILO_APP, ICONOS_HEAD, SCRIPT_MENU, logo_cabecera, menu_lateral, publicar_marca
+from medicion import script_clics
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
@@ -1393,6 +1394,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
     </div>
     </div>
     <script>__SCRIPT_MENU__</script>
+<script>__SCRIPT_CLICS__</script>
 
     <div id="cookie-banner" role="dialog" aria-label="Preferencias de privacidad" aria-live="polite" class="fixed bottom-0 inset-x-0 bg-slate-950/95 text-white p-4 border-t border-slate-800 z-50 hidden no-print">
         <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
@@ -2753,6 +2755,7 @@ def render_page(
             for sec in SECCIONES_TIENDAS
         },
         "__SCRIPT_MENU__": SCRIPT_MENU,
+        "__SCRIPT_CLICS__": script_clics(),
         "__PAGE_TITLE__": title,
         "__META_DESC__": meta_desc,
         "__CANONICAL_URL__": canonical,
@@ -2967,8 +2970,8 @@ def main():
 
     texto_privacidad = f"""
         <p><strong>1. Responsable:</strong> {titular_html}, NIF {nif_html}, con domicilio en {domicilio_html}. Contacto: {contacto_publico}. El sitio no tiene registro de usuarios ni formularios: solo trata datos de navegación si aceptas la analítica, con la finalidad de medir el uso del sitio y sobre la base de tu consentimiento, que puedes retirar en cualquier momento. Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo al correo de contacto, y reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>
-        <p><strong>2. Analítica:</strong> Google Analytics 4 (si está configurado) solo se carga tras aceptar expresamente la opción «Aceptar analítica». Si se elige «Rechazar analítica», la etiqueta no se carga; si se revoca una aceptación durante la visita, se envía la señal de denegación cuando procede y se intenta eliminar las cookies de Analytics accesibles desde este dominio. La elección se recuerda en el almacenamiento local del navegador.</p>
-        <p><strong>3. Cambiar la decisión:</strong> puede borrar su decisión con el botón «Cambiar mi decisión sobre cookies» de esta página o desde el enlace «Configurar cookies» del pie de las calculadoras; el aviso volverá a aparecer en la siguiente página que visite. Los enlaces a sitios de terceros se rigen también por las políticas de esos proveedores.</p>
+        <p><strong>2. Analítica:</strong> Google Analytics 4 (si está configurado) solo se carga tras aceptar expresamente la opción «Aceptar analítica». Si se elige «Rechazar analítica», la etiqueta no se carga. Si la aceptas, también se registra en qué tienda pulsas y desde qué página, para saber qué contenido resulta útil; no se envían los datos que escribes en las calculadoras. Si se revoca una aceptación durante la visita, se envía la señal de denegación cuando procede y se intenta eliminar las cookies de Analytics accesibles desde este dominio. La elección se recuerda en el almacenamiento local del navegador.</p>
+        <p><strong>3. Cambiar la decisión:</strong> puede borrar su decisión con el botón «Cambiar mi decisión sobre cookies» de esta página o desde el enlace «Configurar cookies» del pie de las calculadoras y las guías; el aviso volverá a aparecer en la siguiente página que visite. Los enlaces a sitios de terceros se rigen también por las políticas de esos proveedores.</p>
         <p><strong>4. Publicidad:</strong> Google AdSense no está activado en la configuración actual. Los espacios de publicidad directa solo se mostrarán cuando se configure una colaboración comercial concreta. AdSense no deberá habilitarse hasta disponer de aprobación, identificadores reales de bloques publicitarios e integración verificada de una CMP certificada por Google y compatible con el marco TCF para los territorios donde se exija.</p>
         <p><strong>5. Afiliación:</strong> {AMAZON_DISCLOSURE} {SITE_NAME} puede recibir comisiones por compras atribuidas a enlaces de afiliación sin coste adicional para el usuario. {affiliate_disclosure_for_other_merchants()} Las condiciones, precios, disponibilidad y tecnologías de seguimiento dependen de cada comercio y programa.</p>
     """
