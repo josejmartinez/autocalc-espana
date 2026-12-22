@@ -29,6 +29,12 @@ CANONICAL = f"{BASE}/resenas/"
 SITEMAP = PUBLIC / "sitemap.xml"
 REVIEWS_DIR = PUBLIC / "resenas"
 
+# Reseñas aprobadas y publicadas. Mientras no haya ninguna, la página se sirve con
+# noindex y fuera del sitemap: una sección «en preparación» no debe indexarse.
+REVIEWS: list[dict] = []
+INDEXABLE = bool(REVIEWS)
+ROBOTS = "index,follow,max-image-preview:large" if INDEXABLE else "noindex,follow"
+
 
 def render_page() -> str:
     title = "Reseñas y experiencias reales de productos para el coche | AutoCalc España"
@@ -44,7 +50,7 @@ def render_page() -> str:
 <title>{escape(title)}</title>
 <meta name="description" content="{escape(description, quote=True)}">
 <link rel="canonical" href="{escape(CANONICAL, quote=True)}">
-<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="robots" content="{ROBOTS}">
 <meta name="theme-color" content="#0f172a">
 <style>
 :root{{color-scheme:light;--ink:#0f172a;--muted:#475569;--line:#dbe3ee;--blue:#155eef;--bg:#f8fafc}}
@@ -99,7 +105,11 @@ def update_sitemap() -> None:
     root = tree.getroot()
     namespace = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
     locs = {node.text for node in root.findall(f".//{namespace}loc")}
-    if CANONICAL not in locs:
+    if not INDEXABLE:
+        for url in root.findall(f"{namespace}url"):
+            if url.findtext(f"{namespace}loc") == CANONICAL:
+                root.remove(url)
+    elif CANONICAL not in locs:
         url = ET.SubElement(root, f"{namespace}url")
         ET.SubElement(url, f"{namespace}loc").text = CANONICAL
     ET.register_namespace("", "http://www.sitemaps.org/schemas/sitemap/0.9")
@@ -130,7 +140,7 @@ def main() -> None:
             "disclose_free_samples_and_affiliate_links": True,
             "structured_data_only_for_visible_approved_reviews": True
         },
-        "reviews": []
+        "reviews": REVIEWS
     }
     (REVIEWS_DIR / "reviews.json").write_text(
         json.dumps(schema, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

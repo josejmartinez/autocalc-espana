@@ -46,7 +46,7 @@ def main():
     if not pages: errors.append("No se generaron páginas HTML.")
     for page in pages:
         html=page.read_text(encoding="utf-8"); p=AuditParser(); p.feed(html)
-        if not any("noindex" in value for value in p.robots): indexable_pages.add(page.name)
+        if not any("noindex" in value for value in p.robots): indexable_pages.add(page)
         link_count += len(p.links)
         for ident,n in Counter(p.ids).items():
             if n>1: errors.append(f"{page.name}: ID duplicado {ident!r}.")
@@ -93,7 +93,7 @@ def main():
                 if path.endswith("/"): path+="index.html"
                 if path.endswith((".html",".xml",".txt")) and path not in files: errors.append(f"Sitemap apunta a archivo inexistente: {url}")
             for page in pages:
-                if page.name in indexable_pages and page.name!="404.html":
+                if page in indexable_pages and page.name!="404.html":
                     rel=page.relative_to(PUBLIC).as_posix()
                     expected=base+("/" if rel=="index.html" else ("/"+page.parent.relative_to(PUBLIC).as_posix().rstrip("/")+"/" if page.name=="index.html" else "/"+rel))
                     if expected not in sitemap_urls: errors.append(f"{rel}: página indexable que no aparece en sitemap.")
