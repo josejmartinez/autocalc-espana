@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from html import escape
 
 from marca import GUIAS_POR_TEMA, aplicar_marca
+from medicion import BOTON_CONFIGURAR, aviso_consentimiento
 
 ACTUALIZADO = "diciembre de 2026"
 
@@ -928,9 +929,12 @@ footer{margin-top:46px;color:#cbd5e1;padding:26px 0;font-size:.9rem}footer a{col
 
 
 def _pagina(titulo: str, descripcion: str, url: str, cuerpo: str, dominio: str, verificacion: str,
-            tipo: str = "article") -> str:
+            tipo: str = "article", medir: bool = False) -> str:
     meta_verif = (f'<meta name="google-site-verification" content="{escape(verificacion, quote=True)}">'
                   if verificacion else "")
+    # Solo las guías miden visitas y clics; las páginas legales no cargan analítica.
+    configurar = f" · {BOTON_CONFIGURAR}" if medir else ""
+    aviso = aviso_consentimiento(dominio) if medir else ""
     return f"""<!doctype html>
 <html lang="es">
 <head>
@@ -955,9 +959,10 @@ def _pagina(titulo: str, descripcion: str, url: str, cuerpo: str, dominio: str, 
 {cuerpo}
 </main>
 <footer><div class="wrap">
-<p>AutoCalc España · <a href="/guias/">Guías</a> · <a href="/quienes-somos.html">Quiénes somos</a> · <a href="/aviso-legal.html">Aviso legal</a> · <a href="/privacidad-cookies.html">Privacidad y cookies</a></p>
+<p>AutoCalc España · <a href="/guias/">Guías</a> · <a href="/quienes-somos.html">Quiénes somos</a> · <a href="/aviso-legal.html">Aviso legal</a> · <a href="/privacidad-cookies.html">Privacidad y cookies</a>{configurar}</p>
 <p>Información orientativa. Comprueba siempre la ficha técnica de tu vehículo y la normativa vigente.</p>
 </div></footer>
+{aviso}
 </body>
 </html>
 """
@@ -1040,13 +1045,13 @@ def publicar_guias(output_dir: str, dominio: str, verificacion: str = "") -> lis
     entradas = []
     for g in GUIAS:
         url = f"{dominio}/guias/{g.slug}.html"
-        html = _pagina(g.titulo, g.descripcion, url, _articulo(g, dominio), dominio, verificacion)
+        html = _pagina(g.titulo, g.descripcion, url, _articulo(g, dominio), dominio, verificacion, medir=True)
         with open(os.path.join(carpeta, f"{g.slug}.html"), "w", encoding="utf-8") as f:
             f.write(aplicar_marca(html, f"guias/{g.slug}.html"))
         entradas.append((f"guias/{g.slug}.html", url, g.titulo))
     url = f"{dominio}/guias/"
     html = _pagina("Guías prácticas", "Guías por temas: neumáticos e ITV, averías OBD2, combustible y elección de motor, matrículas y trámites.",
-                   url, _indice(dominio), dominio, verificacion, tipo="website")
+                   url, _indice(dominio), dominio, verificacion, tipo="website", medir=True)
     with open(os.path.join(carpeta, "index.html"), "w", encoding="utf-8") as f:
         f.write(aplicar_marca(html, "guias/"))
     entradas.insert(0, ("guias/index.html", url, "Guías prácticas de AutoCalc España"))
