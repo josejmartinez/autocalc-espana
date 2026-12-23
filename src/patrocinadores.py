@@ -143,7 +143,7 @@ def bloque_seccion(seccion: str, lista: list[Patrocinador], publisher_id: str) -
     for p in elegidos:
         tarjetas.append(
             f'<a class="ac-tienda" href="{escape(enlace(p, publisher_id), quote=True)}" target="_blank" '
-            f'rel="nofollow sponsored noopener noreferrer" data-patrocinador="{p.clave}">'
+            f'rel="nofollow sponsored noopener" data-patrocinador="{p.clave}">'
             f'<strong>{escape(p.titulo)}</strong><span>{escape(p.texto)}</span>'
             f'<em>{escape(p.llamada)} →</em><small>Enlace de afiliado · puede generar comisión</small></a>'
         )

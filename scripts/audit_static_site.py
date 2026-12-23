@@ -70,7 +70,9 @@ def main():
             u=urlsplit(href)
             if attrs.get("target","").lower()=="_blank" and u.scheme in ("http","https"):
                 rel=set(attrs.get("rel","").lower().split())
-                if not {"noopener","noreferrer"}.issubset(rel): errors.append(f"{page.name}: target=_blank sin noopener/noreferrer: {href[:140]}")
+                if "noopener" not in rel: errors.append(f"{page.name}: target=_blank sin noopener: {href[:140]}")
+                # Amazon y las redes de afiliación necesitan ver desde qué web llega el clic.
+                if "sponsored" in rel and "noreferrer" in rel: errors.append(f"{page.name}: enlace de afiliado con noreferrer: {href[:140]}")
             if u.scheme in ("http","https") and (u.hostname or "").lower()!=urlsplit(base).hostname: continue
             if u.scheme and u.scheme not in ("http","https"): continue
             path=unquote(u.path).lstrip("/") or "index.html"

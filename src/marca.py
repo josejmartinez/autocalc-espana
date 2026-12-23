@@ -31,6 +31,36 @@ def logo_cabecera(clases: str = "w-8 h-8 sm:w-9 sm:h-9") -> str:
     return f'<img src="/favicon.svg" alt="" width="36" height="36" class="shrink-0 {clases}">'
 
 
+def hoja_estilos() -> tuple[str, str]:
+    """(nombre publicado, contenido) de la hoja de estilos de las calculadoras.
+
+    Se compila con scripts/compilar_estilos.sh y se sirve desde el propio dominio: antes la
+    generaba cdn.tailwindcss.com en cada visita, más lenta y con una conexión a un tercero
+    antes de que el visitante eligiera nada. El nombre lleva la huella para poder guardarla en caché.
+    """
+    import hashlib
+
+    ruta = os.path.join(os.path.dirname(os.path.abspath(__file__)), "estilos", "tailwind.css")
+    with open(ruta, encoding="utf-8") as f:
+        css = f.read()
+    return f"calculadoras.{hashlib.sha256(css.encode()).hexdigest()[:10]}.css", css
+
+
+def enlace_estilos() -> str:
+    return f'<link rel="stylesheet" href="/estilos/{hoja_estilos()[0]}">'
+
+
+def publicar_estilos(output_dir: str) -> str:
+    nombre, css = hoja_estilos()
+    destino = os.path.join(output_dir, "estilos")
+    os.makedirs(destino, exist_ok=True)
+    for viejo in os.listdir(destino):
+        os.remove(os.path.join(destino, viejo))
+    with open(os.path.join(destino, nombre), "w", encoding="utf-8") as f:
+        f.write(css)
+    return nombre
+
+
 def publicar_marca(output_dir: str) -> None:
     """Escribe favicon.svg, el icono recto y el icono PNG para el móvil."""
     with open(os.path.join(output_dir, "favicon.svg"), "w", encoding="utf-8") as f:
@@ -215,7 +245,7 @@ font-size:13px;font-weight:700;line-height:1.2;text-decoration:none}
 @media (prefers-reduced-motion:reduce){.ac-menu{transition:none}}
 @media print{.ac-topbar,.ac-menu,.ac-recomendado,.ac-velo{display:none!important}.ac-shell{display:block}}
 .ac-precio{display:inline-flex;align-items:center;justify-content:center;min-width:78px;padding:8px 10px;background:var(--ac-tinta);color:#fff!important;
-font-weight:900;font-size:13px;text-decoration:none;border:1px solid var(--ac-tinta)}
+font-weight:900;font-size:13px;font-family:inherit;text-decoration:none;border:1px solid var(--ac-tinta);cursor:pointer}
 .ac-precio:hover{background:var(--ac-cielo-texto);border-color:var(--ac-cielo-texto)}
 """
 

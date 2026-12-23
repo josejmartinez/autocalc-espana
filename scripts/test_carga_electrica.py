@@ -56,8 +56,11 @@ def main() -> int:
         if marker.casefold() not in searchable:
             raise AssertionError("Falta un elemento esperado en la guía/calc eléctrica: " + marker)
 
-    if "adsbygoogle.js?client=ca-pub-1754459878527476" not in page:
-        raise AssertionError("La nueva página no mantiene el script de verificación de AdSense del sitio.")
+    # La verificación de AdSense va en una etiqueta; el script de anuncios no puede cargarse sin CMP ni permiso.
+    if 'name="google-adsense-account" content="ca-pub-1754459878527476"' not in page:
+        raise AssertionError("La página no mantiene la etiqueta de verificación de AdSense.")
+    if "adsbygoogle.js" in page:
+        raise AssertionError("La página carga AdSense sin tener los anuncios activados.")
     if "carga-vehiculo-electrico.html" not in (PUBLIC / "index.html").read_text(encoding="utf-8"):
         raise AssertionError("La portada no enlaza a la guía de carga eléctrica.")
     if "carga-vehiculo-electrico.html" not in (PUBLIC / "sitemap.xml").read_text(encoding="utf-8"):

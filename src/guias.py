@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from html import escape
 
+from catalogo import HITOS_MATRICULA
 from marca import GUIAS_POR_TEMA, aplicar_marca
 from medicion import BOTON_CONFIGURAR, aviso_consentimiento
 
@@ -33,12 +34,7 @@ class Guia:
 # ---- Datos calculados para las guías con tablas ----
 
 _ALFABETO_MATRICULA = "BCDFGHJKLMNPRSTVWXYZ"
-# Mismos puntos de referencia que la calculadora de matrículas (índice de la serie, año decimal).
-_HITOS_MATRICULA = (
-    (0, 2000.72), (400, 2002.83), (800, 2004.73), (1200, 2006.41), (1600, 2008.12), (2000, 2010.97),
-    (2400, 2014.84), (2800, 2017.47), (3200, 2019.68), (3387, 2021.04), (3522, 2022.04), (3652, 2023.04),
-    (3801, 2024.04), (3961, 2025.04), (4000, 2025.29), (4132, 2025.99), (4228, 2026.48), (4284, 2026.79),
-)
+_HITOS_MATRICULA = HITOS_MATRICULA  # los mismos que usa la calculadora
 
 
 def _letras_de_indice(indice: int) -> str:
@@ -55,7 +51,7 @@ def _indice_en_fecha(anio: float) -> int | None:
 
 def _tabla_matriculas() -> str:
     filas = []
-    for anio in range(2001, 2027):
+    for anio in range(2001, 2100):
         indice = _indice_en_fecha(float(anio))
         if indice is None:
             continue
@@ -106,7 +102,7 @@ def _amazon(busqueda: str, texto: str) -> str:
     cfg = _j.load(open(_o.path.join(_o.path.dirname(_o.path.dirname(_o.path.abspath(__file__))), "config.json"), encoding="utf-8"))
     tag = cfg.get("amazon_tag", "")
     url = f"https://www.amazon.es/s?k={busqueda}" + (f"&tag={tag}" if tag else "")
-    return (f'<p><a class="cta" href="{escape(url, quote=True)}" target="_blank" rel="nofollow sponsored noopener noreferrer">{escape(texto)} →</a>'
+    return (f'<p><a class="cta" href="{escape(url, quote=True)}" target="_blank" rel="nofollow sponsored noopener">{escape(texto)} →</a>'
             '<br><small>Enlace de afiliado de Amazon · puede generar comisión</small></p>')
 
 

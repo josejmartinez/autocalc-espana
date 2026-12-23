@@ -1,18 +1,24 @@
 # Puesta en marcha de AutoCalc España
 
-Última revisión: 7 de diciembre de 2026.
+Última revisión: 23 de diciembre de 2026.
 
 Esta lista recoge lo que queda pendiente para monetizar autocalc.es. Cada paso indica quién lo hace: **tú** (en un panel externo) o **el repositorio** (se hace solo al hacer push).
 
 ## 1. Afiliados
 
-### Estado (7 de diciembre de 2026)
+### Estado (23 de diciembre de 2026)
 
 | Comercio | Red | Configuración | Estado |
 | --- | --- | --- | --- |
 | AUTODOC ES | Awin (awinmid 120163) | `awin_advertiser_ids.autodoc` | Activo en todos los enlaces a autodoc.es |
 | Norauto ES | Effinity (id_compteur 23335562) | `affiliate_link_templates.norauto` | Activo en todos los enlaces a norauto.es |
 | EVDANCE | Awin (awinmid 67740) | `affiliate_link_templates.evdance` | Ya estaba activo |
+| Neumaticos ES | Awin (awinmid 11552) | `awin_advertiser_ids.neumaticoses` | Activo: precios diarios y enlace a la medida |
+| Motoblouz ES | Effinity (id_compteur 23335564) | `affiliate_link_templates.motoblouz` | Activo |
+| Tirendo, neumaticos-online.es, neumaticosdemoto.es, Ottocast | Awin | `awin_programas_aprobados` o la API de Awin | Activos en su sección |
+| Amazon | Afiliados de Amazon | `amazon_tag` | Activo; necesita 3 ventas para no cerrar la cuenta |
+
+**Antes de cambiar la dirección de una tienda, ábrela.** Del 7 al 23 de diciembre los enlaces de Norauto por medida llevaron a un error 404. `scripts/test_enlaces_tiendas.py` tiene la lista de direcciones comprobadas y falla si aparece otra.
 
 Notas de las condiciones de cada programa:
 
@@ -25,7 +31,6 @@ Notas de las condiciones de cada programa:
 - **Awin:** añade `"comercio": "awinmid"` en `awin_advertiser_ids`. El awinmid es el «Identificador» que aparece en la ficha del anunciante.
 - **Effinity u otra red:** genera un deeplink en el panel, sustituye la URL de destino por `{destination}` y pega el resultado en `affiliate_link_templates`.
 - El comercio tiene que estar en `AFFILIATE_PARTNER_DOMAINS` (`src/build.py`).
-- Pendiente: **Neumaticos ES** (Awin 11552) y **Motoblouz ES** (Effinity) están aprobados, pero la web no los enlaza todavía.
 
 ### Amazon
 
@@ -50,12 +55,20 @@ Hecho el 7 de diciembre de 2026.
 
 ## 3. Search Console, AdSense y legal
 
-Pendiente desde `MONETIZACION-Y-SEARCH-CONSOLE.md`:
+- [x] Propiedad en Search Console y sitemap enviado (22 de diciembre).
+- [x] Aviso legal con la identidad completa del titular.
+- [x] Política de privacidad con base jurídica, plazos, destinatarios y tabla de cookies (23 de diciembre).
+- [ ] AdSense: datos de pago y resultado de la revisión (punto 1 bis).
 
-- [ ] Propiedad de dominio `autocalc.es` en Search Console (TXT en Piensa Solutions) y envío del sitemap.
-- [ ] URL del flujo de GA4 actualizada a `https://autocalc.es`.
-- [ ] Aviso legal con la identidad completa del titular (nombre/NIF o razón social, contacto).
-- [ ] Solicitud de AdSense. Cuando la aprueben: integrar una CMP certificada por Google (TCF v2.2). Después, poner `google_certified_cmp_configured` y `adsense_ads_enabled` a `true` y rellenar `adsense_slots`.
+## 3 bis. Datos que hay que revisar a mano
+
+Están en `src/catalogo.py`, cada uno con su fecha:
+
+- **Última serie de matrícula** (`HITOS_MATRICULA` y `ULTIMA_SERIE_MATRICULA`): una vez al mes. Si se retrasa, la calculadora dice «posterior al…» en vez de inventar una fecha.
+- **Precio de partida de los carburantes** (`PRECIO_GASOLINA_95`, `PRECIO_GASOLEO_A`): cuando se mueva más de 5 céntimos.
+- **Impuesto de matriculación** (`IEDMT_TIPO_ALTO_AUTONOMICO`): cada enero, con la tabla de la Agencia Tributaria.
+
+Si añades una clase de estilo nueva, ejecuta `scripts/compilar_estilos.sh`; `scripts/test_estilos.py` avisa si falta.
 
 ## 4. Tráfico desde Contaller
 

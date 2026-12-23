@@ -7,7 +7,7 @@ import json
 import os
 from html import escape
 
-from marca import BOTON_MENU, ESTILO_APP, ICONOS_HEAD, SCRIPT_MENU, logo_cabecera, menu_lateral
+from marca import BOTON_MENU, ESTILO_APP, ICONOS_HEAD, SCRIPT_MENU, enlace_estilos, logo_cabecera, menu_lateral
 
 
 EV_PAGE = r"""<!DOCTYPE html>
@@ -25,7 +25,6 @@ EV_PAGE = r"""<!DOCTYPE html>
   <meta property="og:url" content="__CANONICAL__">
   __ICONOS_MARCA__
   __VERIFY_TAG__
-  <script src="https://cdn.tailwindcss.com"></script>
   __ADSENSE_HEAD__
   <script type="application/ld+json">__SCHEMA__</script>
   <style>
@@ -44,6 +43,7 @@ EV_PAGE = r"""<!DOCTYPE html>
   main section[class*="rounded"],main div[class*="rounded"]{border-radius:0!important}
   .field{border-radius:0}
   </style>
+  __HOJA_ESTILOS__
 </head>
 <body class="min-h-screen font-sans">
 <a class="ac-saltar" href="#contenido">Saltar al contenido</a>
@@ -264,7 +264,7 @@ __MENU_LATERAL__
         
       </article>
     </div>
-    <a href="__EVDANCE_STORE_URL__" target="_blank" rel="sponsored nofollow noopener noreferrer" class="mt-5 inline-flex rounded-lg bg-amber-500 px-5 py-3 text-sm font-bold text-slate-950 hover:bg-amber-400">Ver cargadores en la tienda EVDANCE ↗</a>
+    <a href="__EVDANCE_STORE_URL__" target="_blank" rel="sponsored nofollow noopener" class="mt-5 inline-flex rounded-lg bg-amber-500 px-5 py-3 text-sm font-bold text-slate-950 hover:bg-amber-400">Ver cargadores en la tienda EVDANCE ↗</a>
     <p class="mt-4 text-xs leading-5 text-slate-500">La inclusión comercial no certifica la compatibilidad ni sustituye una evaluación de la instalación por un profesional cualificado. Precios y disponibilidad pueden cambiar.</p>
   </section>
 
@@ -528,6 +528,7 @@ def render_charge_page(
                 page = page[:product_start] + page[product_end:]
     replacements = {
         "__CANONICAL__": escape(canonical, quote=True),
+        "__HOJA_ESTILOS__": enlace_estilos(),
         "__ICONOS_MARCA__": ICONOS_HEAD,
         "__LOGO_CABECERA__": logo_cabecera("w-9 h-9"),
         "__BOTON_MENU__": BOTON_MENU,
