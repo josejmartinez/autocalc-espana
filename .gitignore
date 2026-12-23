@@ -15,5 +15,8 @@ data/*
 # Índices de catálogos de afiliados: pequeños y publicados (los genera feeds.yml)
 !data/feeds/
 
+# Emulador local de Cloudflare
+.wrangler/
+
 # Rust
 rust/target/

@@ -27,7 +27,7 @@ from guias import publicar_guias, publicar_pagina_texto
 from recambios import AHORRO_MINIMO, TARIFA_INDEPENDIENTE, TARIFA_OFICIAL, datos_piezas, opciones_piezas
 from patrocinadores import ESTILO_TIENDAS, SECCIONES as SECCIONES_TIENDAS, activos as patrocinadores_activos, bloque_seccion
 from marca import (
-    BOTON_COMPARTIR, BOTON_MENU, ESTILO_APP, ICONOS_HEAD, SCRIPT_MENU, enlace_estilos, logo_cabecera, menu_lateral,
+    BOTON_COMPARTIR, BOTON_MENU, CALCULADORAS, ESTILO_APP, ICONOS_HEAD, SCRIPT_MENU, enlace_estilos, logo_cabecera, menu_lateral,
     publicar_estilos, publicar_marca, tira_calculadoras,
 )
 from medicion import script_clics
@@ -2819,7 +2819,7 @@ def write_legacy_redirect(filename, destination):
     """Sustituye una página antigua por una redirección a la portada con los datos rellenos.
 
     Las variantes (medidas, modelos, rutas, zonas) repetían el 90-99 % de la portada y Search
-    Console las trataba como duplicadas. En Vercel la redirección es un 301 (vercel.json); este
+    Console las trataba como duplicadas. En el alojamiento la redirección es un 301 (vercel.json y public/_redirects); este
     fichero cubre cualquier otro alojamiento y nunca se indexa.
     """
     if not destination.startswith("/"):
@@ -3196,7 +3196,7 @@ def main():
         </table></div>
         <h2>3. Quién más recibe datos</h2>
         <ul class="check">
-            <li><strong>Vercel Inc.</strong> (Estados Unidos) aloja la web como encargado del tratamiento.</li>
+            <li><strong>Vercel Inc.</strong> y <strong>Cloudflare, Inc.</strong> (Estados Unidos) alojan la web como encargados del tratamiento. Estamos pasando de la primera a la segunda.</li>
             <li><strong>Google Ireland Limited</strong> presta Google Analytics, solo si aceptas la analítica. Puede tratar datos en Estados Unidos.</li>
             <li><strong>Ministerio (Geoportal de Gasolineras):</strong> al abrir «Viajes y gasolineras», tu navegador le pide directamente los precios del municipio que elijas, así que recibe tu dirección IP.</li>
             <li><strong>Tiendas y redes de afiliación:</strong> solo si pulsas uno de sus enlaces. Lo explicamos en el punto 5.</li>
@@ -3250,6 +3250,17 @@ def main():
         f"Quién hace {SITE_NAME}, cómo trabajamos y cómo se mantiene el sitio.",
         "Quién hace AutoCalc España y cómo trabajamos.",
         texto_quienes + aviso_afiliacion_texto(), DOMINIO, GOOGLE_SITE_VERIFICATION
+    )
+    # Dirección que no existe: el alojamiento la sirve con el código 404. No va en el sitemap.
+    publicar_pagina_texto(
+        OUTPUT_DIR, "404.html", "Página no encontrada",
+        "La dirección que buscas no existe o ha cambiado.",
+        "La dirección no existe o ha cambiado. Prueba con una de estas calculadoras.",
+        '<ul class="check">' + "".join(
+            f'<li><a href="/?tab={clave}#sec-{clave}">{escape(texto)}</a></li>' for clave, texto, _ in CALCULADORAS
+        ) + '<li><a href="/guias/">Todas las guías</a></li></ul>'
+        + aviso_afiliacion_texto(),
+        DOMINIO, robots="noindex,follow"
     )
     for archivo, url_guia, titulo_guia in publicar_guias(
         OUTPUT_DIR, DOMINIO, GOOGLE_SITE_VERIFICATION, script_anuncios=SCRIPT_ADSENSE, anuncio=render_ad_slot("guia")

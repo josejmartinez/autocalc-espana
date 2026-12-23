@@ -2,7 +2,7 @@
 # Compila src/estilos/tailwind.css con las clases que usan las calculadoras.
 #
 # Solo hace falta cuando se añade una clase nueva: scripts/test_estilos.py avisa. El resultado
-# se guarda en el repositorio, así que la web se genera en Vercel sin instalar nada.
+# se guarda en el repositorio, así que la web se genera en el alojamiento sin instalar nada.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 src/build.py >/dev/null
