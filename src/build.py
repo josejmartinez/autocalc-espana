@@ -27,8 +27,8 @@ from guias import publicar_guias, publicar_pagina_texto
 from recambios import AHORRO_MINIMO, TARIFA_INDEPENDIENTE, TARIFA_OFICIAL, datos_piezas, opciones_piezas
 from patrocinadores import ESTILO_TIENDAS, SECCIONES as SECCIONES_TIENDAS, activos as patrocinadores_activos, bloque_seccion
 from marca import (
-    BOTON_MENU, ESTILO_APP, ICONOS_HEAD, SCRIPT_MENU, enlace_estilos, logo_cabecera, menu_lateral, publicar_estilos,
-    publicar_marca,
+    BOTON_COMPARTIR, BOTON_MENU, ESTILO_APP, ICONOS_HEAD, SCRIPT_MENU, enlace_estilos, logo_cabecera, menu_lateral,
+    publicar_estilos, publicar_marca, tira_calculadoras,
 )
 from medicion import script_clics
 
@@ -264,7 +264,7 @@ def apply_affiliate_links(markup, templates=None, fixed_deeplinks=None):
             attrs += " " + new_rel
 
         if is_affiliate and "Enlace de afiliado" not in body:
-            body += '<span class="autocalc-affiliate-label block mt-1 text-[9px] font-semibold opacity-75">Enlace de afiliado · puede generar comisión</span>'
+            body += '<span class="autocalc-affiliate-label block mt-1 text-[11px] font-semibold">Enlace de afiliado · puede generar comisión</span>'
 
         return "<a" + attrs + ">" + body + "</a>"
 
@@ -290,7 +290,8 @@ def affiliate_disclosure_for_other_merchants():
         "si alguno no está configurado, su enlace no se muestra."
     )
 
-DIRECT_AD_SLOT_NAMES = ("sidebar_left", "sidebar_right", "inline")
+# inline: bajo la calculadora abierta. guia: dentro de cada guía, a mitad y al final.
+DIRECT_AD_SLOT_NAMES = ("sidebar_left", "sidebar_right", "inline", "guia")
 DIRECT_AD_SLOTS = CFG.get("direct_ad_slots", {})
 ADSENSE_SLOT_IDS = CFG.get("adsense_slots", {})
 if not isinstance(DIRECT_AD_SLOTS, dict):
@@ -381,7 +382,7 @@ def render_ad_slot(slot_name, direct_slots=None, adsense_slots=None):
         body_html = f'<p class="mt-2 text-xs text-slate-600 leading-relaxed">{body}</p>' if body else ""
         return (
             f'<aside class="{wrapper_class}" aria-label="Publicidad de {advertiser}">'
-            '<p class="text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-2">Publicidad</p>'
+            '<p class="text-[11px] uppercase tracking-wider text-slate-500 font-bold mb-2">Publicidad</p>'
             f'<a data-autocalc-paid-ad="true" href="{target_url}" target="_blank" '
             'rel="sponsored nofollow noopener" '
             'class="block bg-white border border-slate-200 rounded-xl p-3 shadow-sm hover:shadow-md transition">'
@@ -392,12 +393,13 @@ def render_ad_slot(slot_name, direct_slots=None, adsense_slots=None):
 
     slot_id = str(selected_adsense_slots.get(slot_name, "") or "").strip()
     if ADSENSE_ADS_ENABLED and ADSENSE_CLIENT and GOOGLE_CERTIFIED_CMP_CONFIGURED and slot_id:
-        ad_style = "display:block;min-height:100px;width:100%;"
+        # La altura se reserva para que la página no salte al llegar el anuncio.
+        ad_style = "display:block;min-height:280px;width:100%;"
         if slot_name.startswith("sidebar_"):
             ad_style = "display:block;min-height:280px;width:100%;"
         return (
             f'<aside class="{wrapper_class}" aria-label="Publicidad">'
-            '<p class="text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-2">Publicidad</p>'
+            '<p class="text-[11px] uppercase tracking-wider text-slate-500 font-bold mb-2">Publicidad</p>'
             f'<ins class="adsbygoogle" style="{ad_style}" data-ad-client="{escape(ADSENSE_CLIENT, quote=True)}" '
             f'data-ad-slot="{escape(slot_id, quote=True)}" data-ad-format="auto" data-full-width-responsive="true"></ins>'
             '<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>'
@@ -422,13 +424,13 @@ def render_affiliate_sidebar(slot_name, partner, headline, body, destination, te
     atributo_solo = f' data-solo="{escape(solo, quote=True)}"' if solo else ""
     return (
         f'<aside class="{wrapper_class}"{atributo_solo} aria-label="Enlace afiliado de {safe_headline}">'
-        '<p class="text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-2">Recomendación comercial</p>'
+        '<p class="text-[11px] uppercase tracking-wider text-slate-500 font-bold mb-2">Recomendación comercial</p>'
         f'<a href="{href}" target="_blank" rel="sponsored nofollow noopener" '
         'class="block bg-white border border-slate-200 rounded-xl p-3 shadow-sm hover:shadow-md transition">'
         f'<span class="block text-sm font-extrabold text-slate-900">{safe_headline}</span>'
         f'<p class="mt-2 text-xs text-slate-600 leading-relaxed">{safe_body}</p>'
         '<span class="block mt-3 text-xs font-bold text-amber-700">Consultar oferta →</span>'
-        '<span class="autocalc-affiliate-label block mt-1 text-[9px] font-semibold text-slate-500">Enlace de afiliado · puede generar comisión</span>'
+        '<span class="autocalc-affiliate-label block mt-1 text-[11px] font-semibold text-slate-500">Enlace de afiliado · puede generar comisión</span>'
         '</a></aside>'
     )
 
@@ -548,7 +550,7 @@ def generar_tabla_equivalencias_html(a_orig, p_orig, l_orig):
                     </tr>""")
 
     return f"""
-    <div class="mt-8 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 relative overflow-x-auto">
+    <div class="mt-8 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 relative overflow-x-auto" tabindex="0" role="region" aria-label="Tabla de medidas, se desplaza en horizontal">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
             <div>
                 <h2 class="text-lg font-bold text-slate-900">Medidas candidatas para <span id="candidatas-medida">{a_orig}/{p_orig} R{l_orig}</span>, con precio de hoy</h2>
@@ -592,7 +594,6 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
     __GOOGLE_SITE_VERIFICATION_TAG__
     <style>
         .autocalc-ad-sidebar { display: none; }
-        .autocalc-ad-inline { width: 100%; max-width: 980px; margin: 1rem auto 1.5rem; padding: 0 1rem; }
         .autocalc-ad-sidebar .adsbygoogle { min-width: 1px; }
         @media (min-width: 1520px) {
             .autocalc-ad-sidebar { display: block; position: fixed; top: 170px; width: 150px; max-height: calc(100vh - 190px); overflow: auto; z-index: 20; }
@@ -720,7 +721,14 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
         main [class~="bg-blue-50"] { background-color: #e8eef2 !important; }
         @media (max-width: 640px) {
             main [class*="rounded"] { border-radius: 0 !important; }
+            /* Con menos de 16 px, el iPhone amplía la página al tocar un campo. */
+            main input[class~="text-xs"], main select[class~="text-xs"],
+            main input[class~="text-sm"], main select[class~="text-sm"] { font-size: 16px !important; }
         }
+        main [class~="text-slate-500"], main [class~="text-slate-400"] { color: #505c66 !important; }
+        main .bg-slate-800 [class~="text-slate-400"], main .bg-slate-900 [class~="text-slate-400"] { color: #cbd5e1 !important; }
+        main [class~="text-xs"] { font-size: .8125rem; line-height: 1.2rem; }
+        main [class~="text-[11px]"] { font-size: .75rem; }
     </style>
     __ADSENSE_HEAD__
     <script type="application/ld+json">
@@ -741,10 +749,12 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             <span class="ac-lema">Portal técnico del motor</span>
         </a>
         <div class="ac-acciones">
-            <button type="button" onclick="copiarEnlaceCalculo()" id="btn-compartir" class="ac-boton">Copiar enlace</button>
+            __BOTON_COMPARTIR__
             <button type="button" onclick="window.print()" class="ac-boton principal">Guardar PDF</button>
         </div>
     </header>
+
+    __TIRA_CALCULADORAS__
 
     <div id="ac-shell" class="ac-shell">
     __MENU_LATERAL__
@@ -758,9 +768,6 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">__H1_TITLE__</h1>
             <p class="text-sm text-slate-600 mt-1">__HERO_SUBTITLE__</p>
         </div>
-
-
-        __INLINE_AD_HTML__
 
         <!-- ==================== SECCIÓN 1: NEUMÁTICOS, EQUIVALENCIAS ITV Y OFFSET ET ==================== -->
         <section id="sec-itv" class="space-y-6">
@@ -786,21 +793,21 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                         <div class="grid grid-cols-3 gap-3 mb-3">
                             <div>
                                 <label for="ancho1" class="block text-xs text-slate-500 mb-1">Ancho (mm)</label>
-                                <input type="number" id="ancho1" value="__VAL_A1__" oninput="calcularITV()" class="w-full p-2 border rounded-lg text-center font-bold text-slate-900">
+                                <input type="number" inputmode="decimal" id="ancho1" value="__VAL_A1__" oninput="calcularITV()" class="w-full p-2 border rounded-lg text-center font-bold text-slate-900">
                             </div>
                             <div>
                                 <label for="perfil1" class="block text-xs text-slate-500 mb-1">Perfil (%)</label>
-                                <input type="number" id="perfil1" value="__VAL_P1__" oninput="calcularITV()" class="w-full p-2 border rounded-lg text-center font-bold text-slate-900">
+                                <input type="number" inputmode="decimal" id="perfil1" value="__VAL_P1__" oninput="calcularITV()" class="w-full p-2 border rounded-lg text-center font-bold text-slate-900">
                             </div>
                             <div>
                                 <label for="llanta1" class="block text-xs text-slate-500 mb-1">Llanta (pulg.)</label>
-                                <input type="number" id="llanta1" value="__VAL_L1__" oninput="calcularITV()" class="w-full p-2 border rounded-lg text-center font-bold text-slate-900">
+                                <input type="number" inputmode="decimal" id="llanta1" value="__VAL_L1__" oninput="calcularITV()" class="w-full p-2 border rounded-lg text-center font-bold text-slate-900">
                             </div>
                         </div>
                         <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200/80">
                             <div>
                                 <label for="carga1" class="block text-xs text-slate-500 mb-1">Índice de carga</label>
-                                <input type="number" id="carga1" value="91" min="60" max="125" oninput="calcularITV()" class="w-full p-1.5 border rounded-lg text-center text-xs font-semibold">
+                                <input type="number" inputmode="decimal" id="carga1" value="91" min="60" max="125" oninput="calcularITV()" class="w-full p-1.5 border rounded-lg text-center text-xs font-semibold">
                             </div>
                             <div>
                                 <label for="vel1" class="block text-xs text-slate-500 mb-1">Cód. velocidad</label>
@@ -830,21 +837,21 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                         <div class="grid grid-cols-3 gap-3 mb-3">
                             <div>
                                 <label for="ancho2" class="block text-xs text-slate-500 mb-1">Ancho (mm)</label>
-                                <input type="number" id="ancho2" value="__VAL_A2__" oninput="calcularITV()" class="w-full p-2 border rounded-lg text-center font-bold text-slate-900">
+                                <input type="number" inputmode="decimal" id="ancho2" value="__VAL_A2__" oninput="calcularITV()" class="w-full p-2 border rounded-lg text-center font-bold text-slate-900">
                             </div>
                             <div>
                                 <label for="perfil2" class="block text-xs text-slate-500 mb-1">Perfil (%)</label>
-                                <input type="number" id="perfil2" value="__VAL_P2__" oninput="calcularITV()" class="w-full p-2 border rounded-lg text-center font-bold text-slate-900">
+                                <input type="number" inputmode="decimal" id="perfil2" value="__VAL_P2__" oninput="calcularITV()" class="w-full p-2 border rounded-lg text-center font-bold text-slate-900">
                             </div>
                             <div>
                                 <label for="llanta2" class="block text-xs text-slate-500 mb-1">Llanta (pulg.)</label>
-                                <input type="number" id="llanta2" value="__VAL_L2__" oninput="calcularITV()" class="w-full p-2 border rounded-lg text-center font-bold text-slate-900">
+                                <input type="number" inputmode="decimal" id="llanta2" value="__VAL_L2__" oninput="calcularITV()" class="w-full p-2 border rounded-lg text-center font-bold text-slate-900">
                             </div>
                         </div>
                         <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200/80">
                             <div>
                                 <label for="carga2" class="block text-xs text-slate-500 mb-1">Índice de carga</label>
-                                <input type="number" id="carga2" value="91" min="60" max="125" oninput="calcularITV()" class="w-full p-1.5 border rounded-lg text-center text-xs font-semibold">
+                                <input type="number" inputmode="decimal" id="carga2" value="91" min="60" max="125" oninput="calcularITV()" class="w-full p-1.5 border rounded-lg text-center text-xs font-semibold">
                             </div>
                             <div>
                                 <label for="vel2" class="block text-xs text-slate-500 mb-1">Cód. velocidad</label>
@@ -871,7 +878,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                 </div>
 
                 <div id="res-itv" class="mt-6 p-5 rounded-xl border"></div>
-                <div id="precios-neumaticos" class="mt-4 no-print" aria-live="polite"></div>
+                <div id="precios-neumaticos" class="mt-4 no-print"></div>
 
                 <div class="mt-6 bg-slate-50 p-4 rounded-xl border border-slate-200">
                     <div class="flex items-center justify-between mb-2">
@@ -892,19 +899,19 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     <div>
                         <label for="et-j1" class="block text-xs text-slate-600 mb-1">Ancho llanta orig. (pulg.)</label>
-                        <input type="number" step="0.5" id="et-j1" value="6.5" oninput="calcularET()" class="w-full p-2 border rounded-lg font-bold text-center">
+                        <input type="number" inputmode="decimal" step="0.5" id="et-j1" value="6.5" oninput="calcularET()" class="w-full p-2 border rounded-lg font-bold text-center">
                     </div>
                     <div>
                         <label for="et-off1" class="block text-xs text-slate-600 mb-1">ET original (mm)</label>
-                        <input type="number" id="et-off1" value="45" oninput="calcularET()" class="w-full p-2 border rounded-lg font-bold text-center">
+                        <input type="number" inputmode="decimal" id="et-off1" value="45" oninput="calcularET()" class="w-full p-2 border rounded-lg font-bold text-center">
                     </div>
                     <div>
                         <label for="et-j2" class="block text-xs text-slate-600 mb-1">Ancho llanta nueva (pulg.)</label>
-                        <input type="number" step="0.5" id="et-j2" value="7.5" oninput="calcularET()" class="w-full p-2 border rounded-lg font-bold text-center">
+                        <input type="number" inputmode="decimal" step="0.5" id="et-j2" value="7.5" oninput="calcularET()" class="w-full p-2 border rounded-lg font-bold text-center">
                     </div>
                     <div>
                         <label for="et-off2" class="block text-xs text-slate-600 mb-1">ET nuevo (mm)</label>
-                        <input type="number" id="et-off2" value="35" oninput="calcularET()" class="w-full p-2 border rounded-lg font-bold text-center">
+                        <input type="number" inputmode="decimal" id="et-off2" value="35" oninput="calcularET()" class="w-full p-2 border rounded-lg font-bold text-center">
                     </div>
                 </div>
                 <div id="res-et" class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200"></div>
@@ -959,35 +966,36 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                 <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
                     <div>
                         <label for="km-viaje" class="block text-xs font-medium text-slate-600 mb-1">Distancia (km)</label>
-                        <input type="number" id="km-viaje" value="__VAL_KM__" oninput="calcularConsumo()" class="w-full p-2 border rounded-lg font-bold">
+                        <input type="number" inputmode="decimal" id="km-viaje" value="__VAL_KM__" oninput="calcularConsumo()" class="w-full p-2 border rounded-lg font-bold">
                     </div>
                     <div>
                         <label for="litros-100" class="block text-xs font-medium text-slate-600 mb-1">Consumo (L/100)</label>
-                        <input type="number" step="0.1" id="litros-100" value="__VAL_L100__" oninput="calcularConsumo()" class="w-full p-2 border rounded-lg font-bold">
+                        <input type="number" inputmode="decimal" step="0.1" id="litros-100" value="__VAL_L100__" oninput="calcularConsumo()" class="w-full p-2 border rounded-lg font-bold">
                     </div>
                     <div>
                         <label for="precio-litro" class="block text-xs font-medium text-slate-600 mb-1">Precio (€/L)</label>
-                        <input type="number" step="0.01" id="precio-litro" value="__PRECIO_GASOLINA__" oninput="calcularConsumo()" class="w-full p-2 border rounded-lg font-bold">
+                        <input type="number" inputmode="decimal" step="0.01" id="precio-litro" value="__PRECIO_GASOLINA__" oninput="calcularConsumo()" class="w-full p-2 border rounded-lg font-bold">
                     </div>
                     <div>
                         <label for="peajes-viaje" class="block text-xs font-medium text-slate-600 mb-1">Peajes (€)</label>
-                        <input type="number" step="0.5" id="peajes-viaje" value="0" oninput="calcularConsumo()" class="w-full p-2 border rounded-lg font-bold">
+                        <input type="number" inputmode="decimal" step="0.5" id="peajes-viaje" value="0" oninput="calcularConsumo()" class="w-full p-2 border rounded-lg font-bold">
                     </div>
                     <div>
                         <label for="vel-viaje" class="block text-xs font-medium text-slate-600 mb-1">Vel. media (km/h)</label>
-                        <input type="number" id="vel-viaje" value="105" oninput="calcularConsumo()" class="w-full p-2 border rounded-lg font-bold">
+                        <input type="number" inputmode="decimal" id="vel-viaje" value="105" oninput="calcularConsumo()" class="w-full p-2 border rounded-lg font-bold">
                     </div>
                     <div>
                         <label for="ocupantes" class="block text-xs font-medium text-slate-600 mb-1">Ocupantes</label>
-                        <input type="number" id="ocupantes" value="2" min="1" oninput="calcularConsumo()" class="w-full p-2 border rounded-lg font-bold">
+                        <input type="number" inputmode="decimal" id="ocupantes" value="2" min="1" oninput="calcularConsumo()" class="w-full p-2 border rounded-lg font-bold">
                     </div>
                         <div>
                             <label for="coste-desgaste-km" class="block text-xs font-medium text-slate-600 mb-1">Desgaste y mantenimiento estimado (€/km)</label>
-                            <input type="number" id="coste-desgaste-km" value="0.06" min="0" max="10" step="0.01" oninput="calcularConsumo()" class="w-full p-2 border rounded-lg font-bold">
+                            <input type="number" inputmode="decimal" id="coste-desgaste-km" value="0.06" min="0" max="10" step="0.01" oninput="calcularConsumo()" class="w-full p-2 border rounded-lg font-bold">
                         </div>
                 </div>
                 <p class="mt-3 text-xs text-slate-500">Precio de partida: media nacional del __FECHA_CARBURANTE__ (gasolina 95, __PRECIO_GASOLINA_ES__ €/L; gasóleo A, __PRECIO_GASOLEO_ES__ €/L), según el Ministerio. Cámbialo por el de tu gasolinera.</p>
                 <div id="res-consumo" class="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200"></div>
+                <div class="ac-nota no-print"><p><strong>Antes de un viaje largo</strong>, mira la presión en frío, también la de la rueda de repuesto.</p><div><a href="https://www.amazon.es/s?k=compresor+aire+portatil+coche&tag=__AMAZON_TAG__" id="nota-compresor" target="_blank" rel="nofollow sponsored">Compresores portátiles en Amazon →</a><a href="https://www.norauto.es/e/cita-taller.html" id="nota-revision" target="_blank" rel="nofollow sponsored">Revisión en Norauto →</a></div></div>
             </div>
 
             <!-- 2B. Calculadora inversa: averigua el consumo real de tu coche (L/100 km) -->
@@ -997,15 +1005,15 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                         <label for="real-litros" class="block text-xs font-medium text-slate-600 mb-1">Litros repostados (L)</label>
-                        <input type="number" step="0.1" id="real-litros" value="42.5" oninput="calcularConsumoReal()" class="w-full p-2.5 border rounded-lg font-bold">
+                        <input type="number" inputmode="decimal" step="0.1" id="real-litros" value="42.5" oninput="calcularConsumoReal()" class="w-full p-2.5 border rounded-lg font-bold">
                     </div>
                     <div>
                         <label for="real-km" class="block text-xs font-medium text-slate-600 mb-1">Kilómetros recorridos (km)</label>
-                        <input type="number" id="real-km" value="740" oninput="calcularConsumoReal()" class="w-full p-2.5 border rounded-lg font-bold">
+                        <input type="number" inputmode="decimal" id="real-km" value="740" oninput="calcularConsumoReal()" class="w-full p-2.5 border rounded-lg font-bold">
                     </div>
                     <div>
                         <label for="real-precio" class="block text-xs font-medium text-slate-600 mb-1">Precio pagado (€/L)</label>
-                        <input type="number" step="0.01" id="real-precio" value="__PRECIO_GASOLINA__" oninput="calcularConsumoReal()" class="w-full p-2.5 border rounded-lg font-bold">
+                        <input type="number" inputmode="decimal" step="0.01" id="real-precio" value="__PRECIO_GASOLINA__" oninput="calcularConsumoReal()" class="w-full p-2.5 border rounded-lg font-bold">
                     </div>
                 </div>
                 <div id="res-consumo-real" class="mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200"></div>
@@ -1060,15 +1068,15 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
                     <div>
                         <label for="km-anual" class="block text-xs font-medium text-slate-600 mb-1">Kilómetros recorridos al año</label>
-                        <input type="number" id="km-anual" value="15000" oninput="calcularAmortizacion()" class="w-full p-2.5 border rounded-lg font-bold">
+                        <input type="number" inputmode="decimal" id="km-anual" value="15000" oninput="calcularAmortizacion()" class="w-full p-2.5 border rounded-lg font-bold">
                     </div>
                     <div>
                         <label for="dif-precio" class="block text-xs font-medium text-slate-600 mb-1">Sobreprecio de compra Opción B (€)</label>
-                        <input type="number" id="dif-precio" value="2500" oninput="calcularAmortizacion()" class="w-full p-2.5 border rounded-lg font-bold">
+                        <input type="number" inputmode="decimal" id="dif-precio" value="2500" oninput="calcularAmortizacion()" class="w-full p-2.5 border rounded-lg font-bold">
                     </div>
                     <div>
                         <label for="anios-uso" class="block text-xs font-medium text-slate-600 mb-1">Años que mantendrás el coche</label>
-                        <input type="number" id="anios-uso" value="8" min="1" max="25" oninput="calcularAmortizacion()" class="w-full p-2.5 border rounded-lg font-bold">
+                        <input type="number" inputmode="decimal" id="anios-uso" value="8" min="1" max="25" oninput="calcularAmortizacion()" class="w-full p-2.5 border rounded-lg font-bold">
                     </div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1077,15 +1085,15 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                         <div class="grid grid-cols-3 gap-2">
                             <div>
                                 <label for="cons-a" class="block text-xs text-slate-600">L/100 km</label>
-                                <input type="number" step="0.1" id="cons-a" value="6.8" oninput="calcularAmortizacion()" class="w-full p-2 border rounded-lg font-semibold">
+                                <input type="number" inputmode="decimal" step="0.1" id="cons-a" value="6.8" oninput="calcularAmortizacion()" class="w-full p-2 border rounded-lg font-semibold">
                             </div>
                             <div>
                                 <label for="prec-a" class="block text-xs text-slate-600">Precio (€/L)</label>
-                                <input type="number" step="0.01" id="prec-a" value="__PRECIO_GASOLINA__" oninput="calcularAmortizacion()" class="w-full p-2 border rounded-lg font-semibold">
+                                <input type="number" inputmode="decimal" step="0.01" id="prec-a" value="__PRECIO_GASOLINA__" oninput="calcularAmortizacion()" class="w-full p-2 border rounded-lg font-semibold">
                             </div>
                             <div>
                                 <label for="mant-a" class="block text-xs text-slate-600">Mantenim./año (€)</label>
-                                <input type="number" id="mant-a" value="220" oninput="calcularAmortizacion()" class="w-full p-2 border rounded-lg font-semibold">
+                                <input type="number" inputmode="decimal" id="mant-a" value="220" oninput="calcularAmortizacion()" class="w-full p-2 border rounded-lg font-semibold">
                             </div>
                         </div>
                     </div>
@@ -1094,21 +1102,22 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                         <div class="grid grid-cols-3 gap-2">
                             <div>
                                 <label for="cons-b" class="block text-xs text-slate-600">L/100 km</label>
-                                <input type="number" step="0.1" id="cons-b" value="4.7" oninput="calcularAmortizacion()" class="w-full p-2 border rounded-lg font-semibold">
+                                <input type="number" inputmode="decimal" step="0.1" id="cons-b" value="4.7" oninput="calcularAmortizacion()" class="w-full p-2 border rounded-lg font-semibold">
                             </div>
                             <div>
                                 <label for="prec-b" class="block text-xs text-slate-600">Precio (€/L)</label>
-                                <input type="number" step="0.01" id="prec-b" value="__PRECIO_GASOLEO__" oninput="calcularAmortizacion()" class="w-full p-2 border rounded-lg font-semibold">
+                                <input type="number" inputmode="decimal" step="0.01" id="prec-b" value="__PRECIO_GASOLEO__" oninput="calcularAmortizacion()" class="w-full p-2 border rounded-lg font-semibold">
                             </div>
                             <div>
                                 <label for="mant-b" class="block text-xs text-slate-600">Mantenim./año (€)</label>
-                                <input type="number" id="mant-b" value="260" oninput="calcularAmortizacion()" class="w-full p-2 border rounded-lg font-semibold">
+                                <input type="number" inputmode="decimal" id="mant-b" value="260" oninput="calcularAmortizacion()" class="w-full p-2 border rounded-lg font-semibold">
                             </div>
                         </div>
                     </div>
                 </div>
                 <p class="mt-3 text-xs text-slate-500">Precio de partida: media nacional del __FECHA_CARBURANTE__ (gasolina 95, __PRECIO_GASOLINA_ES__ €/L; gasóleo A, __PRECIO_GASOLEO_ES__ €/L), según el Ministerio. Cámbialo por el de tu gasolinera.</p>
                 <div id="res-amortizacion" class="mt-6 p-5 rounded-xl bg-slate-50 border border-slate-200"></div>
+                <div class="ac-nota no-print"><p><strong>¿Miras uno de segunda mano?</strong> Conéctale un lector OBD2 antes de pagar: enseña averías guardadas que no siempre encienden un testigo. <a class="ac-enlace" href="/guias/leer-codigo-averia-obd2.html">Cómo se usa</a>.</p><div><a href="https://www.amazon.es/s?k=lector+obd2+coche&tag=__AMAZON_TAG__" id="nota-obd" target="_blank" rel="nofollow sponsored">Lectores OBD2 en Amazon →</a></div></div>
             </div>
             __TIENDAS_AMORTIZACION__
         </section>
@@ -1121,18 +1130,19 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                 <p class="text-xs text-slate-500 mb-4">La matrícula ordinaria española permite estimar cuándo se asignó esa combinación desde el año 2000, pero no confirma la primera matriculación del vehículo. Si fue rematriculado o importado, la placa actual no sirve para calcular su antigüedad original ni su distintivo ambiental.</p>
                 <div class="flex flex-col sm:flex-row items-center gap-4">
                     <div class="flex items-center border-2 border-slate-900 rounded-xl overflow-hidden bg-white shadow-sm w-64 h-14 shrink-0">
-                        <div class="bg-blue-700 text-white h-full px-2.5 flex flex-col justify-center items-center text-[10px] font-bold">
+                        <div class="bg-blue-700 text-white h-full px-2.5 flex flex-col justify-center items-center text-[11px] font-bold">
                             <span>★★★</span>
                             <span>E</span>
                         </div>
                         <input type="text" id="mat-num" value="" maxlength="4" inputmode="numeric" class="w-24 text-center text-2xl font-mono font-extrabold tracking-wider outline-none" placeholder="0000" aria-label="Números de matrícula">
-                        <input type="text" id="mat-letras" value="" maxlength="3" oninput="calcularMatricula()" class="w-24 text-center text-2xl font-mono font-extrabold tracking-widest uppercase outline-none text-amber-600" placeholder="BBB" aria-label="Letras de matrícula">
+                        <input type="text" id="mat-letras" value="" maxlength="3" oninput="calcularMatricula()" class="w-24 text-center text-2xl font-mono font-extrabold tracking-widest uppercase outline-none text-amber-800" placeholder="BBB" aria-label="Letras de matrícula">
                     </div>
                     <button onclick="calcularMatricula()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-5 py-3.5 rounded-xl transition">Consultar matrícula</button>
                 </div>
                     <label class="flex items-start gap-2 text-sm text-slate-700 mt-3"><input id="mat-rematriculado" type="checkbox" class="mt-1" onchange="calcularMatricula()"> <span>Mi vehículo fue rematriculado o importado; la placa actual no corresponde a su primera matriculación.</span></label>
                     <p class="text-xs text-slate-500 mt-2">Para conocer la fecha original y la etiqueta ambiental, consulta la documentación o la DGT. <a class="underline font-semibold" href="https://sede.dgt.gob.es/es/vehiculos/informe-de-vehiculo/" target="_blank" rel="noopener noreferrer">Solicitar informe oficial del vehículo</a> · <a class="underline font-semibold" href="https://www.dgt.es/nuestros-servicios/tu-vehiculo/tus-vehiculos/distintivo-ambiental/" target="_blank" rel="noopener noreferrer">Consultar distintivo DGT</a></p>
                 <div id="res-matricula" class="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200"></div>
+                <div class="ac-nota no-print"><p><strong>¿Llevas la baliza V16 conectada?</strong> Es obligatoria desde el 1 de enero de 2026. Comprueba que el modelo está en la lista de la DGT.</p><div><a href="https://www.amazon.es/s?k=baliza+v16+conectada+dgt+3.0&tag=__AMAZON_TAG__" id="nota-v16" target="_blank" rel="nofollow sponsored">Balizas V16 en Amazon →</a></div></div>
             </div>
 
             <!-- 4B. Calculadora oficial BOE de caballos fiscales (CVF), IVTM, etiqueta DGT y CO2 -->
@@ -1162,27 +1172,27 @@ __OPCIONES_IEDMT__
                     </div>
                     <div>
                         <label for="dgt-anio" class="block text-xs font-medium text-slate-600 mb-1">Año 1.ª matr.</label>
-                        <input type="number" id="dgt-anio" value="2015" min="1980" max="2100" oninput="calcularDGT()" class="w-full p-2 border rounded-lg font-bold">
+                        <input type="number" inputmode="decimal" id="dgt-anio" value="2015" min="1980" max="2100" oninput="calcularDGT()" class="w-full p-2 border rounded-lg font-bold">
                     </div>
                     <div>
                         <label for="dgt-cc" class="block text-xs font-medium text-slate-600 mb-1">Cilindrada térmica (cm³)</label>
-                        <input type="number" id="dgt-cc" value="1968" oninput="calcularDGT()" class="w-full p-2 border rounded-lg font-bold">
+                        <input type="number" inputmode="decimal" id="dgt-cc" value="1968" oninput="calcularDGT()" class="w-full p-2 border rounded-lg font-bold">
                     </div>
                     <div>
                         <label for="dgt-cil" class="block text-xs font-medium text-slate-600 mb-1">Cilindros térmicos</label>
-                        <input type="number" id="dgt-cil" value="4" min="1" max="16" oninput="calcularDGT()" class="w-full p-2 border rounded-lg font-bold">
+                        <input type="number" inputmode="decimal" id="dgt-cil" value="4" min="1" max="16" oninput="calcularDGT()" class="w-full p-2 border rounded-lg font-bold">
                     </div>
                     <div>
                         <label for="dgt-kw" class="block text-xs font-medium text-slate-600 mb-1">Potencia efectiva eléctrica (kW, BEV)</label>
-                        <input type="number" id="dgt-kw" value="100" min="0.1" max="3000" step="0.1" oninput="calcularDGT()" class="w-full p-2 border rounded-lg font-bold">
+                        <input type="number" inputmode="decimal" id="dgt-kw" value="100" min="0.1" max="3000" step="0.1" oninput="calcularDGT()" class="w-full p-2 border rounded-lg font-bold">
                     </div>
                     <div>
                         <label for="dgt-co2" class="block text-xs font-medium text-slate-600 mb-1">CO₂ (g/km)</label>
-                        <input type="number" id="dgt-co2" value="119" oninput="calcularDGT()" class="w-full p-2 border rounded-lg font-bold">
+                        <input type="number" inputmode="decimal" id="dgt-co2" value="119" oninput="calcularDGT()" class="w-full p-2 border rounded-lg font-bold">
                     </div>
                     <div>
                         <label for="dgt-base" class="block text-xs font-medium text-slate-600 mb-1">Base imponible estimada (€)</label>
-                        <input type="number" id="dgt-base" value="22000" oninput="calcularDGT()" class="w-full p-2 border rounded-lg font-bold">
+                        <input type="number" inputmode="decimal" id="dgt-base" value="22000" oninput="calcularDGT()" class="w-full p-2 border rounded-lg font-bold">
                     </div>
                 </div>
                 <div id="res-dgt" class="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200"></div>
@@ -1197,7 +1207,7 @@ __OPCIONES_IEDMT__
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                 <h2 class="text-lg font-bold mb-1 text-slate-900">5A. Consulta rápida de códigos de fallo OBD2 frecuentes</h2>
                 <p class="text-xs text-slate-500 mb-4">La lectura OBD se aplica según la categoría del vehículo y el procedimiento de inspección vigente. Algunos defectos relacionados con emisiones, el testigo MIL o los resultados de la lectura pueden afectar la ITV; el resultado depende del vehículo, del defecto detectado y del manual aplicable. Selecciona un código frecuente para consultar una posible causa:</p>
-                <select id="obd-select" onchange="mostrarFalloOBD()" class="w-full p-3 border rounded-xl font-bold text-sm bg-slate-50">
+                <select id="obd-select" aria-label="Código de avería" onchange="mostrarFalloOBD()" class="w-full p-3 border rounded-xl font-bold text-sm bg-slate-50">
                     <option value="P0401">P0401 — Caudal insuficiente en el sistema EGR</option>
                     <option value="P2002">P2002 — Eficiencia del filtro de partículas (DPF / FAP) por debajo del umbral</option>
                     <option value="P0420">P0420 — Eficiencia del sistema catalizador por debajo del umbral (Banco 1)</option>
@@ -1258,6 +1268,7 @@ __OPCIONES_IEDMT__
                     </label>
                 </div>
                 <div id="res-preitv" class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm font-semibold text-amber-900"></div>
+                <div class="ac-nota no-print"><p><strong>Escobillas y bombillas</strong> se cambian en casa en unos minutos. Hazlo antes de pasar la ITV.</p><div><a href="https://www.autodoc.es/search?keyword=escobillas" id="nota-escobillas" target="_blank" rel="nofollow sponsored">Escobillas en AUTODOC →</a><a href="https://www.amazon.es/s?k=juego+bombillas+coche&tag=__AMAZON_TAG__" id="nota-bombillas" target="_blank" rel="nofollow sponsored">Bombillas en Amazon →</a></div></div>
             </div>
             __TIENDAS_PREITV__
         </section>
@@ -1318,7 +1329,7 @@ __OPCIONES_PIEZAS__
                     <p class="mt-3 text-xs text-slate-500">Horas, pintura y otros gastos son ejemplos: cambian con el coche. La tarifa es la media que se cobró en España según el estudio de GiPA para Ganvam (junio de 2026); no aclara si incluye el IVA, así que pregúntalo en tu taller.</p>
                 </details>
 
-                <div id="res-desguace" class="mt-6 p-5 rounded-xl bg-slate-50 border border-slate-200" aria-live="polite"></div>
+                <div id="res-desguace" class="mt-6 p-5 rounded-xl bg-slate-50 border border-slate-200"></div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs mt-4">
                     <a id="link-pieza-autodoc" href="https://www.autodoc.es/search?keyword=alternador" target="_blank" rel="nofollow sponsored" class="p-2.5 bg-orange-500 hover:bg-orange-600 text-slate-950 font-bold rounded-lg text-center transition">Ver la pieza nueva en AUTODOC →</a>
@@ -1338,6 +1349,8 @@ __OPCIONES_PIEZAS__
             </div>
             __TIENDAS_DESGUACE__
         </section>
+
+        __INLINE_AD_HTML__
 
         <aside class="my-6 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs leading-relaxed text-slate-800" aria-label="Transparencia sobre publicidad y afiliación">
             <p><strong>Publicidad y enlaces de afiliación.</strong> AutoCalc puede recibir una comisión cuando una compra se realiza mediante un enlace afiliado, sin coste adicional para el usuario. Comprueba el precio final, el envío, el montaje y las condiciones directamente en la tienda.</p>
@@ -1367,7 +1380,7 @@ __OPCIONES_PIEZAS__
                         <h3 id="txt-cta-neumaticoses" class="font-bold text-sm mt-1 text-white">Neumaticos.es · __VAL_A2__/__VAL_P2__ R__VAL_L2__</h3>
                         <p class="text-xs text-slate-300 mt-1">Marcas y precios de varios vendedores en tu medida.</p>
                     </div>
-                    <span class="mt-4 inline-block text-center bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs py-2 rounded-lg">Ver neumáticos →</span>
+                    <span class="mt-4 inline-block text-center bg-sky-700 hover:bg-sky-600 text-white font-bold text-xs py-2 rounded-lg">Ver neumáticos →</span>
                 </a>
                 <a id="cta-neumatico-orig" data-solo="itv" href="https://www.amazon.es/s?k=neumaticos+__VAL_A2__+__VAL_P2__+R__VAL_L2__&tag=__AMAZON_TAG__" target="_blank" rel="nofollow sponsored" class="bg-slate-800 hover:bg-slate-700 p-4 rounded-xl border border-slate-700 transition flex flex-col justify-between">
                     <div>
@@ -1463,6 +1476,8 @@ __OPCIONES_PIEZAS__
     <script>__SCRIPT_MENU__</script>
 <script>__SCRIPT_CLICS__</script>
 
+    <p id="ac-anuncio" class="sr-only" role="status"></p>
+
     <div id="cookie-banner" role="dialog" aria-label="Preferencias de privacidad" aria-live="polite" class="fixed bottom-0 inset-x-0 bg-slate-950/95 text-white p-4 border-t border-slate-800 z-50 hidden no-print">
         <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
             <p class="text-slate-300">Google Analytics solo se cargará si aceptas la medición estadística. Si eliges rechazarla, la etiqueta no se carga. La decisión puede cambiarse desde «Configurar cookies». Consulta la <a href="privacidad-cookies.html" class="underline text-amber-400">Política de privacidad y cookies</a>.</p>
@@ -1507,7 +1522,7 @@ __OPCIONES_PIEZAS__
             let label = el.querySelector('.autocalc-affiliate-label');
             if (tracked && !label) {
                 label = document.createElement('span');
-                label.className = 'autocalc-affiliate-label block mt-1 text-[9px] font-semibold opacity-75';
+                label.className = 'autocalc-affiliate-label block mt-1 text-[11px] font-semibold';
                 label.textContent = 'Enlace de afiliado · puede generar comisión';
                 el.appendChild(label);
             } else if (!tracked && label) {
@@ -1612,7 +1627,15 @@ __OPCIONES_PIEZAS__
             if (tab) cambiarTab(tab);
         });
 
+        let tabActual = 'itv';
+
         function cambiarTab(tab) {
+            tabActual = tab;
+            document.querySelectorAll('.ac-tira [data-tab]').forEach(a => {
+                if (a.dataset.tab !== tab) { a.removeAttribute('aria-current'); return; }
+                a.setAttribute('aria-current', 'page');
+                a.parentElement.scrollLeft = a.offsetLeft - 12;
+            });
             ['itv', 'consumo', 'amortizacion', 'dgt', 'preitv', 'desguace'].forEach(t => {
                 const sec = document.getElementById('sec-' + t);
                 const btn = document.getElementById('tab-' + t);
@@ -1674,10 +1697,10 @@ __OPCIONES_PIEZAS__
                     </div>
                     <div class="bg-white p-3 rounded-lg border">
                         <div class="text-xs text-slate-500">Borde exterior (aleta)</div>
-                        <div class="font-bold text-amber-600 mt-1">${txtExt}</div>
+                        <div class="font-bold text-amber-800 mt-1">${txtExt}</div>
                     </div>
                     <div class="p-3 rounded-lg border ${dentroUmbralOrientativo ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'}">
-                        <div class="text-xs opacity-75">Variación estimada del ancho de vías</div>
+                        <div class="text-xs">Variación estimada del ancho de vías</div>
                         <div class="font-extrabold mt-1">${cambioAnchoVias > 0 ? '+' : ''}${num(cambioAnchoVias, 0)} mm (${dentroUmbralOrientativo ? 'dentro del umbral orientativo de 30 mm' : 'supera el umbral orientativo de 30 mm'})</div>
                     </div>
                 </div>
@@ -1712,7 +1735,7 @@ __OPCIONES_PIEZAS__
                     </div>
                     <div class="bg-white p-3 rounded-lg border border-emerald-200">
                         <div class="text-xs text-slate-500">Rendimiento por litro</div>
-                        <div class="text-xl font-bold text-amber-600">${num(kmPorLitro, 1)} km/L</div>
+                        <div class="text-xl font-bold text-amber-800">${num(kmPorLitro, 1)} km/L</div>
                     </div>
                 </div>
             `;
@@ -1771,7 +1794,7 @@ __OPCIONES_PIEZAS__
                 }).join('');
 
                 cont.innerHTML = `
-                    <div class="overflow-x-auto">
+                    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Precios de gasolineras, se desplaza en horizontal">
                         <table class="w-full text-left text-xs">
                             <thead>
                                 <tr class="border-b-2 border-slate-200 text-slate-500">
@@ -1887,7 +1910,7 @@ __OPCIONES_PIEZAS__
                     </div>
                     <div class="bg-white p-3 rounded-lg border">
                         <div class="text-xs text-slate-500">Antigüedad aproximada</div>
-                        <div class="text-lg font-bold text-amber-600">${num(edad, 1)} años</div>
+                        <div class="text-lg font-bold text-amber-800">${num(edad, 1)} años</div>
                     </div>
                     <div class="bg-white p-3 rounded-lg border">
                         <div class="text-xs text-slate-500">Periodicidad de ITV (turismo)</div>
@@ -2086,13 +2109,13 @@ __OPCIONES_PIEZAS__
 
             cont.innerHTML = `
                 <svg viewBox="0 0 420 150" class="w-full max-w-lg h-36">
-                    <text x="95" y="15" text-anchor="middle" class="text-[10px] fill-slate-500 font-semibold">Diámetro lateral</text>
+                    <text x="95" y="15" text-anchor="middle" class="text-[11px] fill-slate-500 font-semibold">Diámetro lateral</text>
                     <circle cx="95" cy="82" r="${rExt1.toFixed(1)}" fill="none" stroke="#334155" stroke-width="8" opacity="0.85"/>
                     <circle cx="95" cy="82" r="${rLlanta1.toFixed(1)}" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3,2"/>
                     <circle cx="95" cy="82" r="${rExt2.toFixed(1)}" fill="none" stroke="#f59e0b" stroke-width="4"/>
                     <circle cx="95" cy="82" r="${rLlanta2.toFixed(1)}" fill="none" stroke="#d97706" stroke-width="1.5"/>
 
-                    <text x="295" y="15" text-anchor="middle" class="text-[10px] fill-slate-500 font-semibold">Ancho de pisada (${a1} vs. ${a2} mm)</text>
+                    <text x="295" y="15" text-anchor="middle" class="text-[11px] fill-slate-500 font-semibold">Ancho de pisada (${a1} vs. ${a2} mm)</text>
                     <rect x="${(260 - w1/2).toFixed(1)}" y="${(82 - rExt1).toFixed(1)}" width="${w1.toFixed(1)}" height="${(rExt1*2).toFixed(1)}" rx="6" fill="#334155" opacity="0.85"/>
                     <rect x="${(330 - w2/2).toFixed(1)}" y="${(82 - rExt2).toFixed(1)}" width="${w2.toFixed(1)}" height="${(rExt2*2).toFixed(1)}" rx="6" fill="#f59e0b" opacity="0.9"/>
                 </svg>
@@ -2159,23 +2182,23 @@ __OPCIONES_PIEZAS__
                 ${motivoAviso ? `<ul class="mt-3 text-xs list-disc list-inside text-rose-800 font-medium">${motivoAviso}</ul>` : ''}
                 <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-4 text-sm">
                     <div class="bg-white/80 p-2.5 rounded-lg">
-                        <div class="text-xs opacity-75">Diámetro orig.</div>
+                        <div class="text-xs">Diámetro orig.</div>
                         <div class="font-bold">${num(d1, 1)} mm</div>
                     </div>
                     <div class="bg-white/80 p-2.5 rounded-lg">
-                        <div class="text-xs opacity-75">Diámetro nuevo</div>
+                        <div class="text-xs">Diámetro nuevo</div>
                         <div class="font-bold">${num(d2, 1)} mm</div>
                     </div>
                     <div class="bg-white/80 p-2.5 rounded-lg">
-                        <div class="text-xs opacity-75">Altura coche</div>
+                        <div class="text-xs">Altura coche</div>
                         <div class="font-bold">${deltaAltura > 0 ? '+' : ''}${num(deltaAltura, 1)} mm</div>
                     </div>
                     <div class="bg-white/80 p-2.5 rounded-lg">
-                        <div class="text-xs opacity-75">Ancho de llanta</div>
+                        <div class="text-xs">Ancho de llanta</div>
                         <div class="font-bold">${gargantaRec}</div>
                     </div>
                     <div class="bg-white/80 p-2.5 rounded-lg col-span-2 sm:col-span-1">
-                        <div class="text-xs opacity-75">Vel. real (a 120)</div>
+                        <div class="text-xs">Vel. real (a 120)</div>
                         <div class="font-bold">${num(velReal120, 1)} km/h</div>
                     </div>
                 </div>
@@ -2334,25 +2357,15 @@ __OPCIONES_PIEZAS__
                 <p class="text-xs text-slate-500 mt-1"><strong>Cómo ordenamos:</strong> primero los que llegan al índice de carga y velocidad de tu medida original, con al menos uno de cada tienda, y de menor a mayor precio. Solo aparecen tiendas con las que tenemos acuerdo de afiliación; la comisión no cambia el orden. <a class="underline" href="aviso-legal.html#como-ordenamos">Más detalles</a>.</p>`;
         }
 
-        async function copiarEnlaceCalculo() {
-            const a1 = document.getElementById('ancho1').value;
-            const p1 = document.getElementById('perfil1').value;
-            const l1 = document.getElementById('llanta1').value;
-            const a2 = document.getElementById('ancho2').value;
-            const p2 = document.getElementById('perfil2').value;
-            const l2 = document.getElementById('llanta2').value;
-            const params = new URLSearchParams({a1, p1, l1, a2, p2, l2});
-            const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
-            const btn = document.getElementById('btn-compartir');
-            try {
-                if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') throw new Error('Clipboard no disponible');
-                await navigator.clipboard.writeText(url);
-                btn.innerText = '¡Enlace copiado!';
-            } catch (error) {
-                window.prompt('Copia este enlace para compartir el cálculo:', url);
-                btn.innerText = 'Copia el enlace mostrado';
-            }
-            setTimeout(() => { btn.innerText = 'Copiar enlace'; }, 2500);
+        // Enlace a la calculadora abierta, con sus datos. Lo usa el botón «Compartir» (src/marca.py).
+        function enlaceCalculo() {
+            const v = id => document.getElementById(id).value;
+            const datos = {
+                itv: () => ({ a1: v('ancho1'), p1: v('perfil1'), l1: v('llanta1'), a2: v('ancho2'), p2: v('perfil2'), l2: v('llanta2') }),
+                consumo: () => ({ km: v('km-viaje'), l100: v('litros-100') }),
+                desguace: () => ({ pieza: v('rep-pieza') })
+            }[tabActual];
+            return `${location.origin}/?${new URLSearchParams({ tab: tabActual, ...(datos ? datos() : {}) })}`;
         }
 
         function leerParametrosURL() {
@@ -2411,7 +2424,7 @@ __OPCIONES_PIEZAS__
                     </div>
                     <div class="bg-white p-3 rounded-lg border">
                         <div class="text-xs text-slate-500">Por ocupante (${personas}; combustible + peajes)</div>
-                        <div class="text-xl font-bold text-amber-600">${num(costePorPersona, 2)} €</div>
+                        <div class="text-xl font-bold text-amber-800">${num(costePorPersona, 2)} €</div>
                     </div>
                     <div class="bg-white p-3 rounded-lg border">
                         <div class="text-xs text-slate-500">Litros necesarios</div>
@@ -2484,7 +2497,7 @@ __OPCIONES_PIEZAS__
                     </div>
                     <div class="bg-white p-3 rounded-lg border">
                         <div class="text-xs text-slate-500">Punto de equilibrio</div>
-                        <div class="text-xl font-bold text-amber-600">${num(aniosParaAmortizar, 1)} años</div>
+                        <div class="text-xl font-bold text-amber-800">${num(aniosParaAmortizar, 1)} años</div>
                     </div>
                     <div class="bg-white p-3 rounded-lg border">
                         <div class="text-xs text-slate-500">Balance a los ${aniosUso} años</div>
@@ -2590,7 +2603,7 @@ __OPCIONES_PIEZAS__
             document.getElementById('res-dgt').innerHTML = `
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center items-center">
                     <div class="p-3 rounded-lg font-bold ${colorEtiqueta}">
-                        <div class="text-xs opacity-75">Distintivo DGT (orientativo)</div>
+                        <div class="text-xs">Distintivo DGT (orientativo)</div>
                         <div class="text-xs sm:text-sm mt-1">${etiqueta}</div>
                     </div>
                     <div class="bg-white p-3 rounded-lg border">
@@ -2603,7 +2616,7 @@ __OPCIONES_PIEZAS__
                     </div>
                     <div class="bg-white p-3 rounded-lg border">
                         <div class="text-xs text-slate-500">Impuesto de matriculación (IEDMT) · ${territorioLabel}${territorio === 'foral' ? '' : ` (${String(tipoImpositivo).replace('.', ',')} %)`}</div>
-                        <div class="${territorio === 'foral' ? 'text-xs font-bold text-slate-800 mt-1' : 'text-xl font-bold text-amber-600'}">${territorio === 'foral' ? 'Lo fija tu Hacienda Foral: consúltala' : num(cuotaImpuesto, 0) + ' €'}</div>
+                        <div class="${territorio === 'foral' ? 'text-xs font-bold text-slate-800 mt-1' : 'text-xl font-bold text-amber-800'}">${territorio === 'foral' ? 'Lo fija tu Hacienda Foral: consúltala' : num(cuotaImpuesto, 0) + ' €'}</div>
                     </div>
                 </div>
             `;
@@ -2726,6 +2739,19 @@ __OPCIONES_PIEZAS__
             });
         }
 
+        // Lectores de pantalla: cuando un resultado cambia y dejas de escribir, se lee su comienzo.
+        function anunciarResultados() {
+            const voz = document.getElementById('ac-anuncio');
+            let espera;
+            const observador = new MutationObserver(cambios => {
+                const caja = cambios.map(c => c.target.nodeType === 1 ? c.target.closest('[id^="res-"]') : null).find(c => c && c.offsetParent);
+                if (!caja) return;
+                clearTimeout(espera);
+                espera = setTimeout(() => { voz.textContent = caja.innerText.replace(/\s+/g, ' ').trim().slice(0, 220); }, 900);
+            });
+            document.querySelectorAll('[id^="res-"]').forEach(caja => observador.observe(caja, { childList: true, subtree: true }));
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
             leerParametrosURL();
             cambiarTab(tabDesdeHash() || TAB_INICIAL);
@@ -2739,6 +2765,7 @@ __OPCIONES_PIEZAS__
             mostrarFalloOBD();
             evaluarChecklist();
             cargarPieza();
+            anunciarResultados();
             const preferenciaPrivacidad = leerPreferenciaPrivacidad();
             if (preferenciaPrivacidad === 'analytics') {
                 actualizarAnalitica(true);
@@ -2770,7 +2797,7 @@ def bloque_zonas_desguaces():
     return f"""
         <h2 id="zonas-desguaces" class="text-base font-bold text-slate-900 mt-6">Desguaces, recambios e ITV en el sur de Madrid y Toledo</h2>
         <p>Un desguace compensa sobre todo en carrocería, faros, retrovisores y llantas. Frenos, suspensión, dirección, correas y embrague, siempre nuevos. Compara el coste total en «Desguace o nuevo» antes de decidir.</p>
-        <div class="overflow-x-auto"><table class="w-full text-xs text-slate-700" style="min-width:640px">
+        <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Desguaces e ITV por zona, se desplaza en horizontal"><table class="w-full text-xs text-slate-700" style="min-width:640px">
             <caption class="sr-only">Desguaces y estaciones ITV por zona</caption>
             <thead><tr class="text-left text-slate-500"><th scope="col" class="py-2 pr-3">Zona</th><th scope="col" class="py-2 pr-3">Distancia y accesos</th><th scope="col" class="py-2 pr-3">Desguaces cercanos</th><th scope="col" class="py-2">ITV y montaje</th></tr></thead>
             <tbody>{filas}</tbody>
@@ -2849,6 +2876,10 @@ BOTON_REVOCAR_COOKIES = """
 
 # AdSense solo se carga con anuncios activados y una CMP certificada: nunca antes de elegir.
 ADSENSE_CLIENTE_ACTIVO = ADSENSE_CLIENT if ADSENSE_ADS_ENABLED and GOOGLE_CERTIFIED_CMP_CONFIGURED else ""
+SCRIPT_ADSENSE = (
+    '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='
+    f'{ADSENSE_CLIENTE_ACTIVO}" crossorigin="anonymous"></script>' if ADSENSE_CLIENTE_ACTIVO else ""
+)
 
 
 def render_page(
@@ -2860,7 +2891,7 @@ def render_page(
     canonical = f"{DOMINIO}/" if filename == "index.html" else f"{DOMINIO}/{filename}"
     adsense_script = ""
     if ADSENSE_CLIENTE_ACTIVO:
-        adsense_script = f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={ADSENSE_CLIENT}" crossorigin="anonymous"></script>'
+        adsense_script = SCRIPT_ADSENSE
 
     schema = {
         "@context": "https://schema.org",
@@ -2890,6 +2921,8 @@ def render_page(
         "__ICONOS_MARCA__": ICONOS_HEAD,
         "__LOGO_CABECERA__": logo_cabecera(),
         "__BOTON_MENU__": BOTON_MENU,
+        "__BOTON_COMPARTIR__": BOTON_COMPARTIR,
+        "__TIRA_CALCULADORAS__": tira_calculadoras(),
         "__MENU_LATERAL__": menu_lateral(filename),
         "__ESTILO_APP__": ESTILO_APP + ESTILO_TIENDAS,
         **{
@@ -3174,11 +3207,13 @@ def main():
             <tr><th>Nombre</th><th>De quién</th><th>Para qué</th><th>Duración</th></tr>
             <tr><td><code>autocalc_privacidad_v2</code></td><td>Propia, necesaria</td><td>Recordar si aceptas o rechazas la analítica</td><td>180 días</td></tr>
             <tr><td><code>ac-menu-recogido</code></td><td>Propia, necesaria</td><td>Recordar si has plegado el menú</td><td>Hasta que borres los datos del navegador</td></tr>
+            <tr><td><code>autocalc-…</code> (copia de páginas)</td><td>Propia, necesaria</td><td>Abrir sin conexión lo último que has visto</td><td>Hasta la siguiente versión de la web</td></tr>
             <tr><td><code>_ga</code> y <code>_ga_*</code></td><td>Google Analytics, solo si aceptas</td><td>Distinguir visitas para medir el uso del sitio</td><td>Hasta 2 años</td></tr>
         </table></div>
-        <p>Las dos primeras no son cookies: se guardan en el almacenamiento local. Google Analytics no se carga hasta que pulsas «Aceptar analítica»; si la rechazas, no se carga. Puedes cambiar de opinión con el botón de abajo o con «Configurar cookies», al pie de las calculadoras y las guías. Ahora mismo no mostramos anuncios de Google; si algún día los activamos, te pediremos permiso antes.</p>
+        <p>Las tres primeras no son cookies: se guardan en el almacenamiento de tu navegador. Google Analytics no se carga hasta que pulsas «Aceptar analítica»; si la rechazas, no se carga. Puedes cambiar de opinión con el botón de abajo o con «Configurar cookies», al pie de las calculadoras y las guías. Ahora mismo no mostramos anuncios de Google; si algún día los activamos, te pediremos permiso antes.</p>
         <h2>5. Enlaces de afiliado</h2>
         <p>{AMAZON_DISCLOSURE} {affiliate_disclosure_for_other_merchants()}</p>
+        <p>El enlace lleva el nombre de la página y del botón que has pulsado (por ejemplo, <code>portada.itv.cta-norauto</code>), para saber qué sitio de la web genera ventas. No lleva ningún dato tuyo.</p>
         <p>Cuando pulsas uno de estos enlaces sales de {SITE_NAME}. La tienda o su red de afiliación (Awin, Effinity o Amazon) pueden usar entonces sus propias cookies para saber que la compra viene de aquí, con el aviso y las opciones de su web. A nosotros solo nos llega el importe de la comisión y datos de la venta que no te identifican.</p>
         <h2>6. Tus derechos</h2>
         <p>Puedes pedir el acceso, la rectificación, la supresión, la oposición, la limitación o la portabilidad de tus datos, y retirar tu consentimiento, escribiendo a {contacto_publico}. Si crees que no te hemos atendido bien, puedes reclamar ante la <a href="https://www.aepd.es" class="underline" rel="noopener">Agencia Española de Protección de Datos</a>.</p>
@@ -3216,7 +3251,9 @@ def main():
         "Quién hace AutoCalc España y cómo trabajamos.",
         texto_quienes + aviso_afiliacion_texto(), DOMINIO, GOOGLE_SITE_VERIFICATION
     )
-    for archivo, url_guia, titulo_guia in publicar_guias(OUTPUT_DIR, DOMINIO, GOOGLE_SITE_VERIFICATION):
+    for archivo, url_guia, titulo_guia in publicar_guias(
+        OUTPUT_DIR, DOMINIO, GOOGLE_SITE_VERIFICATION, script_anuncios=SCRIPT_ADSENSE, anuncio=render_ad_slot("guia")
+    ):
         sitemap_urls.append((archivo, url_guia, titulo_guia))
     sitemap_urls.append(("quienes-somos.html", f"{DOMINIO}/quienes-somos.html", "Quiénes somos: el equipo y la forma de trabajar de AutoCalc España"))
 

@@ -7,7 +7,10 @@ import json
 import os
 from html import escape
 
-from marca import BOTON_MENU, ESTILO_APP, ICONOS_HEAD, SCRIPT_MENU, enlace_estilos, logo_cabecera, menu_lateral
+from marca import (
+    BOTON_COMPARTIR, BOTON_MENU, ESTILO_APP, ICONOS_HEAD, SCRIPT_MENU, enlace_estilos, logo_cabecera, menu_lateral,
+    tira_calculadoras,
+)
 
 
 EV_PAGE = r"""<!DOCTYPE html>
@@ -54,15 +57,16 @@ EV_PAGE = r"""<!DOCTYPE html>
     <span class="ac-marca">AutoCalc España</span>
     <span class="ac-lema">Portal técnico del motor</span>
   </a>
-  <div class="ac-acciones"><button type="button" onclick="window.print()" class="ac-boton principal">Guardar PDF</button></div>
+  <div class="ac-acciones">__BOTON_COMPARTIR__<button type="button" onclick="window.print()" class="ac-boton principal">Guardar PDF</button></div>
 </header>
+__TIRA_CALCULADORAS__
 <div id="ac-shell" class="ac-shell">
 __MENU_LATERAL__
 <div class="ac-velo" aria-hidden="true"></div>
 <div class="ac-contenido">
 
 <main id="contenido" class="mx-auto max-w-6xl w-full px-4 py-7 sm:py-10">
-  <nav class="mb-4 text-xs text-slate-500 no-print" aria-label="Migas de pan">
+  <nav class="mb-4 text-xs text-slate-700 no-print" aria-label="Migas de pan">
     <a href="index.html" class="underline hover:text-amber-700">Inicio</a><span class="mx-2">/</span><span aria-current="page">Carga de coche eléctrico</span>
   </nav>
   <section class="rounded-3xl bg-slate-900 text-white p-6 sm:p-9 shadow-sm">
@@ -164,6 +168,8 @@ __MENU_LATERAL__
       <div class="mt-5 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-950">
         <strong>Importante:</strong> es una estimación simplificada. La potencia real puede variar por temperatura, gestión de carga, tensión, nivel de batería y curva de carga del vehículo.
       </div>
+      <div class="ac-nota no-print"><p><strong>¿Te falta el cargador?</strong> Elígelo por lo que admiten tu coche y tu instalación.</p>
+        <div><a href="/guia-cargadores-electricos.html">Qué cargador elegir →</a></div></div>
     </aside>
   </section>
 
@@ -174,7 +180,7 @@ __MENU_LATERAL__
 
     <h2>Comparativa orientativa de potencias domésticas</h2>
     <p>Las siguientes cifras son referencias habituales, no una recomendación de instalación. El tiempo exacto depende de los datos introducidos en la calculadora y de las capacidades reales del coche y del punto de recarga.</p>
-    <div class="not-prose overflow-x-auto rounded-xl border border-slate-200">
+    <div class="not-prose overflow-x-auto rounded-xl border border-slate-200" tabindex="0" role="region" aria-label="Comparativa de potencias, se desplaza en horizontal">
       <table class="w-full min-w-[620px] text-sm">
         <thead class="bg-slate-100 text-left text-slate-700">
           <tr><th class="p-3">Potencia nominal</th><th class="p-3">Configuración orientativa</th><th class="p-3">Cuándo puede encajar</th><th class="p-3">Qué verificar</th></tr>
@@ -191,7 +197,7 @@ __MENU_LATERAL__
 
     <h2>Comparativa de cargadores portátiles y wallbox</h2>
     <p>La diferencia no es solo la potencia: importa dónde se conecta el equipo, cómo se alimenta el circuito y si necesitas movilidad o una solución fija. La tabla compara categorías de producto; las características concretas cambian según el modelo.</p>
-    <div class="not-prose overflow-x-auto rounded-xl border border-slate-200">
+    <div class="not-prose overflow-x-auto rounded-xl border border-slate-200" tabindex="0" role="region" aria-label="Comparativa de cargadores, se desplaza en horizontal">
       <table class="w-full min-w-[680px] text-sm">
         <thead class="bg-slate-100 text-left text-slate-700">
           <tr><th class="p-3">Tipo de equipo</th><th class="p-3">Uso posible</th><th class="p-3">Ventaja principal</th><th class="p-3">Límite o precaución</th></tr>
@@ -535,6 +541,8 @@ def render_charge_page(
         "__MENU_LATERAL__": menu_lateral("carga-vehiculo-electrico.html"),
         "__ESTILO_APP__": ESTILO_APP,
         "__SCRIPT_MENU__": SCRIPT_MENU,
+        "__BOTON_COMPARTIR__": BOTON_COMPARTIR,
+        "__TIRA_CALCULADORAS__": tira_calculadoras(),
         "__VERIFY_TAG__": verification_tag,
         "__ADSENSE_HEAD__": adsense_script,
         "__SCHEMA__": json.dumps(schema, ensure_ascii=False).replace("</", "<\\/"),

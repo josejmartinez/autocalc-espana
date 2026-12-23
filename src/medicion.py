@@ -55,6 +55,20 @@ _CLICS = r"""
     }
     return porDominio(u.hostname);
   }
+  // Página, calculadora y botón, para ver en Awin y Effinity qué sitio vende. No identifica a nadie.
+  function procedencia(a){
+    var pag=(location.pathname.split('/').pop()||'').replace(/[.]html$/,'')||(/guias/.test(location.pathname)?'guias':'portada');
+    var sec=a.closest('section[id^="sec-"]'),zona=a.id?a:a.closest('[id]');
+    return [pag==='index'?'portada':pag,sec?sec.id.slice(4):'',zona&&zona!==sec?zona.id:''].filter(Boolean).join('.').replace(/[^\w.-]/g,'').slice(0,50);
+  }
+  function marcar(e){
+    var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;
+    if(!a)return;
+    var h=a.href;
+    if(/^https:[/][/](www[.])?awin1[.]com[/]/.test(h)&&!/[?&]clickref=/.test(h))a.href=h.replace(/[?]/,'?clickref='+procedencia(a)+'&');
+    else if(/^https:[/][/]track[.]effiliation[.]com[/]/.test(h)&&!/[?&]effi_id=/.test(h))a.href=h.replace(/(id_compteur=[0-9]+)/,'$1&effi_id='+procedencia(a));
+  }
+  ['pointerdown','click','auxclick','contextmenu'].forEach(function(t){document.addEventListener(t,marcar,true);});
   function medir(e){
     if(e.type==='auxclick'&&e.button!==1)return;
     var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;

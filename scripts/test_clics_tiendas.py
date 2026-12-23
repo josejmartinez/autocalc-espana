@@ -20,11 +20,12 @@ const {script, ga, enlaces} = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const oyentes = {}, enviados = [];
 globalThis.window = globalThis;
 globalThis.location = {href: 'https://autocalc.es/guias/x.html', pathname: '/guias/x.html'};
-globalThis.document = {addEventListener: (t, f) => { oyentes[t] = f; }};
+globalThis.document = {addEventListener: (t, f) => { (oyentes[t] ||= []).push(f); }};
 (0, eval)(script);
 const pulsar = (href, tipo = 'click', button = 0) => {
-  const a = {href, closest: s => s.startsWith('a') ? a : {id: 'sec-itv'}};
-  oyentes[tipo]({type: tipo, button, target: a});
+  const a = {href, id: 'cta-x', closest: s => s.startsWith('a') ? a : {id: 'sec-itv'}};
+  (oyentes[tipo] || []).forEach(f => f({type: tipo, button, target: a}));
+  return a.href;
 };
 const amazon = 'https://www.amazon.es/s?k=x&tag=y', fallos = [];
 const espera = (n, texto) => { if (enviados.length !== n) fallos.push(texto + ': ' + enviados.length); };
@@ -38,6 +39,16 @@ pulsar(amazon, 'auxclick', 2); espera(2, 'botón derecho, no');
 pulsar('https://autocalc.es/guias/'); pulsar('https://www.boe.es/'); espera(2, 'enlaces que no son tiendas, no');
 globalThis['ga-disable-' + ga] = true;
 pulsar(amazon); espera(2, 'retirado el permiso, no se envía');
+// Procedencia: página, calculadora y botón en el identificador de cada red, una sola vez.
+const igual = (obtenido, esperado) => { if (obtenido !== esperado) fallos.push(obtenido + ' en vez de ' + esperado); };
+const awin = 'https://www.awin1.com/cread.php?awinmid=1&awinaffid=2&ued=https%3A%2F%2Fx.es%2F%3Fa%3D1';
+const effi = 'https://track.effiliation.com/servlet/effi.redir?id_compteur=23335562&url=https%3A%2F%2Fwww.norauto.es%2F';
+igual(pulsar(awin, 'pointerdown'), awin.replace('?awinmid', '?clickref=x.itv.cta-x&awinmid'));
+igual(pulsar(pulsar(awin)), awin.replace('?awinmid', '?clickref=x.itv.cta-x&awinmid'));
+igual(pulsar(effi, 'contextmenu'), effi.replace('23335562', '23335562&effi_id=x.itv.cta-x'));
+igual(pulsar(amazon), amazon);
+globalThis.location = {href: 'https://autocalc.es/', pathname: '/'};
+igual(pulsar(effi), effi.replace('23335562', '23335562&effi_id=portada.itv.cta-x'));
 console.log(JSON.stringify({fallos, primero: enviados[0], tiendas: enlaces.map(e => [e, acTiendaDeEnlace(e)])}));
 """
 

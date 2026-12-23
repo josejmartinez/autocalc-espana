@@ -8,6 +8,8 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from build import SCRIPT_ADSENSE, render_ad_slot  # noqa: E402
+from guias import con_anuncios  # noqa: E402
 from marca import aplicar_marca  # noqa: E402
 from medicion import BOTON_CONFIGURAR, aviso_consentimiento  # noqa: E402
 
@@ -161,6 +163,8 @@ def main() -> None:
     PUBLIC.mkdir(parents=True, exist_ok=True)
     page = PAGE.replace("<h2>Preguntas frecuentes</h2>", render_evdance_product_section() + "<h2>Preguntas frecuentes</h2>")
     page = page.replace("</body></html>", aviso_consentimiento(BASE) + "</body></html>")
+    page = page.replace("</head>", SCRIPT_ADSENSE + "</head>", 1)
+    page = con_anuncios(page, render_ad_slot("guia"), al_final=False)
     page = aplicar_marca(page, "guia-cargadores-electricos.html")
     (PUBLIC / "guia-cargadores-electricos.html").write_text(page, encoding="utf-8")
     update_sitemap()

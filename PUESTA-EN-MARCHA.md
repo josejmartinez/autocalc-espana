@@ -32,6 +32,14 @@ Notas de las condiciones de cada programa:
 - **Effinity u otra red:** genera un deeplink en el panel, sustituye la URL de destino por `{destination}` y pega el resultado en `affiliate_link_templates`.
 - El comercio tiene que estar en `AFFILIATE_PARTNER_DOMAINS` (`src/build.py`).
 
+### Saber qué sitio de la web vende
+
+Desde el 23 de diciembre, al pulsar un enlace de Awin o Effinity se le añade de dónde sale: página, calculadora y botón (por ejemplo, `portada.itv.precios-neumaticos` o `leer-codigo-averia-obd2`). No identifica a nadie y funciona aunque el visitante rechace la analítica.
+
+- **Awin:** *Informes → Referencias de clic* (Click References).
+- **Effinity:** columna `effi_id` en las estadísticas.
+- **Amazon** no lo admite así: haría falta crear un identificador de seguimiento por sección en su panel.
+
 ### Amazon
 
 El tag `autocalces-21` ya está en todos los enlaces de Amazon. **Tú:** confirma en afiliados.amazon.es que la cuenta está aceptada y que `autocalc.es` figura entre los sitios. Recuerda que Amazon cierra la cuenta si no hay 3 ventas cualificadas en 180 días.
@@ -43,10 +51,13 @@ El tag `autocalces-21` ya está en todos los enlaces de Amazon. **Tú:** confirm
 - **Repositorio:** todas las páginas llevan `google-adsense-account`; se han añadido dos guías con datos propios (tabla de equivalencias de neumáticos y año de una matrícula).
 - **Tú, cuando se publique:** en AdSense › Sitios › autocalc.es, pide una nueva revisión.
 - **Después de la aprobación:** crea el mensaje RGPD en AdSense › Privacidad y mensajes (es la CMP certificada de Google), pon `google_certified_cmp_configured` y `adsense_ads_enabled` a `true` en `config.json` y quita el banner propio de analítica para no mostrar dos avisos.
+- **Huecos ya preparados** (ensayado el 23 de diciembre con los anuncios encendidos en una copia): bajo la calculadora abierta (`adsense_slots.inline`), a mitad y al final de cada guía (`adsense_slots.guia`) y en la columna derecha en pantallas grandes (`sidebar_left`, `sidebar_right`). Reservan 280 px para que la página no salte. Si no creas bloques, los anuncios automáticos funcionan solo con los dos interruptores. Las páginas legales nunca llevan anuncios.
 
 ## 2. Despliegue en Vercel
 
 Hecho el 7 de diciembre de 2026.
+
+- **Pendiente tuyo, antes de facturar:** la cuenta está en el plan Hobby, que Vercel reserva para uso personal no comercial. Con enlaces de afiliado y anuncios hace falta el plan Pro o mover la web a otro alojamiento que admita uso comercial. Mientras siga así, incumple sus condiciones y Vercel podría cortar el servicio.
 
 - autocalc.es apunta a Vercel (registros A 216.198.79.1 y 64.29.17.1); www.autocalc.es es un CNAME a Vercel y redirige a autocalc.es.
 - Cada push a `main` publica en producción y cada PR tiene su vista previa. GitHub Actions solo valida el sitio y avisa a IndexNow.
@@ -67,6 +78,12 @@ Están en `src/catalogo.py`, cada uno con su fecha:
 - **Última serie de matrícula** (`HITOS_MATRICULA` y `ULTIMA_SERIE_MATRICULA`): una vez al mes. Si se retrasa, la calculadora dice «posterior al…» en vez de inventar una fecha.
 - **Precio de partida de los carburantes** (`PRECIO_GASOLINA_95`, `PRECIO_GASOLEO_A`): cuando se mueva más de 5 céntimos.
 - **Impuesto de matriculación** (`IEDMT_TIPO_ALTO_AUTONOMICO`): cada enero, con la tabla de la Agencia Tributaria.
+
+## 3 ter. Velocidad y accesibilidad
+
+Medido el 23 de diciembre en local, móvil simulado y mediana de cinco pasadas de Lighthouse: 97/100 en rendimiento y 65 KB en total. axe no encuentra fallos en ninguna de las 26 vistas. `scripts/test_app_accesible.py` vigila lo básico.
+
+La web se puede instalar en el móvil (`manifest.webmanifest`) y abre sin conexión lo último visto (`sw.js`, que siempre pide antes la página a la red).
 
 Si añades una clase de estilo nueva, ejecuta `scripts/compilar_estilos.sh`; `scripts/test_estilos.py` avisa si falta.
 

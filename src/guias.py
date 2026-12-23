@@ -659,7 +659,7 @@ GUIAS: tuple[Guia, ...] = (
         cuerpo="""
 <h2>GLP y GNC no son lo mismo</h2>
 <div class="table-wrap"><table>
-<tr><th></th><th>GLP (autogás)</th><th>GNC (gas natural comprimido)</th></tr>
+<tr><th>Aspecto</th><th>GLP (autogás)</th><th>GNC (gas natural comprimido)</th></tr>
 <tr><td>Qué es</td><td>Mezcla de propano y butano, en estado líquido a baja presión</td><td>Metano a muy alta presión</td></tr>
 <tr><td>Depósito</td><td>Suele ir en el hueco de la rueda de repuesto (toroidal) o en el maletero</td><td>Bombonas más grandes y pesadas, normalmente en el maletero o bajo el piso</td></tr>
 <tr><td>Gasolineras en España</td><td>Muchas más; es la opción habitual para transformar un coche</td><td>Bastantes menos; más propio de flotas y coches que ya vienen de fábrica con gas</td></tr>
@@ -925,7 +925,7 @@ footer{margin-top:46px;color:#cbd5e1;padding:26px 0;font-size:.9rem}footer a{col
 
 
 def _pagina(titulo: str, descripcion: str, url: str, cuerpo: str, dominio: str, verificacion: str,
-            tipo: str = "article", medir: bool = False) -> str:
+            tipo: str = "article", medir: bool = False, script_anuncios: str = "") -> str:
     meta_verif = (f'<meta name="google-site-verification" content="{escape(verificacion, quote=True)}">'
                   if verificacion else "")
     # Solo las guías miden visitas y clics; las páginas legales no cargan analítica.
@@ -942,6 +942,7 @@ def _pagina(titulo: str, descripcion: str, url: str, cuerpo: str, dominio: str, 
 <meta name="robots" content="index,follow,max-image-preview:large">
 {meta_verif}
 <meta name="google-adsense-account" content="ca-pub-1754459878527476">
+{script_anuncios}
 <meta property="og:type" content="{tipo}">
 <meta property="og:title" content="{escape(titulo, quote=True)}">
 <meta property="og:description" content="{escape(descripcion, quote=True)}">
@@ -964,7 +965,17 @@ def _pagina(titulo: str, descripcion: str, url: str, cuerpo: str, dominio: str, 
 """
 
 
-def _articulo(g: Guia, dominio: str) -> str:
+def con_anuncios(cuerpo: str, anuncio: str, al_final: bool = True) -> str:
+    """Un anuncio antes del tercer apartado y otro al final. Sin anuncio configurado, el texto no cambia."""
+    if not anuncio:
+        return cuerpo
+    partes = cuerpo.split("<h2>")
+    if len(partes) > 3:
+        cuerpo = "<h2>".join(partes[:3]) + anuncio + "<h2>" + "<h2>".join(partes[3:])
+    return cuerpo + anuncio if al_final else cuerpo
+
+
+def _articulo(g: Guia, dominio: str, anuncio: str = "") -> str:
     url = f"{dominio}/guias/{g.slug}.html"
     ld = (
         '<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article",'
@@ -981,7 +992,7 @@ def _articulo(g: Guia, dominio: str) -> str:
 <a class="cta" href="{enlace}">{escape(texto)} →</a>
 </div></section>
 <article class="wrap">
-{g.cuerpo}
+{con_anuncios(g.cuerpo, anuncio)}
 <p><a class="cta" href="{enlace}">{escape(texto)} →</a></p>
 <p class="fuentes">Fuentes: {escape(g.fuentes)}. Esta guía es informativa: la decisión final sobre un vehículo concreto corresponde a la estación ITV, la DGT o el ayuntamiento, según el caso.</p>
 </article>
@@ -1032,7 +1043,8 @@ def publicar_pagina_texto(output_dir: str, archivo: str, titulo: str, descripcio
         f.write(aplicar_marca(html, archivo))
 
 
-def publicar_guias(output_dir: str, dominio: str, verificacion: str = "") -> list[tuple[str, str, str]]:
+def publicar_guias(output_dir: str, dominio: str, verificacion: str = "", script_anuncios: str = "",
+                   anuncio: str = "") -> list[tuple[str, str, str]]:
     """Escribe las guías y devuelve las entradas para el sitemap (archivo, url, título)."""
     import os
 
@@ -1041,13 +1053,14 @@ def publicar_guias(output_dir: str, dominio: str, verificacion: str = "") -> lis
     entradas = []
     for g in GUIAS:
         url = f"{dominio}/guias/{g.slug}.html"
-        html = _pagina(g.titulo, g.descripcion, url, _articulo(g, dominio), dominio, verificacion, medir=True)
+        html = _pagina(g.titulo, g.descripcion, url, _articulo(g, dominio, anuncio), dominio, verificacion, medir=True,
+                       script_anuncios=script_anuncios)
         with open(os.path.join(carpeta, f"{g.slug}.html"), "w", encoding="utf-8") as f:
             f.write(aplicar_marca(html, f"guias/{g.slug}.html"))
         entradas.append((f"guias/{g.slug}.html", url, g.titulo))
     url = f"{dominio}/guias/"
     html = _pagina("Guías prácticas", "Guías por temas: neumáticos e ITV, averías OBD2, combustible y elección de motor, matrículas y trámites.",
-                   url, _indice(dominio), dominio, verificacion, tipo="website", medir=True)
+                   url, _indice(dominio), dominio, verificacion, tipo="website", medir=True, script_anuncios=script_anuncios)
     with open(os.path.join(carpeta, "index.html"), "w", encoding="utf-8") as f:
         f.write(aplicar_marca(html, "guias/"))
     entradas.insert(0, ("guias/index.html", url, "Guías prácticas de AutoCalc España"))
