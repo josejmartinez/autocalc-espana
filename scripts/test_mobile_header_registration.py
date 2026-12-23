@@ -10,9 +10,12 @@ html=(ROOT/"public"/"index.html").read_text(encoding="utf-8")
 assert 'class="ac-topbar' in html and 'id="ac-menu-boton"' in html, "Falta la cabecera compacta con el botón del menú"
 assert 'aria-controls="ac-menu"' in html and 'id="ac-menu"' in html, "El botón ☰ debe controlar el menú lateral"
 assert '@media (max-width:900px)' in html and 'translateX(-105%)' in html, "En el móvil el menú debe ser un cajón oculto"
-assert '.ac-acciones .ac-boton{display:none}' in html, "Las acciones secundarias se ocultan en pantallas pequeñas"
+assert '.ac-acciones .ac-boton:not(.ac-compartir){display:none}' in html, "En el móvil solo queda «Compartir» en la cabecera"
+assert 'translateX(-105%);visibility:hidden' in html, "El cajón cerrado no debe recibir el foco del teclado"
+tira = html[html.index('<nav class="ac-tira'):]; tira = tira[:tira.index("</nav>")]
 for tab in ("itv", "consumo", "amortizacion", "dgt", "preitv", "desguace"):
     assert f'id="tab-{tab}" class="ac-nav" data-tab="{tab}"' in html, f"Falta la calculadora {tab} en el menú"
+    assert f'data-tab="{tab}" href="/?tab={tab}#sec-{tab}"' in tira, f"Falta la calculadora {tab} en los accesos del móvil"
 assert 'id="mat-num" value=""' in html and 'id="mat-letras" value=""' in html, "Registration inputs must not prefill a misleading plate"
 assert 'id="mat-rematriculado"' in html, "Rematriculated vehicles need an explicit safe path"
 assert 'No estimamos la antigüedad a partir de la placa actual' in html, "Rematriculated vehicles must not get an inferred age"

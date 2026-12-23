@@ -155,12 +155,12 @@ def bloque_seccion(seccion: str, lista: list[Patrocinador], publisher_id: str) -
 
 ESTILO_TIENDAS = """
 .ac-tiendas{margin-top:18px;padding:16px;background:#fffef9;border:1px solid var(--ac-tinta,#202a31);box-shadow:4px 4px 0 var(--ac-tinta,#202a31)}
-.ac-tiendas h3{margin:0 0 10px;font:800 10px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.13em;text-transform:uppercase;color:#6b7177}
+.ac-tiendas h3{margin:0 0 10px;font:800 11px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.13em;text-transform:uppercase;color:#565d64}
 .ac-tiendas-rejilla{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
 .ac-tienda{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid #d5d2c7;background:#efede5;color:#202a31;text-decoration:none}
 .ac-tienda:hover{border-color:#202a31;background:#fff}
 .ac-tienda strong{font-size:14px;font-weight:900;letter-spacing:-.01em}
-.ac-tienda span{font-size:12px;line-height:1.4;color:#4a5962}
-.ac-tienda em{font-style:normal;font-weight:800;font-size:12px;color:#0369a1;margin-top:auto}
-.ac-tienda small{font-size:9px;color:#6b7177}
+.ac-tienda span{font-size:13px;line-height:1.4;color:#4a5962}
+.ac-tienda em{font-style:normal;font-weight:800;font-size:13px;color:#0369a1;margin-top:auto}
+.ac-tienda small{font-size:12px;color:#565d64}
 """
