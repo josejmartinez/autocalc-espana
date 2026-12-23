@@ -24,6 +24,7 @@ def main() -> int:
     assert config["name"] == "autocalc-espana", "El nombre debe ser el del proyecto en Cloudflare"
     assert config["assets"]["directory"] == "./public"
     assert config["assets"]["html_handling"] == "none", "Cloudflare quitaría el .html de todas las direcciones"
+    assert config.get("previews") == {}, "Sin el bloque «previews» falla la vista previa de cada PR"
     assert "main" not in config, "La web es solo estática: sin código, las visitas no tienen tope"
 
     reglas = redirecciones()

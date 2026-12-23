@@ -7,8 +7,8 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
-# La web se publica en Vercel y, tras la migración, en Cloudflare (wrangler.jsonc). Los dos
-# están conectados a este repositorio y publican solos con cada cambio en main.
+# La web se publica en Cloudflare (wrangler.jsonc), conectado a este repositorio: publica solo
+# con cada cambio en main. Vercel queda de reserva hasta que se desconecte.
 # Este workflow solo genera y valida el sitio, y avisa a IndexNow tras cada cambio en main.
 permissions:
   contents: read

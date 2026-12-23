@@ -3196,7 +3196,7 @@ def main():
         </table></div>
         <h2>3. Quién más recibe datos</h2>
         <ul class="check">
-            <li><strong>Vercel Inc.</strong> y <strong>Cloudflare, Inc.</strong> (Estados Unidos) alojan la web como encargados del tratamiento. Estamos pasando de la primera a la segunda.</li>
+            <li><strong>Cloudflare, Inc.</strong> (Estados Unidos) aloja la web como encargado del tratamiento.</li>
             <li><strong>Google Ireland Limited</strong> presta Google Analytics, solo si aceptas la analítica. Puede tratar datos en Estados Unidos.</li>
             <li><strong>Ministerio (Geoportal de Gasolineras):</strong> al abrir «Viajes y gasolineras», tu navegador le pide directamente los precios del municipio que elijas, así que recibe tu dirección IP.</li>
             <li><strong>Tiendas y redes de afiliación:</strong> solo si pulsas uno de sus enlaces. Lo explicamos en el punto 5.</li>

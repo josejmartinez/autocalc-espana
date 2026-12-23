@@ -5,6 +5,8 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": true,
+  // Vacío a propósito: sin este bloque falla la vista previa de cada PR.
+  "previews": {},
   "assets": {
     "directory": "./public",
     // Sin esto Cloudflare quita el «.html» y cambia todas las direcciones que Google ya conoce.
