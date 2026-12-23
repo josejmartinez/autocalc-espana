@@ -22,7 +22,7 @@ from urllib.parse import quote
 destination = "https://eu.evdances.com/products/evdance-schuko-type-2-portable-ev-charger-16a-3-68kw"
 expected_tracking = "https://www.awin1.com/cread.php?awinmid=67740&awinaffid=3126791&ued=" + quote(destination, safe="")
 assert html_escape(expected_tracking, quote=True) in page, "La ficha EVDANCE no usa el enlace Awin aprobado."
-assert 'rel="sponsored nofollow noopener noreferrer"' in page
+assert 'rel="sponsored nofollow noopener"' in page
 assert "no ha recibido ni probado este producto" in page
 assert "no es una prueba independiente" in page
 assert "pagead2.googlesyndication.com" not in page, "AdSense no debe cargarse mientras está desactivado."

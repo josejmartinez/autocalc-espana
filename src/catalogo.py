@@ -189,3 +189,34 @@ MODELOS_COCHES.extend([
     ("honda-civic", "Honda Civic", 205, 55, 16, 225, 45, 17, 5.4),
     ("fiat-ducato", "Fiat Ducato Camper", 215, 70, 15, 225, 70, 15, 7.8)
 ])
+
+# Matrículas: (índice de la serie de tres letras, año decimal). El índice cuenta desde BBB = 0
+# con el alfabeto sin vocales, Ñ ni Q. Lo usan la calculadora y la guía. Desde diciembre de 2025
+# es la última serie asignada al cierre de cada mes. Para actualizarlo, añade la del último mes
+# y cambia ULTIMA_SERIE_MATRICULA.
+HITOS_MATRICULA = (
+    (0, 2000.72), (400, 2002.83), (800, 2004.73), (1200, 2006.41), (1600, 2008.12), (2000, 2010.97),
+    (2400, 2014.84), (2800, 2017.47), (3200, 2019.68), (3387, 2021.04), (3522, 2022.04), (3652, 2023.04),
+    (3801, 2024.04), (3961, 2025.04), (4000, 2025.29), (4132, 2025.99),
+    # 2026: NKF, NLB, NLZ, NMW, NNT, NPT, NRR, NSG, NTB, NTW, NVR y NWC (18 de diciembre).
+    (4143, 2026.083), (4160, 2026.160), (4179, 2026.247), (4196, 2026.329), (4214, 2026.414), (4234, 2026.496),
+    (4252, 2026.581), (4264, 2026.665), (4280, 2026.748), (4296, 2026.832), (4312, 2026.915), (4321, 2026.964),
+)
+ULTIMA_SERIE_MATRICULA = ("NWC", "18 de diciembre de 2026")
+
+# Precio medio nacional del día indicado (Geoportal de Gasolineras del Ministerio). Son los
+# valores de partida de las calculadoras; el visitante puede cambiarlos.
+PRECIO_GASOLINA_95 = 1.43
+PRECIO_GASOLEO_A = 1.60
+FECHA_PRECIOS_CARBURANTE = "23 de diciembre de 2026"
+
+# Impuesto de matriculación (IEDMT): tipo del tramo alto (200 g/km de CO₂ o más) donde la comunidad
+# lo ha subido sobre el 14,75 % estatal. Fuente: Agencia Tributaria, «Tipos impositivos».
+IEDMT_TIPO_ALTO_AUTONOMICO = (
+    ("asturias", "Asturias", 16.0),
+    ("baleares", "Illes Balears", 16.0),
+    ("cantabria", "Cantabria", 15.0),
+    ("cataluna", "Cataluña", 16.0),
+    ("murcia", "Región de Murcia", 15.9),
+    ("valencia", "Comunitat Valenciana", 16.0),
+)

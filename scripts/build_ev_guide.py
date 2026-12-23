@@ -141,7 +141,7 @@ def render_evdance_product_section() -> str:
     <li>La potencia efectiva puede ser inferior y depende del vehículo, la instalación y los ajustes del equipo.</li>
   </ul>
   <p class="note">{escape(disclosure)}</p>
-  <a class="cta" href="{link}" target="_blank" rel="sponsored nofollow noopener noreferrer">Consultar EVDANCE 16A 3,68 kW ↗</a>
+  <a class="cta" href="{link}" target="_blank" rel="sponsored nofollow noopener">Consultar EVDANCE 16A 3,68 kW ↗</a>
 </section>'''
 
 

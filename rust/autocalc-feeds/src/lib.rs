@@ -321,6 +321,19 @@ pub fn read_feed<R: Read>(
             }
             _ => None,
         }
+        .map(|mut t: TyreSpec| {
+            // Hay fichas con la medida en columnas y los índices solo en el título.
+            if t.load_index.is_none() || t.speed_rating.is_none() {
+                if let Some(titulo) = parse_tyre_title(title)
+                    .filter(|x| x.size_key() == t.size_key())
+                    .filter(|x| t.load_index.is_none() || t.load_index == x.load_index)
+                {
+                    t.load_index = titulo.load_index.or(t.load_index);
+                    t.speed_rating = t.speed_rating.or(titulo.speed_rating);
+                }
+            }
+            t
+        })
         .filter(TyreSpec::plausible);
         if tyre.is_some() && price < PRECIO_MINIMO_NEUMATICO_EUR {
             continue;
@@ -499,18 +512,7 @@ pub fn parse_tyre_title(title: &str) -> Option<TyreSpec> {
         }
         let rim = &title[i..i + 2];
         i += 2;
-        while matches!(b.get(i), Some(b' ')) {
-            i += 1;
-        }
-        let ll = digits(i).min(3);
-        let load_index = (ll >= 2).then(|| title[i..i + ll].parse().ok()).flatten();
-        let speed_rating = if ll >= 2 {
-            b.get(i + ll)
-                .filter(|c| c.is_ascii_alphabetic())
-                .map(|c| c.to_ascii_uppercase() as char)
-        } else {
-            None
-        };
+        let (load_index, speed_rating) = leer_indices(&title[i..]);
         let spec = TyreSpec {
             width: title[start..start + 3].parse().ok()?,
             profile: profile.parse().ok()?,
@@ -525,6 +527,41 @@ pub fn parse_tyre_title(title: &str) -> Option<TyreSpec> {
         return spec.plausible().then_some(spec);
     }
     None
+}
+
+/// Índice de carga y código de velocidad de lo que sigue a la llanta en un título:
+/// «91V», «91 V», «94 (y) XL», «c 115/113 R» (furgoneta: vale el primero, rueda simple).
+fn leer_indices(resto: &str) -> (Option<u16>, Option<char>) {
+    let mut t = resto.trim_start();
+    // La «C» de comercial va pegada a la llanta o suelta: «R16c 115/113», «R14 C 102/100».
+    if let Some(sin_c) = t.strip_prefix(['c', 'C']) {
+        if sin_c.starts_with(' ') {
+            t = sin_c.trim_start();
+        }
+    }
+    let cifras = |s: &str| s.bytes().take_while(u8::is_ascii_digit).count();
+    let n = cifras(t);
+    if !(2..=3).contains(&n) {
+        return (None, None);
+    }
+    let carga = t[..n].parse().ok();
+    t = &t[n..];
+    if let Some(doble) = t.strip_prefix('/') {
+        let m = cifras(doble);
+        if m >= 2 {
+            t = &doble[m..];
+        }
+    }
+    // Pegada al número vale tal cual; separada, tiene que ser una letra suelta («95 XL» no lo es).
+    let pegada = t.bytes().next().is_some_and(|c| c.is_ascii_alphabetic());
+    let t = t.trim_start().trim_start_matches('(');
+    let mut letras = t.chars();
+    let velocidad = letras
+        .next()
+        .filter(char::is_ascii_alphabetic)
+        .filter(|_| pegada || !letras.next().is_some_and(|c| c.is_ascii_alphanumeric()))
+        .map(|c| c.to_ascii_uppercase());
+    (carga, velocidad)
 }
 
 /// Oferta de neumático dentro del índice por medida.
@@ -601,26 +638,69 @@ pub fn build_tyre_index(
         .collect()
 }
 
-/// Elige hasta `top` ofertas (ya ordenadas por precio) sin que una tienda tape a las
-/// demás: primero la más barata de cada tienda y después el resto por precio. El
-/// resultado vuelve a quedar ordenado por precio.
+/// Velocidad máxima (km/h) de un código de velocidad. `H` va entre `U` y `V`, así que no
+/// se pueden comparar las letras por orden alfabético.
+fn velocidad_kmh(codigo: char) -> Option<u16> {
+    Some(match codigo.to_ascii_uppercase() {
+        'J' => 100,
+        'K' => 110,
+        'L' => 120,
+        'M' => 130,
+        'N' => 140,
+        'P' => 150,
+        'Q' => 160,
+        'R' => 170,
+        'S' => 180,
+        'T' => 190,
+        'U' => 200,
+        'H' => 210,
+        'V' => 240,
+        'W' => 270,
+        'Y' => 300,
+        _ => return None,
+    })
+}
+
+/// Elige hasta `top` ofertas (ya ordenadas por precio), por este orden:
+///
+/// 1. la más barata de cada tienda, para que una tienda no tape a las demás;
+/// 2. las que ninguna oferta más barata de su tienda iguala en índice de carga y velocidad.
+///    Así, exija lo que exija la ficha técnica, está la más barata que cumple de cada tienda;
+/// 3. el resto, por precio.
+///
+/// El resultado vuelve a quedar ordenado por precio.
 fn elegir_variadas<'a>(ordenadas: &[&'a Offer], top: usize) -> Vec<&'a Offer> {
     let mut tiendas = BTreeSet::new();
-    let mut elegidas: Vec<usize> = Vec::with_capacity(top);
+    let mut elegidas: BTreeSet<usize> = BTreeSet::new();
     for (i, o) in ordenadas.iter().enumerate() {
         if elegidas.len() < top && tiendas.insert(o.merchant.as_str()) {
-            elegidas.push(i);
+            elegidas.insert(i);
+        }
+    }
+    let indices = |o: &Offer| {
+        let t = o.tyre.as_ref()?;
+        Some((t.load_index?, velocidad_kmh(t.speed_rating?)?))
+    };
+    let mut vistas: BTreeMap<&str, Vec<(u16, u16)>> = BTreeMap::new();
+    for (i, o) in ordenadas.iter().enumerate() {
+        let Some((carga, velocidad)) = indices(o) else {
+            continue;
+        };
+        let previas = vistas.entry(o.merchant.as_str()).or_default();
+        if previas.iter().any(|&(c, v)| c >= carga && v >= velocidad) {
+            continue;
+        }
+        previas.push((carga, velocidad));
+        if elegidas.len() < top {
+            elegidas.insert(i);
         }
     }
     for i in 0..ordenadas.len() {
         if elegidas.len() >= top {
             break;
         }
-        if !elegidas.contains(&i) {
-            elegidas.push(i);
-        }
+        elegidas.insert(i);
     }
-    elegidas.sort_unstable();
     elegidas.into_iter().map(|i| ordenadas[i]).collect()
 }
 
@@ -666,7 +746,16 @@ pub fn titulo_legible(titulo: &str, marca: Option<&str>) -> String {
             .collect::<Vec<_>>()
             .join(" ")
     } else {
-        titulo.trim().to_string()
+        // «Neumático Headway HH301…»: la palabra sobra dentro de una lista de neumáticos.
+        let limpio = titulo.trim();
+        match limpio.split_once(' ') {
+            Some((primera, resto))
+                if PALABRAS_GENERICAS.contains(&primera.to_lowercase().as_str()) =>
+            {
+                resto.trim().to_string()
+            }
+            _ => limpio.to_string(),
+        }
     };
     texto = texto.split_whitespace().collect::<Vec<_>>().join(" ");
     if texto.is_empty() {
@@ -775,6 +864,44 @@ mod tests {
     }
 
     #[test]
+    fn siempre_esta_la_mas_barata_que_cumple_la_ficha() {
+        let oferta = |tienda: &str, precio: f64, carga: u16, velocidad: char| {
+            let mut o = ejemplo_oferta();
+            o.merchant = tienda.into();
+            o.title = format!("{tienda} {precio}");
+            o.price_eur = precio;
+            o.tyre = Some(TyreSpec {
+                width: 205,
+                profile: 55,
+                rim: 16,
+                load_index: Some(carga),
+                speed_rating: Some(velocidad),
+                season: None,
+                fuel_class: None,
+                wet_class: None,
+                noise_db: None,
+            });
+            o
+        };
+        // Diez ofertas baratas de índice bajo no deben esconder la primera que llega a 94W.
+        let mut ofertas: Vec<Offer> = (0..10)
+            .map(|i| oferta("norauto", 30.0 + f64::from(i), 91, 'H'))
+            .collect();
+        ofertas.push(oferta("norauto", 60.0, 94, 'W'));
+        ofertas.push(oferta("norauto", 70.0, 94, 'V'));
+        ofertas.push(oferta("neumaticos", 80.0, 91, 'V'));
+        let refs: Vec<&Offer> = ofertas.iter().collect();
+        let precios: Vec<f64> = elegir_variadas(&refs, 5)
+            .iter()
+            .map(|o| o.price_eur)
+            .collect();
+        assert_eq!(precios, vec![30.0, 31.0, 32.0, 60.0, 80.0]);
+        // La letra H (210 km/h) está por debajo de V (240), no por encima de T.
+        assert!(velocidad_kmh('H') > velocidad_kmh('U') && velocidad_kmh('H') < velocidad_kmh('V'));
+        assert_eq!(velocidad_kmh('?'), None);
+    }
+
+    #[test]
     fn titulos_legibles() {
         assert_eq!(
             titulo_legible(
@@ -818,6 +945,37 @@ mod tests {
         let elegidas = elegir_variadas(&refs, 3);
         let precios: Vec<f64> = elegidas.iter().map(|o| o.price_eur).collect();
         assert_eq!(precios, vec![30.0, 31.0, 40.0]);
+    }
+
+    #[test]
+    fn indices_escritos_de_varias_formas() {
+        let leer = |t: &str| {
+            let t = parse_tyre_title(t).unwrap();
+            (t.load_index, t.speed_rating)
+        };
+        assert_eq!(
+            leer("Neumático Headway Hh301 195/65 R15 91 H"),
+            (Some(91), Some('H'))
+        );
+        assert_eq!(
+            leer("Eagle F1 255/30 Zr21 93 (y) Xl"),
+            (Some(93), Some('Y'))
+        );
+        assert_eq!(
+            leer("Roadian Ct8 235/65 R16c 115/113 R"),
+            (Some(115), Some('R'))
+        );
+        assert_eq!(
+            leer("Cargo 2 185/75 R14 C 102/100 R"),
+            (Some(102), Some('R'))
+        );
+        assert_eq!(leer("Aplus A609 215/45 R16 90 W Xl"), (Some(90), Some('W')));
+        assert_eq!(leer("Sin código 215/45 R16 95 XL"), (Some(95), None));
+        assert_eq!(leer("Solo medida 215/45 R16"), (None, None));
+        assert_eq!(
+            titulo_legible("Neumático Headway Hh301 195/65 R15 91 H", Some("Headway")),
+            "Headway Hh301 195/65 R15 91 H"
+        );
     }
 
     #[test]

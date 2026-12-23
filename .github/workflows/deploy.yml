@@ -114,6 +114,10 @@ jobs:
         run: python scripts/test_guias.py
       - name: Clics a tiendas medidos solo con permiso
         run: python scripts/test_clics_tiendas.py
+      - name: Enlaces a tiendas con destino comprobado y sin cargas de terceros
+        run: python scripts/test_enlaces_tiendas.py
+      - name: Hoja de estilos con todas las clases
+        run: python scripts/test_estilos.py
 
       - name: Validate generated site
         run: |

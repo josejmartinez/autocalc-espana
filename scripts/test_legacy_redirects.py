@@ -62,6 +62,6 @@ for page in PUBLIC.rglob("*.html"):
     hrefs = set(re.findall(r'href="([^"#?]+)', page.read_text(encoding="utf-8")))
     stale = {h for h in hrefs if h.lstrip("/").split("/")[-1] in legacy_names}
     assert not stale, f"{rel} enlaza a páginas antiguas que ya redirigen: {sorted(stale)[:3]}"
-assert 'id="tabla-equivalencias-precalculada"' in html and "medidaUrl" in html, "La tabla precalculada no se oculta con otra medida"
+assert 'id="tabla-equivalencias-precalculada"' in html and "pintarCandidatas(a1, p1, l1)" in html, "La tabla de candidatas no se recalcula con otra medida"
 
 print(f"[OK] {len(redirects)} páginas antiguas redirigen a la portada; sitemap con {len(locs)} URL.")

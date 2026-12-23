@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "src" / "build.py"
@@ -52,7 +53,7 @@ def main() -> int:
         'id="dgt-kw"',
         "territorio === 'canarias' ? 3.75 : 4.75",
         "territorio === 'canarias' ? 8.75 : 9.75",
-        "territorio === 'canarias' ? 13.75 : 14.75",
+        "territorio === 'canarias' ? 13.75 : (TIPO_ALTO_AUTONOMICO[territorio] || 14.75)",
         "motor !== 'electrico' && territorio !== 'ceuta'",
         'id="orden-combustible"',
         "listaConPrecio.sort((a, b) => parsePrecio(a[campoOrden]) - parsePrecio(b[campoOrden]))",
@@ -61,8 +62,18 @@ def main() -> int:
             raise AssertionError("Falta lógica de fiscalidad/CVF: " + marker)
 
     # The three-letter plate date is a rough estimate, so future letters must not be extrapolated.
-    if "[4284, 2026.79]" not in source or "indice > ultimoIndiceDocumentado" not in source:
-        raise AssertionError("Falta el límite de serie documentada de matrículas (octubre de 2026).")
+    if "indice > ultimoIndiceDocumentado" not in source:
+        raise AssertionError("Falta el límite de serie documentada de matrículas.")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+    from catalogo import HITOS_MATRICULA, ULTIMA_SERIE_MATRICULA
+    alfabeto = "BCDFGHJKLMNPRSTVWXYZ"
+    a, b, c = (alfabeto.index(x) for x in ULTIMA_SERIE_MATRICULA[0])
+    if a * 400 + b * 20 + c != HITOS_MATRICULA[-1][0]:
+        raise AssertionError("ULTIMA_SERIE_MATRICULA no coincide con el último punto de HITOS_MATRICULA.")
+    if list(HITOS_MATRICULA) != sorted(HITOS_MATRICULA) or any(
+        f1 <= f0 for (_, f0), (_, f1) in zip(HITOS_MATRICULA, HITOS_MATRICULA[1:])
+    ):
+        raise AssertionError("Los puntos de matrículas deben ir en orden de serie y de fecha.")
     if "[5770, 2026.0]" in source or "[6000, 2027.0]" in source:
         raise AssertionError("Se mantienen hitos de matrícula desplazados.")
 
