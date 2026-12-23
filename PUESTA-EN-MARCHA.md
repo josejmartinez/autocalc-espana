@@ -53,16 +53,24 @@ El tag `autocalces-21` ya está en todos los enlaces de Amazon. **Tú:** confirm
 - **Después de la aprobación:** crea el mensaje RGPD en AdSense › Privacidad y mensajes (es la CMP certificada de Google), pon `google_certified_cmp_configured` y `adsense_ads_enabled` a `true` en `config.json` y quita el banner propio de analítica para no mostrar dos avisos.
 - **Huecos ya preparados** (ensayado el 23 de diciembre con los anuncios encendidos en una copia): bajo la calculadora abierta (`adsense_slots.inline`), a mitad y al final de cada guía (`adsense_slots.guia`) y en la columna derecha en pantallas grandes (`sidebar_left`, `sidebar_right`). Reservan 280 px para que la página no salte. Si no creas bloques, los anuncios automáticos funcionan solo con los dos interruptores. Las páginas legales nunca llevan anuncios.
 
-## 2. Despliegue en Vercel
+## 2. Alojamiento: de Vercel a Cloudflare
 
-Hecho el 7 de diciembre de 2026.
+**Por qué:** el plan gratuito de Vercel (Hobby) solo admite uso personal y no comercial. El de Cloudflare no pone esa condición y no limita las visitas a una web estática. Decidido el 23 de diciembre de 2026.
 
-- **Pendiente tuyo, antes de facturar:** la cuenta está en el plan Hobby, que Vercel reserva para uso personal no comercial. Con enlaces de afiliado y anuncios hace falta el plan Pro o mover la web a otro alojamiento que admita uso comercial. Mientras siga así, incumple sus condiciones y Vercel podría cortar el servicio.
+Mientras dure el cambio, los dos publican lo mismo con cada push a `main`. Quien visita autocalc.es sigue en Vercel hasta el paso 5.
 
-- autocalc.es apunta a Vercel (registros A 216.198.79.1 y 64.29.17.1); www.autocalc.es es un CNAME a Vercel y redirige a autocalc.es.
-- Cada push a `main` publica en producción y cada PR tiene su vista previa. GitHub Actions solo valida el sitio y avisa a IndexNow.
-- Las 132 URL antiguas devuelven 301 a la portada (`vercel.json`, sincronizado con `scripts/sync_vercel_redirects.py`).
-- Pendiente tuyo: en Search Console, reenviar `https://autocalc.es/sitemap.xml`. En GitHub → *Settings* → *Pages* puedes quitar el dominio personalizado y desactivar Pages; ya no recibe tráfico.
+- [x] 1. **Repositorio:** `wrangler.jsonc`, `scripts/generar_web.sh` y `scripts/preparar_cloudflare.py`, con las mismas direcciones, redirecciones y cabeceras. `scripts/test_cloudflare.py` avisa si dejan de coincidir.
+- [ ] 2. **Tú:** en Cloudflare → *Workers & Pages* → *Create application* → *GitHub*, elige `autocalc-espana`. Nombre: `autocalc-espana`. *Build command*: `bash scripts/generar_web.sh`. Lo demás, como viene.
+- [ ] 3. **Comprobar** la copia en la dirección `workers.dev` (lleva `noindex`).
+- [x] 4. **DNS:** autocalc.es ya está en Cloudflare, en espera, con los cinco registros que ha encontrado: dos A y el CNAME de `www` (los tres a Vercel) y dos TXT, uno de ellos el de Search Console. **Tú:** compáralos con los de Piensa Solutions por si falta alguno.
+- [ ] 5. **Tú:** en Piensa Solutions, cambia los servidores DNS por `aaron.ns.cloudflare.com` y `jacqueline.ns.cloudflare.com`. Ahora son `ns97` y `ns98.piensasolutions.com`; apúntalos por si hay que volver atrás.
+- [ ] 6. **Dominio:** unir autocalc.es a la web nueva y redirigir `www` a `autocalc.es` con un 301.
+- [ ] 7. **Repasar** en producción: certificado, `robots.txt`, `ads.txt`, redirecciones y que Cloudflare no añade código a las páginas.
+- [ ] 8. **Limpieza**, una semana después: desconectar Vercel, borrar `vercel.json` y `scripts/sync_vercel_redirects.py`, y quitar Vercel de la política de privacidad.
+
+**Para volver a Vercel:** pon otra vez en Piensa Solutions los servidores `ns97` y `ns98`. Los registros de allí no se tocan: A 216.198.79.1 y 64.29.17.1, y `www` como CNAME a Vercel.
+
+Si añades una dirección antigua que deba redirigir, ejecuta `scripts/sync_vercel_redirects.py` mientras exista `vercel.json`; en Cloudflare se hace solo.
 
 ## 3. Search Console, AdSense y legal
 

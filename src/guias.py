@@ -925,7 +925,8 @@ footer{margin-top:46px;color:#cbd5e1;padding:26px 0;font-size:.9rem}footer a{col
 
 
 def _pagina(titulo: str, descripcion: str, url: str, cuerpo: str, dominio: str, verificacion: str,
-            tipo: str = "article", medir: bool = False, script_anuncios: str = "") -> str:
+            tipo: str = "article", medir: bool = False, script_anuncios: str = "",
+            robots: str = "index,follow,max-image-preview:large") -> str:
     meta_verif = (f'<meta name="google-site-verification" content="{escape(verificacion, quote=True)}">'
                   if verificacion else "")
     # Solo las guías miden visitas y clics; las páginas legales no cargan analítica.
@@ -939,7 +940,7 @@ def _pagina(titulo: str, descripcion: str, url: str, cuerpo: str, dominio: str, 
 <title>{escape(titulo)} | AutoCalc España</title>
 <meta name="description" content="{escape(descripcion, quote=True)}">
 <link rel="canonical" href="{escape(url, quote=True)}">
-<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="robots" content="{robots}">
 {meta_verif}
 <meta name="google-adsense-account" content="ca-pub-1754459878527476">
 {script_anuncios}
@@ -1026,8 +1027,9 @@ def _indice(dominio: str) -> str:
 
 
 def publicar_pagina_texto(output_dir: str, archivo: str, titulo: str, descripcion: str, entradilla: str,
-                          cuerpo: str, dominio: str, verificacion: str = "") -> None:
-    """Página informativa (quiénes somos, aviso legal, privacidad) sin calculadoras."""
+                          cuerpo: str, dominio: str, verificacion: str = "",
+                          robots: str = "index,follow,max-image-preview:large") -> None:
+    """Página informativa (quiénes somos, aviso legal, privacidad, error 404) sin calculadoras."""
     import os
 
     url = f"{dominio}/{archivo}"
@@ -1038,7 +1040,7 @@ def publicar_pagina_texto(output_dir: str, archivo: str, titulo: str, descripcio
 <article class="wrap">
 {cuerpo}
 </article>"""
-    html = _pagina(titulo, descripcion, url, contenido, dominio, verificacion, tipo="website")
+    html = _pagina(titulo, descripcion, url, contenido, dominio, verificacion, tipo="website", robots=robots)
     with open(os.path.join(output_dir, archivo), "w", encoding="utf-8") as f:
         f.write(aplicar_marca(html, archivo))
 

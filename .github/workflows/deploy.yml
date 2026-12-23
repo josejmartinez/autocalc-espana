@@ -7,7 +7,8 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
-# La web se publica en Vercel (proyecto autocalc-espana, conectado a este repositorio).
+# La web se publica en Vercel y, tras la migración, en Cloudflare (wrangler.jsonc). Los dos
+# están conectados a este repositorio y publican solos con cada cambio en main.
 # Este workflow solo genera y valida el sitio, y avisa a IndexNow tras cada cambio en main.
 permissions:
   contents: read
@@ -118,6 +119,8 @@ jobs:
         run: python scripts/test_enlaces_tiendas.py
       - name: Hoja de estilos con todas las clases
         run: python scripts/test_estilos.py
+      - name: Direcciones y cabeceras de Cloudflare
+        run: python scripts/test_cloudflare.py
       - name: Instalable, accesible y anuncios listos para activar
         run: python scripts/test_app_accesible.py
 
@@ -216,7 +219,7 @@ jobs:
     needs: build-and-validate
     runs-on: ubuntu-latest
     steps:
-      - name: Wait for the Vercel production deployment
+      - name: Wait for the production deployment
         run: sleep 120
 
       - name: Checkout source for IndexNow notification
