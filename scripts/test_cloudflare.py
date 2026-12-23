@@ -49,7 +49,8 @@ def main() -> int:
         en_vercel = {(r["source"], r["destination"]) for r in vercel["redirects"]}
         en_cloudflare = {(unquote(o), d) for o, d, c in reglas if c == 301 and (d == "/" or "?" in d)}
         assert en_vercel == en_cloudflare, f"Redirecciones distintas: {sorted(en_vercel ^ en_cloudflare)[:3]}"
-        propias = dict(CABECERAS)
+        propias = {ruta: {k: v for k, v in c.items() if k != "Strict-Transport-Security"} for ruta, c in CABECERAS}
+        assert "Strict-Transport-Security" in dict(CABECERAS)["/*"], "Vercel fuerza https; Cloudflare debe pedirlo"
         for origen, destino in (("/(.*)", "/*"), ("/datos/(.*)", "/datos/*"), ("/estilos/(.*)", "/estilos/*")):
             esperadas = next({h["key"]: h["value"] for h in c["headers"]} for c in vercel["headers"] if c["source"] == origen)
             assert propias[destino] == esperadas, f"Cabeceras distintas en {destino}"

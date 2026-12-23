@@ -19,6 +19,8 @@ CABECERAS = (
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "strict-origin-when-cross-origin",
         "Permissions-Policy": "camera=(), microphone=(), payment=(), usb=()",
+        # Vercel la añade solo; aquí hay que pedirla.
+        "Strict-Transport-Security": "max-age=63072000",
     }),
     ("/datos/*", {
         "X-Robots-Tag": "noindex",

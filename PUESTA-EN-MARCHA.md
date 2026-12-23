@@ -62,8 +62,8 @@ Mientras dure el cambio, los dos publican lo mismo con cada push a `main`. Quien
 - [x] 1. **Repositorio:** `wrangler.jsonc`, `scripts/generar_web.sh` y `scripts/preparar_cloudflare.py`, con las mismas direcciones, redirecciones y cabeceras. `scripts/test_cloudflare.py` avisa si dejan de coincidir.
 - [ ] 2. **Tú:** en Cloudflare → *Workers & Pages* → *Create application* → *GitHub*, elige `autocalc-espana`. Nombre: `autocalc-espana`. *Build command*: `bash scripts/generar_web.sh`. Lo demás, como viene.
 - [ ] 3. **Comprobar** la copia en la dirección `workers.dev` (lleva `noindex`).
-- [ ] 4. **DNS:** añadir autocalc.es a Cloudflare y copiar todos los registros de Piensa Solutions, también los TXT (uno puede ser el de Search Console).
-- [ ] 5. **Tú:** en Piensa Solutions, cambia los servidores DNS por los dos que da Cloudflare. Ahora son `ns97` y `ns98.piensasolutions.com`; apúntalos por si hay que volver atrás.
+- [x] 4. **DNS:** autocalc.es ya está en Cloudflare, en espera, con los cinco registros que ha encontrado: dos A y el CNAME de `www` (los tres a Vercel) y dos TXT, uno de ellos el de Search Console. **Tú:** compáralos con los de Piensa Solutions por si falta alguno.
+- [ ] 5. **Tú:** en Piensa Solutions, cambia los servidores DNS por `aaron.ns.cloudflare.com` y `jacqueline.ns.cloudflare.com`. Ahora son `ns97` y `ns98.piensasolutions.com`; apúntalos por si hay que volver atrás.
 - [ ] 6. **Dominio:** unir autocalc.es a la web nueva y redirigir `www` a `autocalc.es` con un 301.
 - [ ] 7. **Repasar** en producción: certificado, `robots.txt`, `ads.txt`, redirecciones y que Cloudflare no añade código a las páginas.
 - [ ] 8. **Limpieza**, una semana después: desconectar Vercel, borrar `vercel.json` y `scripts/sync_vercel_redirects.py`, y quitar Vercel de la política de privacidad.
