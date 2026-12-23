@@ -8,7 +8,7 @@ Incluye:
 3. Comparador TCO (Gasolina vs. Diésel vs. Híbrido vs. GLP) con impuestos y mantenimiento.
 4. Datador de matrículas españolas (mes/año y edad) + Calculadora oficial BOE de caballos fiscales (CVF), IVTM, ITP y CO2.
 5. Checklist pre-ITV de 6 puntos + Buscador interactivo de códigos de avería OBD2 + Plan de mantenimiento.
-6. Comparador ¿Desguace, recambio nuevo o taller? con 16 referencias orientativas editables, costes configurables y avisos para piezas de seguridad.
+6. Comparador de pieza de desguace o nueva a igualdad de montaje (piezas y criterio en src/recambios.py).
 """
 
 import os
@@ -24,6 +24,7 @@ from catalogo import (
 )
 from carga_electrica import render_charge_page
 from guias import publicar_guias, publicar_pagina_texto
+from recambios import AHORRO_MINIMO, TARIFA_INDEPENDIENTE, TARIFA_OFICIAL, datos_piezas, opciones_piezas
 from patrocinadores import ESTILO_TIENDAS, SECCIONES as SECCIONES_TIENDAS, activos as patrocinadores_activos, bloque_seccion
 from marca import (
     BOTON_MENU, ESTILO_APP, ICONOS_HEAD, SCRIPT_MENU, enlace_estilos, logo_cabecera, menu_lateral, publicar_estilos,
@@ -1261,81 +1262,78 @@ __OPCIONES_IEDMT__
             __TIENDAS_PREITV__
         </section>
 
-        <!-- ==================== SECCIÓN 6: COMPARADOR DE 16 REFERENCIAS ORIENTATIVAS EDITABLES ==================== -->
+        <!-- ==================== SECCIÓN 6: PIEZA DE DESGUACE O NUEVA (piezas y criterio en src/recambios.py) ==================== -->
         <section id="sec-desguace" class="space-y-6 hidden">
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-                <h2 class="text-lg font-bold mb-1 text-slate-900">6. Calculadora maestra de recambios: ¿desguace, Autodoc o taller?</h2>
-                <p class="text-xs text-slate-500 mb-4">Compara una pieza usada, una nueva montada por tu cuenta y una reparación en taller. Los importes precargados son ejemplos editables, no precios en tiempo real ni ofertas verificadas. Sustitúyelos por presupuestos reales, confirma la referencia exacta y añade envío, desplazamientos, impuestos y cualquier gasto adicional que corresponda.</p>
+                <h2 class="text-lg font-bold mb-1 text-slate-900">6. ¿Pieza de desguace o nueva?</h2>
+                <p class="text-xs text-slate-500 mb-4">Elige la pieza y quién la monta. Verás lo que pagas en total con cada una y lo que pierdes si la usada sale mala.</p>
 
-                <div class="mb-4">
-                    <label for="pieza-catalogo" class="block text-xs font-bold text-slate-700 mb-1">Seleccionar pieza del catálogo (carga valores ilustrativos editables):</label>
-                    <select id="pieza-catalogo" onchange="cargarPiezaCatalogo()" class="w-full p-2.5 border rounded-xl font-bold text-xs sm:text-sm bg-slate-50">
-                        <option value="mecanica,50,145,1.5,alternador,0,0,52,0">Alternador (estimación editable)</option>
-                        <option value="mecanica,40,115,1.2,motor+de+arranque,0,0,52,0">Motor de arranque (estimación editable)</option>
-                        <option value="mecanica,85,240,2.5,compresor+aire+acondicionado,0,0,52,0">Compresor de aire acondicionado (estimación editable)</option>
-                        <option value="mecanica,140,380,3.5,turbocompresor,0,0,52,0">Turbocompresor (estimación editable)</option>
-                        <option value="mecanica,220,950,5.0,caja+de+cambios,0,0,52,0">Caja de cambios manual (estimación editable)</option>
-                        <option value="mecanica,75,230,2.5,cremallera+direccion,0,0,52,0">Cremallera de dirección (estimación editable)</option>
-                        <option value="carroceria,35,110,0.5,faro+delantero,0,0,52,0">Faro delantero principal (estimación editable)</option>
-                        <option value="carroceria,25,65,0.3,piloto+trasero,0,0,52,0">Piloto trasero (estimación editable)</option>
-                        <option value="carroceria,30,85,0.4,retrovisor+exterior,0,0,52,0">Espejo retrovisor completo (estimación editable)</option>
-                        <option value="carroceria,65,190,1.5,paragolpes,0,0,52,0">Paragolpes delantero o trasero (estimación editable)</option>
-                        <option value="carroceria,30,75,1.2,elevalunas+electrico,0,0,52,0">Mecanismo elevalunas eléctrico (estimación editable)</option>
-                        <option value="mecanica,40,115,1.5,valvula+egr,0,0,52,0">Válvula EGR (estimación editable; verifica diagnosis)</option>
-                        <option value="desgaste,35,85,1.5,discos+y+pastillas+de+freno,0,0,52,0">Juego de discos y pastillas de freno (compara piezas nuevas)</option>
-                        <option value="desgaste,50,130,2.0,amortiguadores,0,0,52,0">Pareja de amortiguadores (compara piezas nuevas)</option>
-                        <option value="desgaste,90,340,5.5,kit+embrague+bimasa,0,0,52,0">Kit de embrague + volante bimasa (compara piezas nuevas)</option>
-                        <option value="desgaste,45,110,3.5,kit+distribucion+bomba+agua,0,0,52,0">Kit correa de distribución + bomba de agua (compara piezas nuevas)</option>
-                    </select>
-                </div>
-
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label for="rep-tipo" class="block text-xs font-medium text-slate-600 mb-1">Familia de pieza</label>
-                        <select id="rep-tipo" onchange="calcularDesguace()" class="w-full p-2.5 border rounded-lg font-bold bg-white text-xs">
-                            <option value="carroceria">Carrocería, óptica o interior</option>
-                            <option value="mecanica" selected>Mecánica / eléctrica OEM</option>
-                            <option value="desgaste">Frenos, embrague, correas o filtros</option>
+                        <label for="rep-pieza" class="block text-xs font-medium text-slate-600 mb-1">Pieza</label>
+                        <select id="rep-pieza" onchange="cargarPieza()" class="w-full p-2.5 border rounded-lg font-bold bg-white">
+__OPCIONES_PIEZAS__
                         </select>
                     </div>
                     <div>
-                        <label for="rep-desguace" class="block text-xs font-medium text-slate-600 mb-1">Precio en desguace (€)</label>
-                        <input type="number" id="rep-desguace" value="50" min="0" max="100000" step="0.01" oninput="calcularDesguace()" class="w-full p-2.5 border rounded-lg font-bold">
+                        <label for="rep-montaje" class="block text-xs font-medium text-slate-600 mb-1">¿Quién la monta?</label>
+                        <select id="rep-montaje" onchange="cambiarMontaje()" class="w-full p-2.5 border rounded-lg font-bold bg-white">
+                            <option value="__TARIFA_INDEPENDIENTE__" selected>Taller independiente (__TARIFA_INDEPENDIENTE__ €/h)</option>
+                            <option value="__TARIFA_OFICIAL__">Servicio oficial (__TARIFA_OFICIAL__ €/h)</option>
+                            <option value="0">La monto yo</option>
+                        </select>
+                    </div>
+                    <div id="rep-caja-usada">
+                        <label for="rep-usada" class="block text-xs font-medium text-slate-600 mb-1">Precio de la usada, con envío (€)</label>
+                        <input type="number" id="rep-usada" min="0" max="100000" step="1" inputmode="decimal" oninput="calcularDesguace()" class="w-full p-2.5 border rounded-lg font-bold">
+                        <p class="text-xs text-slate-500 mt-1">Es un ejemplo: pon el precio que te den en el desguace.</p>
                     </div>
                     <div>
-                        <label for="rep-autodoc" class="block text-xs font-medium text-slate-600 mb-1">Precio pieza nueva de referencia (€)</label>
-                        <input type="number" id="rep-autodoc" value="145" min="0" max="100000" step="0.01" oninput="calcularDesguace()" class="w-full p-2.5 border rounded-lg font-bold">
-                    </div>
-                    <div>
-                        <label for="rep-horas" class="block text-xs font-medium text-slate-600 mb-1">Horas de mano de obra</label>
-                        <input type="number" step="0.1" min="0" max="100" id="rep-horas" value="1.5" oninput="calcularDesguace()" class="w-full p-2.5 border rounded-lg font-bold">
-                    </div>
-                    <div>
-                        <label for="rep-logistica-usado" class="block text-xs font-medium text-slate-600 mb-1">Transporte / envío pieza usada (€)</label>
-                        <input type="number" id="rep-logistica-usado" value="0" min="0" max="100000" step="0.01" oninput="calcularDesguace()" class="w-full p-2.5 border rounded-lg font-bold">
-                    </div>
-                    <div>
-                        <label for="rep-envio-nuevo" class="block text-xs font-medium text-slate-600 mb-1">Envío pieza nueva (€)</label>
-                        <input type="number" id="rep-envio-nuevo" value="0" min="0" max="100000" step="0.01" oninput="calcularDesguace()" class="w-full p-2.5 border rounded-lg font-bold">
-                    </div>
-                    <div>
-                        <label for="rep-tarifa-hora" class="block text-xs font-medium text-slate-600 mb-1">Tarifa estimada taller (€/h)</label>
-                        <input type="number" id="rep-tarifa-hora" value="52" min="0" max="1000" step="0.5" oninput="calcularDesguace()" class="w-full p-2.5 border rounded-lg font-bold">
-                    </div>
-                    <div>
-                        <label for="rep-recargo-taller" class="block text-xs font-medium text-slate-600 mb-1">Recargo de taller sobre pieza (%)</label>
-                        <input type="number" id="rep-recargo-taller" value="0" min="0" max="300" step="1" oninput="calcularDesguace()" class="w-full p-2.5 border rounded-lg font-bold">
+                        <label for="rep-nueva" class="block text-xs font-medium text-slate-600 mb-1">Precio de la nueva, con envío (€)</label>
+                        <input type="number" id="rep-nueva" min="0" max="100000" step="1" inputmode="decimal" oninput="calcularDesguace()" class="w-full p-2.5 border rounded-lg font-bold">
+                        <p id="rep-nueva-nota" class="text-xs text-slate-500 mt-1"></p>
                     </div>
                 </div>
-                <p class="mt-3 text-xs text-slate-500">El coste de taller es una simulación: precio de la pieza nueva de referencia, recargo editable y mano de obra. El envío online solo se suma a la compra por cuenta propia, no al taller. No sustituye un presupuesto cerrado y no incluye diagnosis, consumibles, impuestos ni trabajos adicionales salvo que los añadas a los importes.</p>
-                <div id="res-desguace" class="mt-6 p-5 rounded-xl bg-slate-50 border border-slate-200"></div>
 
-                                <div class="mt-6 pt-5 border-t border-slate-200">
-                    <h3 class="text-xs font-bold text-slate-700 mb-3">Buscar referencias y consultar disponibilidad (abre cada proveedor para confirmar stock, precio y condiciones):</h3>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                        <a id="link-pieza-autodoc" href="https://www.autodoc.es/search?keyword=alternador" target="_blank" rel="nofollow sponsored" class="p-2.5 bg-orange-500 hover:bg-orange-600 text-slate-950 font-bold rounded-lg text-center transition">Buscar pieza seleccionada en AUTODOC →</a>
-                        <a id="link-pieza-motoblouz" href="https://www.motoblouz.es/" target="_blank" rel="nofollow sponsored" class="p-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-lg text-center transition">Recambios y equipamiento de moto en Motoblouz →</a>
+                <details class="mt-4 text-sm">
+                    <summary class="cursor-pointer font-semibold text-slate-700">Ajustar horas, tarifa y otros gastos</summary>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-3">
+                        <div>
+                            <label for="rep-horas" class="block text-xs font-medium text-slate-600 mb-1">Horas de taller</label>
+                            <input type="number" id="rep-horas" min="0" max="100" step="0.1" inputmode="decimal" oninput="calcularDesguace()" class="w-full p-2.5 border rounded-lg font-bold">
+                        </div>
+                        <div>
+                            <label for="rep-tarifa" class="block text-xs font-medium text-slate-600 mb-1">Tarifa (€/h)</label>
+                            <input type="number" id="rep-tarifa" value="__TARIFA_INDEPENDIENTE__" min="0" max="1000" step="0.5" inputmode="decimal" oninput="calcularDesguace()" class="w-full p-2.5 border rounded-lg font-bold">
+                        </div>
+                        <div id="rep-caja-pintura">
+                            <label for="rep-pintura" class="block text-xs font-medium text-slate-600 mb-1">Pintar la nueva (€)</label>
+                            <input type="number" id="rep-pintura" min="0" max="100000" step="1" inputmode="decimal" oninput="calcularDesguace()" class="w-full p-2.5 border rounded-lg font-bold">
+                        </div>
+                        <div>
+                            <label for="rep-comun" class="block text-xs font-medium text-slate-600 mb-1">Otros gastos<span id="rep-comun-texto"></span> (€)</label>
+                            <input type="number" id="rep-comun" min="0" max="100000" step="1" inputmode="decimal" oninput="calcularDesguace()" class="w-full p-2.5 border rounded-lg font-bold">
+                        </div>
                     </div>
+                    <p class="mt-3 text-xs text-slate-500">Horas, pintura y otros gastos son ejemplos: cambian con el coche. La tarifa es la media que se cobró en España según el estudio de GiPA para Ganvam (junio de 2026); no aclara si incluye el IVA, así que pregúntalo en tu taller.</p>
+                </details>
+
+                <div id="res-desguace" class="mt-6 p-5 rounded-xl bg-slate-50 border border-slate-200" aria-live="polite"></div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs mt-4">
+                    <a id="link-pieza-autodoc" href="https://www.autodoc.es/search?keyword=alternador" target="_blank" rel="nofollow sponsored" class="p-2.5 bg-orange-500 hover:bg-orange-600 text-slate-950 font-bold rounded-lg text-center transition">Ver la pieza nueva en AUTODOC →</a>
+                    <a href="#zonas-desguaces" class="p-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-lg text-center transition">Desguaces del sur de Madrid y Toledo ↓</a>
+                </div>
+
+                <div class="mt-6 pt-5 border-t border-slate-200 text-sm text-slate-700">
+                    <h3 class="font-bold text-slate-900 mb-2">Lo que dice la ley</h3>
+                    <ul class="list-disc list-inside space-y-1">
+                        <li><strong>Garantía de la usada:</strong> si la compras a un desguace o a otra empresa, tres años, o el plazo que pactéis, nunca menos de uno. Entre particulares no hay esa garantía.</li>
+                        <li><strong>Garantía de la nueva:</strong> tres años.</li>
+                        <li><strong>Garantía del taller:</strong> tres meses o 2.000 km, con piezas y mano de obra. Si la pieza la llevas tú, el taller no responde de ella.</li>
+                        <li><strong>Usadas en el taller:</strong> necesitan tu conformidad por escrito y no pueden ir en frenos, suspensión ni dirección.</li>
+                    </ul>
+                    <p class="mt-2 text-xs text-slate-500">Fuentes: <a class="underline" href="https://www.boe.es/buscar/act.php?id=BOE-A-1986-18896" target="_blank" rel="noopener">Real Decreto 1457/1986, artículos 9 y 16</a>, y <a class="underline" href="https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555" target="_blank" rel="noopener">Ley de Consumidores, artículo 120</a>.</p>
                 </div>
             </div>
             __TIENDAS_DESGUACE__
@@ -1932,142 +1930,120 @@ __OPCIONES_IEDMT__
             }
         }
 
-        // 6. Catálogo de piezas y calculadora Desguace vs. Autodoc vs. Taller
-        function cargarPiezaCatalogo() {
-            const selector = document.getElementById('pieza-catalogo');
-            if (!selector || !selector.value) return;
+        // 6. Pieza de desguace o nueva. Piezas, valores de partida y criterio: src/recambios.py.
+        const PIEZAS = __PIEZAS_JSON__;
+        const AHORRO_MINIMO = __AHORRO_MINIMO_JSON__;
+        const RIESGO_TEXTO = { bajo: 'poco riesgo', medio: 'riesgo medio', alto: 'mucho riesgo' };
 
-            const p = selector.value.split(',');
-            if (p.length < 9) {
-                mostrarErrorCalculo('res-desguace', 'No se han podido leer los valores del catálogo. Comprueba la opción seleccionada.');
-                return;
+        function piezaElegida() {
+            return PIEZAS[document.getElementById('rep-pieza')?.value];
+        }
+
+        function cargarPieza() {
+            const p = piezaElegida();
+            if (!p) return;
+            const poner = (id, valor) => { document.getElementById(id).value = valor; };
+            poner('rep-nueva', p.nueva);
+            poner('rep-usada', p.usada ?? 0);
+            poner('rep-horas', p.horas);
+            poner('rep-pintura', p.pintura);
+            poner('rep-comun', p.comun);
+            document.getElementById('rep-comun-texto').textContent = p.comunTexto ? `: ${p.comunTexto}` : '';
+            document.getElementById('rep-caja-usada').classList.toggle('hidden', p.caso !== 'comparar');
+            document.getElementById('rep-caja-pintura').classList.toggle('hidden', !p.pintura);
+            document.getElementById('rep-nueva-nota').textContent = p.catalogo
+                ? `Hoy, en AUTODOC, la mitad de sus ${num(p.catalogo.n, 0)} referencias cuesta entre ${num(p.catalogo.p25, 0)} y ${num(p.catalogo.p75, 0)} €. Busca la de tu coche.`
+                : 'Es un ejemplo: busca el precio de la de tu coche.';
+            const enlace = document.getElementById('link-pieza-autodoc');
+            enlace.classList.toggle('hidden', !p.busqueda);
+            if (p.busqueda) {
+                enlace.textContent = `Ver ${p.nombre.toLowerCase()} en AUTODOC →`;
+                setPartnerLink(enlace, 'autodoc', 'https://www.autodoc.es/search?keyword=' + encodeURIComponent(p.busqueda));
             }
-
-            const campos = {
-                'rep-tipo': p[0],
-                'rep-desguace': p[1],
-                'rep-autodoc': p[2],
-                'rep-horas': p[3],
-                'rep-logistica-usado': p[5],
-                'rep-envio-nuevo': p[6],
-                'rep-tarifa-hora': p[7],
-                'rep-recargo-taller': p[8]
-            };
-            Object.entries(campos).forEach(([id, valor]) => {
-                const campo = document.getElementById(id);
-                if (campo) campo.value = valor;
-            });
-
-            const consulta = p[4].split('+').join(' ');
-            const linkAutodoc = document.getElementById('link-pieza-autodoc');
-            if (linkAutodoc) {
-                setPartnerLink(linkAutodoc, 'autodoc', 'https://www.autodoc.es/search?keyword=' + encodeURIComponent(consulta));
-                linkAutodoc.textContent = 'Buscar ' + consulta + ' en AUTODOC →';
-            }
-
             calcularDesguace();
         }
 
+        function cambiarMontaje() {
+            document.getElementById('rep-tarifa').value = document.getElementById('rep-montaje').value;
+            calcularDesguace();
+        }
+
+        // Veredicto a partir del ahorro (en % sobre el total de la nueva) y del riesgo de la pieza.
+        function veredictoPieza(ahorroPct, riesgo) {
+            const minimo = AHORRO_MINIMO[riesgo];
+            if (ahorroPct >= minimo) return 'usada';
+            return ahorroPct >= minimo / 2 ? 'justo' : 'nueva';
+        }
+
         function calcularDesguace() {
-            const elTipo = document.getElementById('rep-tipo');
-            if (!elTipo) return;
-
-            const tipo = elTipo.value;
-            const precioUsado = leerNumeroCampo('rep-desguace');
-            const precioNuevo = leerNumeroCampo('rep-autodoc');
+            const p = piezaElegida();
+            const caja = document.getElementById('res-desguace');
+            if (!p || !caja) return;
+            const comparar = p.caso === 'comparar';
+            const usada = comparar ? leerNumeroCampo('rep-usada') : 0;
+            const nueva = leerNumeroCampo('rep-nueva');
             const horas = leerNumeroCampo('rep-horas');
-            const logisticaUsado = leerNumeroCampo('rep-logistica-usado');
-            const envioNuevo = leerNumeroCampo('rep-envio-nuevo');
-            const tarifaHora = leerNumeroCampo('rep-tarifa-hora');
-            const recargoTaller = leerNumeroCampo('rep-recargo-taller');
+            const tarifa = leerNumeroCampo('rep-tarifa');
+            const pintura = p.pintura ? leerNumeroCampo('rep-pintura') : 0;
+            const comun = leerNumeroCampo('rep-comun');
+            const importes = [usada, nueva, pintura, comun];
+            if ([...importes, horas, tarifa].some(v => v === null || v < 0) || importes.some(v => v > 100000) ||
+                horas > 100 || tarifa > 1000) {
+                mostrarErrorCalculo('res-desguace', 'Revisa los datos: importes entre 0 y 100.000 €, horas entre 0 y 100 y tarifa entre 0 y 1.000 €/h.');
+                return;
+            }
+            caja.className = 'mt-6 p-5 rounded-xl bg-slate-50 border border-slate-200';
 
-            const valores = [precioUsado, precioNuevo, horas, logisticaUsado, envioNuevo, tarifaHora, recargoTaller];
-            if (valores.some(valor => valor === null) ||
-                valores.some(valor => valor < 0) ||
-                precioUsado > 100000 || precioNuevo > 100000 ||
-                logisticaUsado > 100000 || envioNuevo > 100000 ||
-                horas > 100 || tarifaHora > 1000 || recargoTaller > 300 ||
-                !['carroceria', 'mecanica', 'desgaste'].includes(tipo)) {
-                mostrarErrorCalculo('res-desguace', 'Revisa los importes: precios y costes entre 0 y 100.000 €, horas entre 0 y 100, tarifa entre 0 y 1.000 €/h y recargo entre 0 y 300 %.');
+            const manoObra = horas * tarifa;
+            const totalUsada = usada + manoObra + comun;
+            const totalNueva = nueva + pintura + manoObra + comun;
+            const eur = v => num(v, 0) + '\u00a0€';
+            const desglose = [
+                manoObra > 0 ? `montaje ${eur(manoObra)}` : 'la montas tú',
+                comun > 0 ? `${p.comunTexto || 'otros gastos'} ${eur(comun)}` : ''
+            ].filter(Boolean).join(' + ');
+            const tarjeta = (titulo, total, detalle, elegida) => `
+                <div class="bg-white p-4 rounded-xl border ${elegida ? 'border-emerald-400 ring-1 ring-emerald-200' : 'border-slate-200'}">
+                    <div class="text-xs font-semibold text-slate-600">${titulo}</div>
+                    <div class="text-2xl font-extrabold text-slate-900 mt-1">${eur(total)}</div>
+                    <div class="mt-1 text-xs text-slate-500">${detalle}</div>
+                </div>`;
+            const consejo = `<p class="mt-4 text-sm text-slate-700"><strong>${comparar ? 'Antes de comprar la usada:' : 'Ten en cuenta:'}</strong> ${escaparHTML(p.consejo)}</p>`;
+            const aviso = (clase, titulo, texto) => `
+                <div class="p-4 rounded-xl border mb-4 ${clase}">
+                    <div class="font-extrabold">${titulo}</div>
+                    <p class="text-sm mt-1">${texto}</p>
+                </div>`;
+
+            if (!comparar) {
+                caja.innerHTML = (p.caso === 'ley'
+                    ? aviso('bg-amber-50 text-amber-900 border-amber-200', 'Cómprala nueva', 'Es una pieza de frenos, suspensión o dirección. Un taller no puede montarla usada, y no es sitio para ahorrar si la montas tú.')
+                    : aviso('bg-amber-50 text-amber-900 border-amber-200', 'Cómprala nueva', manoObra > 0
+                        ? `Es una pieza de desgaste y lo caro es el trabajo: ${eur(manoObra)} de montaje. Si una usada falla, los pagas otra vez.`
+                        : 'Es una pieza de desgaste y cambiarla lleva horas. Si una usada falla, repites todo el trabajo.')) +
+                    tarjeta('Nueva', totalNueva, `Pieza ${eur(nueva)} + ${desglose}`, true) + consejo;
                 return;
             }
 
-            const costeUsadoDIY = precioUsado + logisticaUsado;
-            const costeNuevoDIY = precioNuevo + envioNuevo;
-            const manoObraTaller = horas * tarifaHora;
-            const recargoPiezaTaller = precioNuevo * recargoTaller / 100;
-            const costeTaller = precioNuevo + recargoPiezaTaller + manoObraTaller;
-
-            const opciones = [
-                { nombre: 'Pieza usada + montaje propio', total: costeUsadoDIY, clave: 'usado' },
-                { nombre: 'Pieza nueva + montaje propio', total: costeNuevoDIY, clave: 'nuevo' },
-                { nombre: 'Pieza nueva + taller', total: costeTaller, clave: 'taller' }
-            ];
-            const opcionesComparables = tipo === 'desgaste'
-                ? opciones.filter(opcion => opcion.clave !== 'usado')
-                : opciones;
-            const minimo = Math.min(...opcionesComparables.map(opcion => opcion.total));
-            const ganadoras = opcionesComparables.filter(opcion => Math.abs(opcion.total - minimo) < 0.01);
-            const fmt = valor => valor.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
-
-            let recomendacion;
-            let claseRecomendacion;
-            if (tipo === 'desgaste') {
-                claseRecomendacion = 'bg-amber-50 text-amber-900 border-amber-200';
-                recomendacion = ganadoras.length > 1
-                    ? 'Las alternativas con pieza nueva están prácticamente empatadas (' + fmt(minimo) + '). Compara referencia exacta, garantía, calidad y montaje. Para frenos, amortiguadores, distribución y otros componentes críticos, evita la pieza usada.'
-                    : 'Según tus importes, la alternativa nueva más económica es ' + ganadoras[0].nombre.toLowerCase() + ' (' + fmt(minimo) + '). Para esta familia de seguridad/desgaste, no recomendamos la pieza usada.';
-            } else if (ganadoras.length > 1) {
-                claseRecomendacion = 'bg-amber-50 text-amber-900 border-amber-200';
-                recomendacion = 'Las alternativas más económicas están prácticamente empatadas (' + fmt(minimo) + '). Decide según compatibilidad, estado, garantía, plazo y coste de montaje.';
-            } else {
-                claseRecomendacion = 'bg-emerald-50 text-emerald-900 border-emerald-200';
-                recomendacion = 'Con los datos que has introducido, la opción más económica es ' + ganadoras[0].nombre.toLowerCase() + ' (' + fmt(minimo) + '), antes de los costes que falten. Verifica compatibilidad, estado, devolución y garantía antes de comprar.';
-            }
-
-            function tarjeta(titulo, total, detalle, nota, clave, advertencia) {
-                const seleccionada = ganadoras.some(opcion => opcion.clave === clave);
-                const borde = seleccionada ? 'border-emerald-400 ring-1 ring-emerald-200' : 'border-slate-200';
-                const aviso = advertencia ? '<div class="mt-3 text-xs font-bold text-rose-700">' + advertencia + '</div>' : '';
-                return '<div class="bg-white p-4 rounded-xl border ' + borde + '">' +
-                    '<div class="text-xs text-slate-500">' + titulo + '</div>' +
-                    '<div class="text-2xl font-extrabold text-slate-900 mt-1">' + fmt(total) + '</div>' +
-                    '<div class="mt-2 text-[11px] text-slate-500">' + detalle + '</div>' +
-                    '<div class="mt-2 text-[11px] text-slate-500">' + nota + '</div>' +
-                    aviso + '</div>';
-            }
-
-            const diferenciaUsadoNuevo = costeUsadoDIY - costeNuevoDIY;
-            const diferenciaNuevoTaller = costeNuevoDIY - costeTaller;
-            const cajaResultado = document.getElementById('res-desguace');
-            if (!cajaResultado) return;
-            cajaResultado.className = 'mt-6 p-5 rounded-xl bg-slate-50 border border-slate-200';
-            cajaResultado.innerHTML =
-                '<div class="p-3.5 rounded-xl border font-semibold text-xs sm:text-sm mb-4 ' + claseRecomendacion + '">' + recomendacion + '</div>' +
-                '<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">' +
-                    tarjeta('1. Pieza usada + montaje propio', costeUsadoDIY,
-                        'Pieza ' + fmt(precioUsado) + ' + transporte/gestión ' + fmt(logisticaUsado),
-                        'Verifica referencia OEM, estado, prueba, devolución y garantía ofrecida por el vendedor.',
-                        'usado',
-                        tipo === 'desgaste' ? 'No recomendada para esta familia crítica.' : '') +
-                    tarjeta('2. Pieza nueva + montaje propio', costeNuevoDIY,
-                        'Pieza ' + fmt(precioNuevo) + ' + envío ' + fmt(envioNuevo),
-                        'Confirma la referencia con marca, modelo, año, motor y número OEM/VIN cuando proceda.',
-                        'nuevo', '') +
-                    tarjeta('3. Pieza nueva + taller', costeTaller,
-                        'Pieza ' + fmt(precioNuevo) + ' + recargo ' + fmt(recargoPiezaTaller) + ' + mano de obra ' + fmt(manoObraTaller),
-                        horas.toLocaleString('es-ES') + ' h × ' + fmt(tarifaHora) + '/h. Simulación editable; no es una oferta de un taller real.',
-                        'taller', '') +
+            const ahorro = totalNueva - totalUsada;
+            const pct = totalNueva > 0 ? ahorro / totalNueva * 100 : 0;
+            const veredicto = veredictoPieza(pct, p.riesgo);
+            const textoAhorro = ahorro > 0
+                ? `Ahorras ${eur(ahorro)}, un ${num(pct, 0)} % del total.`
+                : 'No ahorras nada.';
+            const criterio = `Es una pieza de ${RIESGO_TEXTO[p.riesgo]}: pedimos un ahorro de al menos el ${AHORRO_MINIMO[p.riesgo]} %.`;
+            const cabecera = {
+                usada: aviso('bg-emerald-50 text-emerald-900 border-emerald-200', 'Compensa la de desguace', `${textoAhorro} ${criterio}`),
+                justo: aviso('bg-amber-50 text-amber-900 border-amber-200', 'Está justo', `${textoAhorro} ${criterio} Ve a por la usada solo si te la dejan probar y te dan la garantía por escrito.`),
+                nueva: aviso('bg-amber-50 text-amber-900 border-amber-200', 'Compensa la nueva', `${textoAhorro} ${criterio}`)
+            }[veredicto];
+            caja.innerHTML = cabecera +
+                '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">' +
+                    tarjeta('De desguace', totalUsada, `Pieza ${eur(usada)} + ${desglose}`, veredicto === 'usada') +
+                    tarjeta('Nueva', totalNueva, `Pieza ${eur(nueva)}${pintura > 0 ? ` + pintarla ${eur(pintura)}` : ''} + ${desglose}`, veredicto === 'nueva') +
                 '</div>' +
-                '<div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">' +
-                    '<div class="p-3 rounded-lg bg-white border"><div class="text-slate-500">Diferencia usado frente a nuevo DIY</div><div class="font-bold ' + (diferenciaUsadoNuevo <= 0 ? 'text-emerald-700' : 'text-amber-700') + '">' +
-                        (diferenciaUsadoNuevo <= 0 ? 'Usado cuesta ' + fmt(Math.abs(diferenciaUsadoNuevo)) + ' menos o igual' : 'Usado cuesta ' + fmt(diferenciaUsadoNuevo) + ' más') +
-                    '</div></div>' +
-                    '<div class="p-3 rounded-lg bg-white border"><div class="text-slate-500">Diferencia nuevo DIY frente a taller</div><div class="font-bold">' +
-                        (diferenciaNuevoTaller > 0 ? 'El taller cuesta ' + fmt(diferenciaNuevoTaller) + ' menos' : diferenciaNuevoTaller < 0 ? 'El taller cuesta ' + fmt(Math.abs(diferenciaNuevoTaller)) + ' más' : 'Mismo coste estimado') +
-                    '</div></div>' +
-                '</div>' +
-                '<p class="mt-4 text-[11px] leading-relaxed text-slate-500">Estimación con tus datos. Los precios del catálogo son ejemplos y pueden no coincidir con el mercado. No incluye automáticamente IVA adicional, diagnosis, consumibles, devolución de casco, transporte imprevisto, herramienta, alineación, programación/codificación ni otras operaciones, salvo que las añadas a los importes. El coste final y la garantía dependen del vendedor y del taller.</p>';
+                `<p class="mt-4 text-sm text-slate-700"><strong>Si la usada falla</strong> y acabas montando una nueva, habrás pagado ${eur(totalUsada)} de más. ${manoObra > 0 ? 'La garantía te devuelve la pieza, pero no siempre el montaje.' : 'La garantía te devuelve la pieza, no tu tiempo.'}</p>` +
+                consejo;
         }
 
         function diametroNeumatico(ancho, perfil, llanta) {
@@ -2388,6 +2364,8 @@ __OPCIONES_IEDMT__
             if (params.has('p2')) document.getElementById('perfil2').value = params.get('p2');
             if (params.has('l2')) document.getElementById('llanta2').value = params.get('l2');
             // La tabla de candidatas se vuelve a calcular para la medida del enlace (pintarCandidatas).
+            const pieza = params.get('pieza');
+            if (pieza && PIEZAS[pieza]) document.getElementById('rep-pieza').value = pieza;
             const camposNumericos = { km: 'km-viaje', l100: 'litros-100' };
             for (const [clave, id] of Object.entries(camposNumericos)) {
                 const valor = params.get(clave);
@@ -2760,7 +2738,7 @@ __OPCIONES_IEDMT__
             calcularDGT();
             mostrarFalloOBD();
             evaluarChecklist();
-            calcularDesguace();
+            cargarPieza();
             const preferenciaPrivacidad = leerPreferenciaPrivacidad();
             if (preferenciaPrivacidad === 'analytics') {
                 actualizarAnalitica(true);
@@ -2791,7 +2769,7 @@ def bloque_zonas_desguaces():
     )
     return f"""
         <h2 id="zonas-desguaces" class="text-base font-bold text-slate-900 mt-6">Desguaces, recambios e ITV en el sur de Madrid y Toledo</h2>
-        <p>Los desguaces compensan para carrocería, ópticas, retrovisores o llantas sueltas. Para frenos, neumáticos, amortiguadores o filtros conviene pieza nueva. El ahorro depende de la referencia, el estado, el transporte y la garantía: compara en «Desguace o nuevo» antes de decidir.</p>
+        <p>Un desguace compensa sobre todo en carrocería, faros, retrovisores y llantas. Frenos, suspensión, dirección, correas y embrague, siempre nuevos. Compara el coste total en «Desguace o nuevo» antes de decidir.</p>
         <div class="overflow-x-auto"><table class="w-full text-xs text-slate-700" style="min-width:640px">
             <caption class="sr-only">Desguaces y estaciones ITV por zona</caption>
             <thead><tr class="text-left text-slate-500"><th scope="col" class="py-2 pr-3">Zona</th><th scope="col" class="py-2 pr-3">Distancia y accesos</th><th scope="col" class="py-2 pr-3">Desguaces cercanos</th><th scope="col" class="py-2">ITV y montaje</th></tr></thead>
@@ -2929,6 +2907,11 @@ def render_page(
         "__H1_TITLE__": h1,
         "__HERO_SUBTITLE__": subtitle,
         "__ANIO_ACTUAL__": str(date.today().year),
+        "__OPCIONES_PIEZAS__": opciones_piezas(),
+        "__PIEZAS_JSON__": json.dumps(datos_piezas(), ensure_ascii=False, separators=(",", ":")),
+        "__AHORRO_MINIMO_JSON__": json.dumps(AHORRO_MINIMO),
+        "__TARIFA_INDEPENDIENTE__": str(TARIFA_INDEPENDIENTE),
+        "__TARIFA_OFICIAL__": str(TARIFA_OFICIAL),
         "__HITOS_MATRICULA_JSON__": json.dumps(HITOS_MATRICULA),
         "__ULTIMA_SERIE__": ULTIMA_SERIE_MATRICULA[0],
         "__FECHA_ULTIMA_SERIE__": ULTIMA_SERIE_MATRICULA[1],

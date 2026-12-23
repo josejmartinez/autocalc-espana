@@ -767,6 +767,61 @@ pub fn titulo_legible(titulo: &str, marca: Option<&str>) -> String {
     }
 }
 
+/// Lo que cuesta una familia de recambio en una tienda: la mitad central de los precios.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PartPrices {
+    /// Referencias distintas con precio.
+    pub count: usize,
+    /// Una de cada cuatro cuesta menos que esto.
+    pub p25_eur: f64,
+    /// La mitad cuesta menos y la mitad, más.
+    pub median_eur: f64,
+    /// Una de cada cuatro cuesta más que esto.
+    pub p75_eur: f64,
+}
+
+/// Precios por familia de recambio («Alternador», «Kit de embrague»…) de una tienda, con el
+/// último nivel de su categoría como nombre. Las familias con menos de `min_offers`
+/// referencias no se publican: con pocas, la mediana no dice nada.
+pub fn build_part_prices(
+    offers: &[Offer],
+    merchant: &str,
+    min_offers: usize,
+) -> BTreeMap<String, PartPrices> {
+    let mut familias: BTreeMap<&str, Vec<f64>> = BTreeMap::new();
+    for o in offers
+        .iter()
+        .filter(|o| o.merchant == merchant && o.tyre.is_none())
+    {
+        let familia = o.category.rsplit('>').next().unwrap_or("").trim();
+        if !familia.is_empty() {
+            familias.entry(familia).or_default().push(o.price_eur);
+        }
+    }
+    familias
+        .into_iter()
+        .filter(|(_, precios)| precios.len() >= min_offers.max(1))
+        .map(|(familia, mut precios)| {
+            precios.sort_by(f64::total_cmp);
+            let resumen = PartPrices {
+                count: precios.len(),
+                p25_eur: percentil(&precios, 0.25),
+                median_eur: percentil(&precios, 0.50),
+                p75_eur: percentil(&precios, 0.75),
+            };
+            (familia.to_string(), resumen)
+        })
+        .collect()
+}
+
+/// Percentil con interpolación lineal de una lista ya ordenada y no vacía, al céntimo.
+fn percentil(ordenados: &[f64], p: f64) -> f64 {
+    let pos = p * (ordenados.len() - 1) as f64;
+    let (abajo, arriba) = (pos.floor() as usize, pos.ceil() as usize);
+    let valor = ordenados[abajo] + (ordenados[arriba] - ordenados[abajo]) * (pos - pos.floor());
+    (valor * 100.0).round() / 100.0
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MatchedOffer {
     pub merchant: String,
@@ -945,6 +1000,39 @@ mod tests {
         let elegidas = elegir_variadas(&refs, 3);
         let precios: Vec<f64> = elegidas.iter().map(|o| o.price_eur).collect();
         assert_eq!(precios, vec![30.0, 31.0, 40.0]);
+    }
+
+    #[test]
+    fn precios_por_familia_de_recambio() {
+        let pieza = |tienda: &str, categoria: &str, precio: f64| Offer {
+            merchant: tienda.into(),
+            category: categoria.into(),
+            price_eur: precio,
+            ..ejemplo_oferta()
+        };
+        let mut ofertas: Vec<Offer> = [400.0, 100.0, 200.0, 300.0, 150.0]
+            .iter()
+            .map(|&p| pieza("autodoc", "Recambios > Eléctrica > Alternador", p))
+            .collect();
+        ofertas.push(pieza("autodoc", "Bocina", 9.0));
+        ofertas.push(pieza("norauto", "Alternador", 9999.0));
+        let precios = build_part_prices(&ofertas, "autodoc", 5);
+        assert_eq!(
+            precios.len(),
+            1,
+            "las familias con pocas referencias no salen"
+        );
+        assert_eq!(
+            precios["Alternador"],
+            PartPrices {
+                count: 5,
+                p25_eur: 150.0,
+                median_eur: 200.0,
+                p75_eur: 300.0
+            }
+        );
+        assert_eq!(percentil(&[10.0, 20.0], 0.5), 15.0);
+        assert_eq!(percentil(&[7.5], 0.75), 7.5);
     }
 
     #[test]

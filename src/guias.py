@@ -503,7 +503,7 @@ GUIAS: tuple[Guia, ...] = (
             "en el depósito, porque un juez lo decomisa o porque su titular muere sin herederos. Te explicamos "
             "qué dice la ley en cada caso, qué hace después la Administración y cómo se compran estos vehículos."
         ),
-        calculadora=("Calcular cuánto me dan por el coche en el desguace", "/?tab=desguace#sec-desguace"),
+        calculadora=("Comparar una pieza de desguace con una nueva", "/?tab=desguace#sec-desguace"),
         cuerpo="""
 <h2>Las cuatro vías</h2>
 <div class="table-wrap"><table>
