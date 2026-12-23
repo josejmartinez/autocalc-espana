@@ -78,6 +78,7 @@ jobs:
             --effinity "norauto=$RUNNER_TEMP/feeds/norauto.csv" \
             --sin-neumaticos autodoc \
             --tienda-neumaticos neumaticos \
+            --precios-recambios autodoc \
             --min-ofertas autodoc=50000 \
             --min-ofertas neumaticos=10000 \
             --min-ofertas norauto=20000 \

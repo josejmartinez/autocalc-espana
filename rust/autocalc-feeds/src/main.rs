@@ -20,8 +20,8 @@ use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use autocalc_feeds::{
-    build_ean_matches, build_tyre_index, infer_tyres_from_titles, open_feed, read_feed, Network,
-    Offer,
+    build_ean_matches, build_part_prices, build_tyre_index, infer_tyres_from_titles, open_feed,
+    read_feed, Network, Offer,
 };
 use serde::Serialize;
 
@@ -33,11 +33,13 @@ struct Args {
     out_dir: PathBuf,
     top: usize,
     ean_limit: usize,
+    /// Tienda de la que se publican los precios por familia de recambio.
+    part_prices: Option<String>,
 }
 
 fn usage() -> &'static str {
     "uso: autocalc-feeds (--awin TIENDA=FICHERO | --effinity TIENDA=FICHERO)... --salida DIR \
-     [--sin-neumaticos TIENDA]... [--tienda-neumaticos TIENDA]... [--min-ofertas TIENDA=N]... [--top N] [--max-ean N]"
+     [--sin-neumaticos TIENDA]... [--tienda-neumaticos TIENDA]... [--min-ofertas TIENDA=N]... [--precios-recambios TIENDA] [--top N] [--max-ean N]"
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -49,6 +51,7 @@ fn parse_args() -> Result<Args, String> {
         out_dir: PathBuf::new(),
         top: 12,
         ean_limit: 500,
+        part_prices: None,
     };
     let mut it = std::env::args().skip(1);
     while let Some(flag) = it.next() {
@@ -87,6 +90,7 @@ fn parse_args() -> Result<Args, String> {
                 );
             }
             "--salida" => args.out_dir = PathBuf::from(value()?),
+            "--precios-recambios" => args.part_prices = Some(value()?),
             "--top" => {
                 args.top = value()?
                     .parse()
@@ -106,6 +110,9 @@ fn parse_args() -> Result<Args, String> {
     }
     Ok(args)
 }
+
+/// Con menos referencias, la mediana de una familia no es de fiar.
+const MIN_REFERENCIAS_FAMILIA: usize = 25;
 
 #[derive(Serialize)]
 struct SizeSummary<'a> {
@@ -234,6 +241,23 @@ fn run() -> Result<(), String> {
         })
         .map_err(|e| e.to_string())?,
     )?;
+
+    if let Some(tienda) = &args.part_prices {
+        let familias = build_part_prices(&offers, tienda, MIN_REFERENCIAS_FAMILIA);
+        println!(
+            "{tienda}: {} familias de recambio con precio",
+            familias.len()
+        );
+        write(
+            "recambios-precios.json",
+            serde_json::to_string(&Output {
+                generated_at_unix,
+                sources: &counts,
+                data: &familias,
+            })
+            .map_err(|e| e.to_string())?,
+        )?;
+    }
 
     let tyre_offers: usize = tyres.values().map(|s| s.offer_count).sum();
     println!(
