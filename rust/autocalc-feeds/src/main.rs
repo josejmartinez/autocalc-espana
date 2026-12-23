@@ -47,7 +47,7 @@ fn parse_args() -> Result<Args, String> {
         tyre_shops: BTreeSet::new(),
         min_offers: BTreeMap::new(),
         out_dir: PathBuf::new(),
-        top: 8,
+        top: 12,
         ean_limit: 500,
     };
     let mut it = std::env::args().skip(1);
