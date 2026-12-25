@@ -9,17 +9,28 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from html import escape
+from urllib.parse import quote
 
 from catalogo import HITOS_MATRICULA
 from marca import GUIAS_POR_TEMA, aplicar_marca
 from medicion import BOTON_CONFIGURAR, aviso_consentimiento
+from recambios import (TARIFA_INDEPENDIENTE, TARIFA_OFICIAL, datos_catalogo, datos_piezas, familias_catalogo,
+                       precio_familia)
 
-ACTUALIZADO = "diciembre de 2026"
+MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+         "noviembre", "diciembre")
+
+
+def fecha_larga(iso: str) -> str:
+    """«2026-12-25» → «25 de diciembre de 2026»."""
+    anio, mes, dia = (int(x) for x in iso.split("-"))
+    return f"{dia} de {MESES[mes - 1]} de {anio}"
 
 
 @dataclass(frozen=True)
 class Guia:
     slug: str
+    publicada: str  # AAAA-MM-DD, el día que se publica
     titulo: str
     descripcion: str
     entradilla: str
@@ -29,6 +40,11 @@ class Guia:
         "Reglamento General de Vehículos (Real Decreto 2822/1998) y Manual de Reformas de Vehículos "
         "del Ministerio de Industria, en su versión vigente"
     )
+    revisada: str = ""  # AAAA-MM-DD, solo si se revisó el contenido después de publicarla
+
+    @property
+    def fecha(self) -> str:
+        return self.revisada or self.publicada
 
 
 # ---- Datos calculados para las guías con tablas ----
@@ -95,20 +111,100 @@ def _tabla_neumaticos() -> str:
             '<th>Medidas con menos de un 1,5 % de diferencia de diámetro</th></tr>' + "".join(filas) + "</table></div>")
 
 
-def _amazon(busqueda: str, texto: str) -> str:
-    import json as _j
-    import os as _o
+def _config() -> dict:
+    import json
+    import os
 
-    cfg = _j.load(open(_o.path.join(_o.path.dirname(_o.path.dirname(_o.path.abspath(__file__))), "config.json"), encoding="utf-8"))
-    tag = cfg.get("amazon_tag", "")
+    ruta = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config.json")
+    with open(ruta, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _amazon(busqueda: str, texto: str) -> str:
+    tag = _config().get("amazon_tag", "")
     url = f"https://www.amazon.es/s?k={busqueda}" + (f"&tag={tag}" if tag else "")
     return (f'<p><a class="cta" href="{escape(url, quote=True)}" target="_blank" rel="nofollow sponsored noopener">{escape(texto)} →</a>'
             '<br><small>Enlace de afiliado de Amazon · puede generar comisión</small></p>')
 
 
+NOMBRE_TIENDA = {"autodoc": "AUTODOC", "norauto": "Norauto", "neumaticoses": "Neumaticos.es", "motoblouz": "Motoblouz"}
+
+
+def _plantilla_tienda(tienda: str) -> str:
+    """Plantilla de seguimiento del programa aprobado, o "" si no hay."""
+    cfg = _config()
+    plantilla = cfg.get("affiliate_link_templates", {}).get(tienda, "")
+    mid = cfg.get("awin_advertiser_ids", {}).get(tienda)
+    if not plantilla and mid:
+        plantilla = f"https://www.awin1.com/cread.php?awinmid={mid}&awinaffid={cfg['awin_publisher_id']}&ued={{destination}}"
+    return plantilla
+
+
+def _enlace_tienda(tienda: str, destino: str, texto: str, clase: str = "") -> str:
+    """Enlace a una página de la tienda, de afiliado si hay programa y directo si no.
+
+    Los destinos admitidos están en scripts/test_enlaces_tiendas.py."""
+    plantilla = _plantilla_tienda(tienda)
+    url = plantilla.replace("{destination}", quote(destino, safe="")) if plantilla else destino
+    rel = "nofollow sponsored noopener" if plantilla else "nofollow noopener"
+    clase = f' class="{clase}"' if clase else ""
+    return f'<a{clase} href="{escape(url, quote=True)}" target="_blank" rel="{rel}">{escape(texto)}</a>'
+
+
+def _tienda(tienda: str, destino: str, texto: str) -> str:
+    """Botón de tienda con su aviso, como `_amazon`."""
+    aviso = (f"<br><small>Enlace de afiliado de {NOMBRE_TIENDA[tienda]} · puede generar comisión</small>"
+             if _plantilla_tienda(tienda) else "")
+    return f'<p>{_enlace_tienda(tienda, destino, texto + " →", "cta")}{aviso}</p>'
+
+
+# ---- Precios de recambios, del catálogo que se renueva cada noche ----
+
+_FAMILIAS = familias_catalogo()
+_FECHA_CATALOGO, _REFERENCIAS = datos_catalogo()
+
+
+def _texto_catalogo() -> str:
+    if not _FECHA_CATALOGO:
+        return ""
+    miles = f"{_REFERENCIAS // 1000 * 1000:,}".replace(",", ".")
+    return f", con más de {miles} referencias (datos del {fecha_larga(_FECHA_CATALOGO)}),"
+
+
+def _tabla_recambios(*filas: tuple[str, str, str]) -> str:
+    """Filas (nombre visible, familia en AUTODOC, búsqueda). Las familias que hoy no estén no salen."""
+    html = []
+    for nombre, familia, busqueda in filas:
+        precio = precio_familia(_FAMILIAS, familia)
+        if precio:
+            enlace = _enlace_tienda("autodoc", f"https://www.autodoc.es/search?keyword={quote(busqueda)}", "Ver")
+            enlace = enlace.replace("<a ", f'<a aria-label="Ver {escape(nombre.lower(), quote=True)} en AUTODOC" ', 1)
+            html.append(f"<tr><td>{escape(nombre)}</td><td><strong>{precio['p50']} €</strong></td>"
+                        f"<td>{precio['p25']}–{precio['p75']} €</td><td>{enlace}</td></tr>")
+    if not html:
+        return "<p>Hoy no tenemos el catálogo de precios. Vuelve a mirar mañana.</p>"
+    return ('<div class="table-wrap"><table><tr><th>Pieza</th><th>Precio central</th><th>Lo habitual</th>'
+            "<th>Tienda</th></tr>" + "".join(html) + "</table></div>")
+
+
+def _tabla_montaje(*claves: str) -> str:
+    """Pieza y mano de obra con las mismas horas y tarifas que la calculadora «Desguace o nuevo»."""
+    datos = datos_piezas()
+    filas = []
+    for clave in claves:
+        d = datos[clave]
+        totales = [round((d["nueva"] + d["comun"] + d["horas"] * t) / 5) * 5 for t in (TARIFA_INDEPENDIENTE, TARIFA_OFICIAL)]
+        horas = f"{d['horas']:g}".replace(".", ",")
+        filas.append(f"<tr><td>{escape(d['nombre'])}</td><td>{d['nueva']} €</td><td>{horas} h</td>"
+                     f"<td><strong>{totales[0]} €</strong></td><td><strong>{totales[1]} €</strong></td></tr>")
+    return ('<div class="table-wrap"><table><tr><th>Reparación</th><th>Pieza</th><th>Horas</th>'
+            f"<th>A {TARIFA_INDEPENDIENTE} €/h</th><th>A {TARIFA_OFICIAL} €/h</th></tr>" + "".join(filas) + "</table></div>")
+
+
 GUIAS: tuple[Guia, ...] = (
     Guia(
         slug="neumaticos-equivalentes-itv",
+        publicada="2026-12-14",
         titulo="Neumáticos equivalentes: qué medidas puedes montar sin problemas en la ITV",
         descripcion=(
             "Las tres condiciones para cambiar la medida de los neumáticos sin reforma: índice de carga, "
@@ -162,6 +258,7 @@ GUIAS: tuple[Guia, ...] = (
     ),
     Guia(
         slug="caballos-fiscales",
+        publicada="2026-12-14",
         titulo="Caballos fiscales (CVF): qué son, cómo se calculan y para qué sirven",
         descripcion=(
             "La potencia fiscal no es la potencia del motor: es un valor para el impuesto de circulación. "
@@ -206,6 +303,7 @@ GUIAS: tuple[Guia, ...] = (
     ),
     Guia(
         slug="coste-viaje-coche",
+        publicada="2026-12-14",
         titulo="Cuánto cuesta un viaje en coche: cómo calcular el combustible y ahorrar",
         descripcion=(
             "La fórmula del gasto en combustible de un viaje, cómo saber tu consumo real y qué hace "
@@ -253,6 +351,7 @@ GUIAS: tuple[Guia, ...] = (
     ),
     Guia(
         slug="diesel-hibrido-o-glp",
+        publicada="2026-12-14",
         titulo="¿Diésel, gasolina, híbrido o GLP? Cómo saber qué coche te compensa",
         descripcion=(
             "Qué cuenta de verdad al elegir motor: kilómetros al año, tipo de trayecto, precio de compra, "
@@ -304,6 +403,7 @@ GUIAS: tuple[Guia, ...] = (
     ),
     Guia(
         slug="coches-hidrogeno",
+        publicada="2026-12-14",
         titulo="Coches de hidrógeno en España: cómo funcionan, ventajas y dónde repostar",
         descripcion=(
             "Qué es un coche de pila de combustible, qué modelos se venden, cuántas hidrogeneras hay, "
@@ -360,6 +460,7 @@ GUIAS: tuple[Guia, ...] = (
     ),
     Guia(
         slug="combustibles-renovables",
+        publicada="2026-12-14",
         titulo="Combustibles renovables (HVO y e-fuels): qué son y si sirven para tu coche",
         descripcion=(
             "Diésel y gasolina de origen renovable: qué son, dónde se venden en España, si valen para "
@@ -414,6 +515,7 @@ GUIAS: tuple[Guia, ...] = (
     ),
     Guia(
         slug="vehiculos-historicos",
+        publicada="2026-12-14",
         titulo="Vehículos históricos: requisitos, ITV, ventajas y cómo matricularlos",
         descripcion=(
             "El Reglamento de Vehículos Históricos de 2024: requisitos de 30 años, grupos A y B, ITV según la "
@@ -493,6 +595,7 @@ GUIAS: tuple[Guia, ...] = (
     ),
     Guia(
         slug="vehiculos-propiedad-estado",
+        publicada="2026-12-14",
         titulo="Cuándo un vehículo pasa a ser propiedad del Estado: abandono, decomiso y herencias",
         descripcion=(
             "Los casos en que un coche o una moto pasa a manos de la Administración: abandono en el depósito, "
@@ -564,6 +667,7 @@ GUIAS: tuple[Guia, ...] = (
     ),
     Guia(
         slug="ano-matricula-coche",
+        publicada="2026-12-19",
         titulo="Año de una matrícula: qué letras se asignaban cada año en España",
         descripcion=(
             "Tabla orientativa de las letras de matrícula que se asignaban cada año desde 2001, cómo leer una "
@@ -608,6 +712,7 @@ GUIAS: tuple[Guia, ...] = (
     ),
     Guia(
         slug="tabla-equivalencias-neumaticos",
+        publicada="2026-12-19",
         titulo="Tabla de equivalencias de neumáticos: medidas parecidas a las más comunes",
         descripcion=(
             "Medidas de neumático con casi el mismo diámetro que 205/55 R16, 225/45 R17, 195/65 R15 y otras "
@@ -640,6 +745,7 @@ GUIAS: tuple[Guia, ...] = (
     ),
     Guia(
         slug="convertir-coche-glp-gnc",
+        publicada="2026-12-21",
         titulo="Convertir un coche a GLP o GNC: requisitos, ITV, etiqueta ECO y cuándo compensa",
         descripcion=(
             "Qué coches se pueden pasar a gas, por qué es una reforma que se legaliza en la ITV, cuándo da "
@@ -727,6 +833,7 @@ GUIAS: tuple[Guia, ...] = (
     ),
     Guia(
         slug="que-neumaticos-lleva-mi-coche",
+        publicada="2026-12-22",
         titulo="Qué neumáticos lleva mi coche: dónde mirar la medida y cómo leerla",
         descripcion=(
             "Cómo saber la medida de neumáticos de tu coche: ficha técnica (código L.2), pegatina de la puerta "
@@ -817,6 +924,7 @@ GUIAS: tuple[Guia, ...] = (
     ),
     Guia(
         slug="leer-codigo-averia-obd2",
+        publicada="2026-12-22",
         titulo="Cómo leer un código de avería OBD2: qué significa cada letra y qué hacer después",
         descripcion=(
             "Dónde está el conector OBD2, cómo leer un código como P0420 paso a paso, qué lector necesitas y por "
@@ -881,7 +989,7 @@ GUIAS: tuple[Guia, ...] = (
 </table></div>
 
 <h2>El error más caro: cambiar la pieza que nombra el código</h2>
-<p>La centralita detecta un valor fuera de rango, no una pieza rota. Un código de la sonda lambda puede venir de la sonda, de su cableado o de una fuga de escape que altera la lectura. Antes de comprar nada, busca el síntoma, revisa conectores y manguitos, y pide un diagnóstico si no lo ves claro. Si al final toca cambiar una pieza cara, compara en la calculadora de <a href="/?tab=desguace#sec-desguace">desguace o recambio nuevo</a>.</p>
+<p>La centralita detecta un valor fuera de rango, no una pieza rota. Un código de la sonda lambda puede venir de la sonda, de su cableado o de una fuga de escape que altera la lectura. Antes de comprar nada, busca el síntoma, revisa conectores y manguitos, y pide un diagnóstico si no lo ves claro. Mira <a href="/guias/cuanto-cuestan-recambios-coche.html">cuánto cuesta cada recambio</a> y, si al final toca cambiar una pieza cara, compara en la calculadora de <a href="/?tab=desguace#sec-desguace">desguace o recambio nuevo</a>.</p>
 
 <h2>Borrar códigos y pasar la ITV</h2>
 <p>En los turismos <strong>Euro 5 y Euro 6</strong>, la estación también lee el sistema de diagnóstico a bordo. Una avería en el control de emisiones puede suponer un defecto grave y una inspección desfavorable.</p>
@@ -905,6 +1013,136 @@ GUIAS: tuple[Guia, ...] = (
 <p>Algunos talleres y tiendas de recambios hacen una lectura básica gratis o a bajo precio. Pregunta antes si incluye el diagnóstico o solo la lectura del código.</p>
 """,
     ),
+    Guia(
+        slug="cuanto-cuestan-recambios-coche",
+        publicada="2026-12-25",
+        titulo="Cuánto cuestan los recambios del coche: precios de más de 30 piezas",
+        descripcion=(
+            "Precio central y horquilla habitual de filtros, frenos, amortiguadores, embrague, alternador y más, "
+            "sacados de un catálogo real y renovados cada día, con cuentas de taller."
+        ),
+        entradilla=(
+            "¿Es caro lo que te piden por cambiar el alternador? Para saberlo hay que separar la pieza de la mano de "
+            "obra. Aquí tienes lo que cuesta cada recambio en una tienda, cuánto sube al montarlo y qué te tiene que "
+            "poner por escrito el taller."
+        ),
+        calculadora=("Comparar una pieza nueva con una de desguace", "/?tab=desguace#sec-desguace"),
+        fuentes=(
+            "Catálogo de AUTODOC España, tratado a diario por AutoCalc; estudio de GiPA para Ganvam sobre el precio de la "
+            "mano de obra (junio de 2026); OCU, encuesta de talleres (28 de abril de 2026); Real Decreto 1457/1986, "
+            "artículos 9, 14, 15 y 16; Reglamento (UE) 461/2010, prorrogado por el Reglamento (UE) 2023/822; "
+            "Ayuntamiento de Madrid, derechos en los talleres"
+        ),
+        cuerpo=f"""
+<h2>De dónde salen estos precios</h2>
+<p>Cada noche leemos el catálogo de AUTODOC{_texto_catalogo()} y agrupamos las piezas por familia. De cada una damos dos datos:</p>
+<ul class="check">
+<li><strong>Precio central:</strong> la mitad de las referencias cuesta menos y la otra mitad, más. Representa mejor lo normal que una media, que se dispara con cuatro piezas de lujo.</li>
+<li><strong>Lo habitual:</strong> la horquilla en la que cae la mitad de las referencias, sin el cuarto más barato ni el más caro.</li>
+</ul>
+<p>Son precios de venta por internet, sin el envío. La pieza de tu coche puede quedar fuera: un utilitario tira hacia abajo y un todoterreno o un premium, hacia arriba. Los enlaces de las tablas llevan a AUTODOC y son de afiliado: si compras, la tienda puede pagarnos una comisión y a ti te cuesta lo mismo.</p>
+
+<h2>Mantenimiento</h2>
+{_tabla_recambios(
+    ("Filtro de aceite", "Filtro de aceite", "filtro de aceite"),
+    ("Filtro de aire", "Filtro de aire", "filtro de aire"),
+    ("Filtro de habitáculo", "Filtro de habitáculo", "filtro de habitáculo"),
+    ("Filtro de combustible", "Filtro de combustible", "filtro de combustible"),
+    ("Bujías", "Bujías", "bujías"),
+    ("Escobillas", "Escobillas limpiaparabrisas", "escobillas limpiaparabrisas"),
+    ("Correa auxiliar", "Correa de alternador", "correa de alternador"),
+)}
+<p>Las bujías se suelen vender sueltas: un motor de cuatro cilindros lleva cuatro, y algunos, ocho.</p>
+
+<h2>Frenos, suspensión y dirección</h2>
+{_tabla_recambios(
+    ("Pastillas de freno", "Pastillas de freno", "pastillas de freno"),
+    ("Disco de freno", "Discos de freno", "discos de freno"),
+    ("Pinza de freno", "Pinza de freno", "pinza de freno"),
+    ("Sensor ABS", "Sensor ABS", "sensor abs"),
+    ("Amortiguador", "Amortiguadores", "amortiguadores"),
+    ("Muelle", "Muelles", "muelles suspensión"),
+    ("Brazo de suspensión", "Brazo de suspensión", "brazo de suspensión"),
+    ("Bieleta", "Bieleta de suspensión", "bieleta de suspensión"),
+    ("Rótula de dirección", "Rótula de dirección", "rótula de dirección"),
+    ("Rodamiento de rueda", "Rodamiento de rueda", "rodamiento de rueda"),
+)}
+<p>Los discos, los amortiguadores y los muelles se cambian <strong>por parejas</strong>, los dos del mismo eje. Mira si el precio es por unidad o por juego antes de comparar.</p>
+
+<h2>Motor, embrague y refrigeración</h2>
+{_tabla_recambios(
+    ("Kit de distribución con bomba de agua", "Kit de distribución con bomba de agua", "kit de distribución con bomba de agua"),
+    ("Kit de embrague", "Kit de embrague", "kit de embrague"),
+    ("Soporte de motor", "Soporte de motor", "soporte de motor"),
+    ("Bomba de agua", "Bomba de agua", "bomba de agua"),
+    ("Termostato", "Termostato refrigerante", "termostato"),
+    ("Radiador", "Radiador", "radiador motor"),
+)}
+<p>En el embrague, comprueba si el kit trae el volante bimasa: es lo que explica buena parte de la diferencia entre unos y otros.</p>
+
+<h2>Eléctrica, sensores y climatización</h2>
+{_tabla_recambios(
+    ("Alternador", "Alternador", "alternador"),
+    ("Motor de arranque", "Motor de arranque", "motor de arranque"),
+    ("Bobina de encendido", "Bobina", "bobina de encendido"),
+    ("Calentador diésel", "Bujías de precalentamiento", "bujías de precalentamiento"),
+    ("Sonda lambda", "Sonda lambda (NOx, O2)", "sonda lambda"),
+    ("Caudalímetro", "Caudalímetro", "caudalímetro"),
+    ("Compresor de aire acondicionado", "Compresor de aire acondicionado", "compresor aire acondicionado"),
+    ("Condensador de aire acondicionado", "Condensador de aire acondicionado", "condensador aire acondicionado"),
+)}
+
+<h2>Escape y anticontaminación</h2>
+{_tabla_recambios(
+    ("Silenciador trasero", "Silencioso", "silenciador"),
+    ("Válvula EGR", "Válvula EGR", "válvula egr"),
+    ("Catalizador", "Catalizador", "catalizador"),
+    ("Filtro de partículas", "Filtro de partículas (FAP)", "filtro de partículas"),
+)}
+<p>Antes de cambiar una de estas, asegúrate de que es la culpable: una fuga de escape o un sensor dan el mismo aviso por mucho menos dinero. Te lo contamos en <a href="/guias/leer-codigo-averia-obd2.html">cómo leer un código de avería</a>.</p>
+
+<h2>De la pieza a la factura: cuánto sube al montarla</h2>
+<p>Un estudio de GiPA para Ganvam de junio de 2026 sitúa la hora de mano de obra en unos {TARIFA_INDEPENDIENTE} € en el taller independiente y {TARIFA_OFICIAL} € en el oficial. Con esas tarifas, la cuenta queda así:</p>
+{_tabla_montaje("alternador", "radiador", "egr", "distribucion", "embrague")}
+<p>Las horas son orientativas y cambian mucho de un motor a otro. El total incluye el líquido o los consumibles que suelen ir con la pieza, redondeado a 5 €. El estudio no aclara si las tarifas llevan IVA, así que pregunta siempre por el precio final.</p>
+<p>Es normal que el taller cobre la pieza algo más cara que una tienda de internet: la busca, responde de ella y se la queda si no encaja. Lo que no es normal es que no quiera decirte qué pieza es.</p>
+
+<h2>Cómo comparar dos presupuestos</h2>
+<ol class="check">
+<li><strong>Pide la marca y la referencia</strong> de cada pieza. Con ellas miras su precio en un minuto.</li>
+<li><strong>Separa piezas, horas e IVA.</strong> Dos presupuestos con el mismo total pueden esconder una pieza buena con pocas horas, o al revés.</li>
+<li><strong>Pregunta si la pieza es original o equivalente.</strong> Algunas equivalentes salen de la misma empresa que surte a la marca, sin su logotipo.</li>
+<li><strong>Comprueba qué más entra:</strong> alineado, purga de frenos, carga de gas, líquidos y reciclaje.</li>
+</ol>
+
+<h2>Lo que el taller te debe por ley</h2>
+<div class="table-wrap"><table>
+<tr><th>Derecho</th><th>Qué significa</th></tr>
+<tr><td>Presupuesto por escrito</td><td>Vale 12 días hábiles como mínimo. Si no lo aceptas, solo pueden cobrarte lo que costó hacerlo</td></tr>
+<tr><td>Avisarte de lo que aparezca</td><td>Si encuentran otra avería, te lo dicen con su precio y no la reparan sin tu permiso</td></tr>
+<tr><td>Piezas nuevas</td><td>Las usadas o reconstruidas necesitan tu conformidad por escrito. En frenos, suspensión y dirección no se pueden montar usadas</td></tr>
+<tr><td>Las piezas viejas</td><td>Puedes pedir que te las den: es la forma de ver que las han cambiado</td></tr>
+<tr><td>Factura con detalle</td><td>Operaciones, piezas, horas y precio de la hora, por separado</td></tr>
+<tr><td>Garantía</td><td>3 meses o 2.000 km para la reparación, lo que llegue antes. Si la pieza tiene más plazo, manda el de la pieza</td></tr>
+</table></div>
+
+<h2>Lo que puedes cambiar en casa</h2>
+<p>El filtro de habitáculo, el de aire y las escobillas no necesitan elevador y, en muchos coches, ni herramientas. Es donde más se nota la diferencia: la pieza cuesta poco y casi todo lo que pagas en el taller es el rato. Mira en el manual cómo se saca cada uno y compra por marca, modelo, motor y año.</p>
+{_amazon("filtro+habitaculo+coche+carbon+activo", "Ver filtros de habitáculo en Amazon")}
+<p>Los frenos, la suspensión, la dirección y el airbag, mejor en un taller: un fallo ahí no te deja tirado, te deja sin control del coche.</p>
+{_tienda("norauto", "https://www.norauto.es/e/cita-taller.html", "Pedir cita en un taller Norauto")}
+
+<h2>Preguntas frecuentes</h2>
+<h3>¿Puedo llevar yo la pieza al taller?</h3>
+<p>Pregúntalo antes. Algunos la montan y otros prefieren poner la suya, porque si la que llevas falla responden de su trabajo, pero no de la pieza. Si la compras tú, guarda la factura: una pieza nueva tiene tres años de garantía legal.</p>
+<h3>¿Cómo sé que la pieza es la de mi coche?</h3>
+<p>Por el número de bastidor o por la referencia grabada en la pieza vieja. El modelo y el año no bastan: un mismo coche puede llevar dos frenos distintos según el motor.</p>
+<h3>¿Pierdo la garantía del coche si no voy al taller oficial?</h3>
+<p>No por ese motivo. El Reglamento (UE) 461/2010, en vigor hasta mayo de 2028, permite hacer el mantenimiento en un taller independiente si se sigue el plan de la marca y se usan piezas de calidad equivalente. Guarda las facturas. Según la OCU, una revisión cuesta de media 249 € en un taller oficial y unos 200 € en uno multimarca.</p>
+<h3>¿Compensa una pieza de desguace?</h3>
+<p>En faros, retrovisores, puertas o alternadores, muchas veces sí. Compara las dos opciones, con su montaje, en la calculadora de <a href="/?tab=desguace#sec-desguace">desguace o recambio nuevo</a>.</p>
+""",
+    ),
 )
 
 ESTILO = """
@@ -919,6 +1157,7 @@ table{width:100%;border-collapse:collapse;background:#fffef9;margin:16px 0}th,td
 .cta{display:inline-block;padding:12px 16px;text-decoration:none;font-weight:800;margin:8px 8px 0 0}
 .fuentes{font-size:.85rem;color:#4a5962;margin-top:2.5rem;border-top:1px solid #d5d2c7;padding-top:1rem}
 footer{margin-top:46px;color:#cbd5e1;padding:26px 0;font-size:.9rem}footer a{color:#fff}
+.card time{display:block;font-size:.82rem;color:#5a6670}
 .lista-guias{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));margin:24px 0}
 .lista-guias a{display:block;padding:18px;text-decoration:none;color:inherit}.lista-guias strong{display:block;font-size:1.05rem;margin-bottom:6px}
 """
@@ -981,13 +1220,17 @@ def _articulo(g: Guia, dominio: str, anuncio: str = "") -> str:
     ld = (
         '<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article",'
         f'"headline":{_json(g.titulo)},"description":{_json(g.descripcion)},"inLanguage":"es-ES",'
+        f'"datePublished":"{g.publicada}","dateModified":"{g.fecha}",'
         f'"mainEntityOfPage":{_json(url)},"author":{{"@type":"Person","name":"José Javier Martínez Campano",'
         f'"url":"https://josejm.es"}},"publisher":{{"@type":"Organization","name":"AutoCalc España","url":{_json(dominio + "/")}}}}}'
         "</script>"
     )
     texto, enlace = g.calculadora
+    publicada = f'Publicada el <time datetime="{g.publicada}">{fecha_larga(g.publicada)}</time>'
+    if g.revisada:
+        publicada += f' · revisada el <time datetime="{g.revisada}">{fecha_larga(g.revisada)}</time>'
     return f"""<section class="hero"><div class="wrap">
-<p class="eyebrow">Guía práctica · actualizada en {ACTUALIZADO}</p>
+<p class="eyebrow">{publicada}</p>
 <h1>{escape(g.titulo)}</h1>
 <p class="lead">{escape(g.entradilla)}</p>
 <a class="cta" href="{enlace}">{escape(texto)} →</a>
@@ -1006,21 +1249,49 @@ def _json(texto: str) -> str:
     return json.dumps(texto, ensure_ascii=False)
 
 
+def fechas_guias() -> dict[str, str]:
+    """{archivo: fecha} para el lastmod del sitemap."""
+    fechas = {f"guias/{g.slug}.html": g.fecha for g in GUIAS}
+    return fechas | {"guias/index.html": max(fechas.values())}
+
+
+def ultimas(cuantas: int = 3) -> list[Guia]:
+    """Las guías publicadas o revisadas más tarde; a igual fecha, la última del archivo."""
+    return sorted(reversed(GUIAS), key=lambda g: g.fecha, reverse=True)[:cuantas]
+
+
+def _tarjeta(g: Guia, con_fecha: bool = False) -> str:
+    fecha = f'<time datetime="{g.fecha}">{fecha_larga(g.fecha)}</time>' if con_fecha else ""
+    return (f'<a class="card" href="/guias/{g.slug}.html">{fecha}<strong>{escape(g.titulo)}</strong>'
+            f"<span>{escape(g.descripcion)}</span></a>")
+
+
+def bloque_novedades() -> str:
+    """Las tres últimas guías, para la portada."""
+    tarjetas = "".join(
+        f'<a href="/guias/{g.slug}.html" class="block bg-white p-4 rounded-xl border border-slate-200">'
+        f'<time datetime="{g.fecha}" class="text-xs text-slate-600">{fecha_larga(g.fecha)}</time>'
+        f'<strong class="block text-sm mt-1 text-slate-900">{escape(g.titulo)}</strong></a>'
+        for g in ultimas()
+    )
+    return (f'<section id="novedades" class="my-6 no-print" aria-labelledby="titulo-novedades">'
+            f'<h2 id="titulo-novedades" class="text-lg font-bold mb-3 text-slate-900">Lo último en las guías</h2>'
+            f'<div class="grid grid-cols-1 md:grid-cols-3 gap-4">{tarjetas}</div>'
+            f'<p class="mt-3 text-sm"><a href="/guias/" class="underline">Ver todas las guías</a></p></section>')
+
+
 def _indice(dominio: str) -> str:
     por_slug = {g.slug: g for g in GUIAS}
-    bloques = []
+    bloques = ['<h2 id="novedades">Lo último</h2>\n<div class="lista-guias">'
+               + "".join(_tarjeta(g, con_fecha=True) for g in ultimas(2)) + "</div>"]
     for clave, tema, guias in GUIAS_POR_TEMA:
-        tarjetas = "".join(
-            f'<a class="card" href="/guias/{slug}.html"><strong>{escape(por_slug[slug].titulo)}</strong>'
-            f"<span>{escape(por_slug[slug].descripcion)}</span></a>"
-            for slug, _, _ in guias
-        )
+        tarjetas = "".join(_tarjeta(por_slug[slug]) for slug, _, _ in guias)
         bloques.append(f'<h2 id="{clave}">{escape(tema)}</h2>\n<div class="lista-guias">{tarjetas}</div>')
     temas = "\n".join(bloques)
     return f"""<section class="hero"><div class="wrap">
 <p class="eyebrow">Guías prácticas</p>
 <h1>Guías para entender los números de tu coche</h1>
-<p class="lead">Explicamos, con la normativa española delante, lo que hay detrás de cada calculadora. Elige un tema: neumáticos, averías, combustible y motor, o matrículas y trámites.</p>
+<p class="lead">Explicamos, con la normativa española delante, lo que hay detrás de cada calculadora. Elige un tema: neumáticos, averías y recambios, combustible y motor, o matrículas y trámites.</p>
 </div></section>
 <section class="wrap">{temas}
 <p>¿Echas en falta alguna guía? Escríbenos desde <a href="/quienes-somos.html">Quiénes somos</a>.</p></section>"""
@@ -1061,7 +1332,7 @@ def publicar_guias(output_dir: str, dominio: str, verificacion: str = "", script
             f.write(aplicar_marca(html, f"guias/{g.slug}.html"))
         entradas.append((f"guias/{g.slug}.html", url, g.titulo))
     url = f"{dominio}/guias/"
-    html = _pagina("Guías prácticas", "Guías por temas: neumáticos e ITV, averías OBD2, combustible y elección de motor, matrículas y trámites.",
+    html = _pagina("Guías prácticas", "Guías por temas: neumáticos e ITV, averías y precios de recambios, combustible y elección de motor, matrículas y trámites.",
                    url, _indice(dominio), dominio, verificacion, tipo="website", medir=True, script_anuncios=script_anuncios)
     with open(os.path.join(carpeta, "index.html"), "w", encoding="utf-8") as f:
         f.write(aplicar_marca(html, "guias/"))

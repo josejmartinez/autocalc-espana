@@ -174,13 +174,17 @@ CALCULADORAS = (
 # Guías agrupadas por tema: (clave, título, ((slug, texto del menú, icono), …)).
 # Lo usan el menú lateral (un desplegable por tema) y el índice /guias/. Una guía
 # nueva se añade aquí y en guias.py; test_guias.py comprueba que no falte ninguna.
+# El menú enseña las primeras MAX_MENU de cada tema (pon delante las que más interesen) y
+# enlaza al índice, donde están todas.
+MAX_MENU = 6
 GUIAS_POR_TEMA = (
     ("neumaticos", "Neumáticos", (
         ("que-neumaticos-lleva-mi-coche", "Qué medida lleva mi coche", "◎"),
         ("neumaticos-equivalentes-itv", "Equivalentes en la ITV", "◎"),
         ("tabla-equivalencias-neumaticos", "Tabla de equivalencias", "◎"),
     )),
-    ("averias", "Averías y diagnosis", (
+    ("averias", "Averías y recambios", (
+        ("cuanto-cuestan-recambios-coche", "Qué cuesta cada recambio", "€"),
         ("leer-codigo-averia-obd2", "Leer un código OBD2", "⚠"),
     )),
     ("combustible", "Combustible y motor", (
@@ -240,13 +244,16 @@ def menu_lateral(pagina: str = "") -> str:
     # Las guías van plegadas por tema; solo se abre el tema de la guía que se está leyendo.
     filas.append('  <details class="ac-grupo" open><summary>Guías</summary>')
     filas.append(enlace("guias/", "Todas las guías", "☰"))
-    for _clave, tema, guias in GUIAS_POR_TEMA:
+    for clave, tema, guias in GUIAS_POR_TEMA:
         abierto = " open" if any(f"guias/{slug}.html" == pagina for slug, _, _ in guias) else ""
         filas.append(
             f'    <details class="ac-tema" name="ac-tema"{abierto}><summary>{escape(tema)}'
             f' <span class="ac-cuenta">{len(guias)}</span></summary>'
         )
-        filas.extend(enlace(f"guias/{slug}.html", texto, icono) for slug, texto, icono in guias)
+        a_la_vista = [g for i, g in enumerate(guias) if i < MAX_MENU or f"guias/{g[0]}.html" == pagina]
+        filas.extend(enlace(f"guias/{slug}.html", texto, icono) for slug, texto, icono in a_la_vista)
+        if len(guias) > MAX_MENU:
+            filas.append(enlace(f"guias/#{clave}", f"Ver las {len(guias)}", "…"))
         filas.append("    </details>")
     filas.append("  </details>")
     for titulo, enlaces in GRUPOS_EXTRA:

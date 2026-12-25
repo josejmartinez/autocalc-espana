@@ -23,7 +23,7 @@ from catalogo import (
     MODELOS_COCHES, PRECIO_GASOLEO_A, PRECIO_GASOLINA_95, RUTAS_ESPANA, ULTIMA_SERIE_MATRICULA, ZONAS_DESGUACES_ITV,
 )
 from carga_electrica import render_charge_page
-from guias import publicar_guias, publicar_pagina_texto
+from guias import bloque_novedades, fechas_guias, publicar_guias, publicar_pagina_texto
 from recambios import AHORRO_MINIMO, TARIFA_INDEPENDIENTE, TARIFA_OFICIAL, datos_piezas, opciones_piezas
 from patrocinadores import ESTILO_TIENDAS, SECCIONES as SECCIONES_TIENDAS, activos as patrocinadores_activos, bloque_seccion
 from marca import (
@@ -1335,6 +1335,7 @@ __OPCIONES_PIEZAS__
                     <a id="link-pieza-autodoc" href="https://www.autodoc.es/search?keyword=alternador" target="_blank" rel="nofollow sponsored" class="p-2.5 bg-orange-500 hover:bg-orange-600 text-slate-950 font-bold rounded-lg text-center transition">Ver la pieza nueva en AUTODOC →</a>
                     <a href="#zonas-desguaces" class="p-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-lg text-center transition">Desguaces del sur de Madrid y Toledo ↓</a>
                 </div>
+                <p class="mt-3 text-xs text-slate-600"><a class="underline" href="/guias/cuanto-cuestan-recambios-coche.html">Cuánto cuesta cada recambio y cómo leer el presupuesto del taller</a></p>
 
                 <div class="mt-6 pt-5 border-t border-slate-200 text-sm text-slate-700">
                     <h3 class="font-bold text-slate-900 mb-2">Lo que dice la ley</h3>
@@ -1351,6 +1352,8 @@ __OPCIONES_PIEZAS__
         </section>
 
         __INLINE_AD_HTML__
+
+        __NOVEDADES__
 
         <aside class="my-6 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs leading-relaxed text-slate-800" aria-label="Transparencia sobre publicidad y afiliación">
             <p><strong>Publicidad y enlaces de afiliación.</strong> AutoCalc puede recibir una comisión cuando una compra se realiza mediante un enlace afiliado, sin coste adicional para el usuario. Comprueba el precio final, el envío, el montaje y las condiciones directamente en la tienda.</p>
@@ -2980,6 +2983,7 @@ def render_page(
         "__SIDEBAR_LEFT_AD_HTML__": render_sidebar_ad("sidebar_left", "autodoc", "AUTODOC · recambios para tu vehículo", "Consulta piezas nuevas por modelo o referencia y comprueba compatibilidad antes de comprar.", "https://www.autodoc.es/"),
         "__SIDEBAR_RIGHT_AD_HTML__": render_sidebar_ad("sidebar_right", "norauto", "Norauto · neumáticos y montaje", "Consulta disponibilidad y precio de montaje; confirma las condiciones en el centro.", "https://www.norauto.es/e/neumaticos.html", solo="itv consumo amortizacion dgt preitv"),
         "__INLINE_AD_HTML__": render_ad_slot("inline"),
+        "__NOVEDADES__": bloque_novedades(),
         "__GOOGLE_ANALYTICS_ID__": GOOGLE_ANALYTICS_ID,
         "__GOOGLE_SITE_VERIFICATION_TAG__": GOOGLE_SITE_VERIFICATION_TAG + ADSENSE_ACCOUNT_TAG,
     }
@@ -3370,13 +3374,13 @@ select.addEventListener("change",()=>loadManufacturer(select.value));query.addEv
                 "Buscador técnico de vehículos EEA por fabricante y variante",
             ))
 
-    # Do not fabricate lastmod dates: this static build has no per-page content
-    # timestamps, and assigning today's date to every URL on every deploy would
-    # misrepresent when each page materially changed. Omit optional lastmod and
-    # changefreq until reliable per-page metadata is available.
+    # Solo las guías llevan lastmod: son las únicas con una fecha de contenido apuntada a mano.
+    # Poner la del despliegue en las demás diría que cambian cuando no lo hacen.
+    fechas = fechas_guias()
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    for _, full_url, _ in sitemap_urls:
-        xml += f"  <url>\n    <loc>{full_url}</loc>\n  </url>\n"
+    for archivo, full_url, _ in sitemap_urls:
+        lastmod = f"\n    <lastmod>{fechas[archivo]}</lastmod>" if archivo in fechas else ""
+        xml += f"  <url>\n    <loc>{full_url}</loc>{lastmod}\n  </url>\n"
     xml += "</urlset>\n"
 
     publicar_precios_neumaticos()

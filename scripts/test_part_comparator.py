@@ -50,12 +50,14 @@ def comprobar_piezas() -> None:
 
 
 def comprobar_catalogo() -> None:
-    """Con catálogo se usa su mediana; un dato incoherente se descarta."""
+    """Con catálogo se usa su mediana; un dato incoherente o una familia que mezcla piezas se descarta."""
     with tempfile.TemporaryDirectory() as carpeta:
         ruta = Path(carpeta) / "precios.json"
         ruta.write_text(json.dumps({"data": {
             "ALTERNADOR": {"count": 900, "p25_eur": 110.4, "median_eur": 160.2, "p75_eur": 240.0},
             "Turbocompresor": {"count": 300, "p25_eur": 500, "median_eur": 400, "p75_eur": 900},
+            # Turbos y juntas de turbo en la misma familia: la mediana no es el precio de un turbo.
+            "Turbo": {"count": 131, "p25_eur": 34.33, "median_eur": 49.51, "p75_eur": 340.29},
         }}), encoding="utf-8")
         precios = recambios.precios_catalogo(str(ruta))
     exigir(precios == {"alternador": {"n": 900, "p25": 110, "p50": 160, "p75": 240}},
