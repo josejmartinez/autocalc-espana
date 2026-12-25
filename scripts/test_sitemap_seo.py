@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Regression tests for the canonical sitemap emitted by the static-site builder."""
 import xml.etree.ElementTree as ET
+from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 import json
@@ -20,9 +21,12 @@ for url in urls:
     parsed = urlsplit(url)
     assert parsed.scheme == "https" and parsed.netloc == urlsplit(base).netloc, f"Non-canonical URL in sitemap: {url}"
     assert not parsed.query and not parsed.fragment, f"URL with query/fragment in sitemap: {url}"
-    # lastmod must be omitted until the generator has reliable per-page edit timestamps.
-    entry = entries[urls.index(url)]
-    assert entry.find("sm:lastmod", NS) is None, f"Unreliable lastmod emitted for {url}"
+    # Solo las guías tienen una fecha de contenido real (publicada o revisada, en src/guias.py).
+    lastmod = entries[urls.index(url)].findtext("sm:lastmod", namespaces=NS)
+    if "/guias/" in url:
+        assert date.fromisoformat(lastmod) <= date.today() + timedelta(days=1), f"Fecha futura en {url}: {lastmod}"
+    else:
+        assert lastmod is None, f"Unreliable lastmod emitted for {url}"
 
 expected = [
     "index.html",
@@ -36,4 +40,4 @@ for filename in expected:
     assert canonical in urls, f"Priority URL missing from sitemap: {canonical}"
     assert (PUBLIC / filename).is_file(), f"Sitemap priority page not generated: {filename}"
 
-print(f"[OK] Sitemap SEO: {len(urls)} URLs únicas en dominio canónico; sin lastmod ficticio; páginas prioritarias presentes.")
+print(f"[OK] Sitemap SEO: {len(urls)} URLs únicas en dominio canónico; lastmod solo en las guías; páginas prioritarias presentes.")

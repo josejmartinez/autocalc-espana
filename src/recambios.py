@@ -13,6 +13,7 @@ import json
 import os
 import unicodedata
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from html import escape
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -25,6 +26,10 @@ TARIFA_OFICIAL = 64
 # Ahorro mínimo, sobre el coste total de la nueva, para recomendar la usada. Es un criterio
 # propio: si la usada falla, el trabajo se paga dos veces, así que a más riesgo, más ahorro.
 AHORRO_MINIMO = {"bajo": 15, "medio": 35, "alto": 50}
+
+# Si el cuarto más caro de una familia vale más de 3,3 veces el más barato, la tienda mezcla ahí
+# piezas distintas («Turbo» incluye juntas y sensores, y la mediana salía a 50 €): no sirve de precio.
+MEZCLA_MAXIMA = 3.3
 
 
 @dataclass(frozen=True)
@@ -141,22 +146,41 @@ def _normal(texto: str) -> str:
     return " ".join("".join(c for c in sin_tildes if unicodedata.category(c) != "Mn").split())
 
 
-def precios_catalogo(ruta: str = ARCHIVO_PRECIOS) -> dict[str, dict]:
-    """{clave de pieza: {n, p25, p50, p75}} con las familias del catálogo de hoy; vacío si no hay."""
+def familias_catalogo(ruta: str = ARCHIVO_PRECIOS) -> dict[str, dict]:
+    """{familia normalizada: {n, p25, p50, p75}} del catálogo de hoy, sin las familias mezcladas; vacío si no hay."""
     try:
         with open(ruta, encoding="utf-8") as f:
-            familias = {_normal(k): v for k, v in (json.load(f).get("data") or {}).items()}
+            datos = json.load(f).get("data") or {}
     except (OSError, ValueError):
         return {}
-    salida = {}
-    for pieza in PIEZAS:
-        dato = next((familias[_normal(f)] for f in pieza.familias if _normal(f) in familias), None)
-        if dato and 0 < dato["p25_eur"] <= dato["median_eur"] <= dato["p75_eur"]:
-            salida[pieza.clave] = {
-                "n": int(dato["count"]), "p25": round(dato["p25_eur"]),
-                "p50": round(dato["median_eur"]), "p75": round(dato["p75_eur"]),
-            }
-    return salida
+    return {
+        _normal(nombre): {"n": int(d["count"]), "p25": round(d["p25_eur"]), "p50": round(d["median_eur"]),
+                          "p75": round(d["p75_eur"])}
+        for nombre, d in datos.items()
+        if 0 < d["p25_eur"] <= d["median_eur"] <= d["p75_eur"] <= MEZCLA_MAXIMA * d["p25_eur"]
+    }
+
+
+def datos_catalogo(ruta: str = ARCHIVO_PRECIOS) -> tuple[str, int]:
+    """(día del catálogo en AAAA-MM-DD, referencias de AUTODOC); ("", 0) si no hay."""
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            d = json.load(f)
+        dia = datetime.fromtimestamp(d["generated_at_unix"], timezone.utc).date().isoformat()
+        return dia, int(d["sources"]["autodoc"])
+    except (OSError, ValueError, KeyError):
+        return "", 0
+
+
+def precio_familia(familias: dict[str, dict], *nombres: str) -> dict | None:
+    return next((familias[_normal(n)] for n in nombres if _normal(n) in familias), None)
+
+
+def precios_catalogo(ruta: str = ARCHIVO_PRECIOS) -> dict[str, dict]:
+    """{clave de pieza: {n, p25, p50, p75}} de las piezas del comparador que están en el catálogo."""
+    familias = familias_catalogo(ruta)
+    precios = {p.clave: precio_familia(familias, *p.familias) for p in PIEZAS}
+    return {clave: precio for clave, precio in precios.items() if precio}
 
 
 def datos_piezas(precios: dict[str, dict] | None = None) -> dict[str, dict]:
