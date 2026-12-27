@@ -1,4 +1,5 @@
 """El boletín: apagado no deja rastro; encendido pide consentimiento y solo envía lo que se ve."""
+import json
 import subprocess
 import sys
 import tempfile
@@ -77,11 +78,12 @@ def main() -> None:
         assert r.returncode == 0, r.stderr[-1500:]
 
     # El correo semanal: se escribe entero, con el precio de la medida de cada uno y la baja.
-    html = correo_boletin.correo(guias.ultimas(1)[0], BASE / "public", "Calle Mayor 1 & 2", "Sube <2 %.")
+    html = correo_boletin.correo(guias.ultimas(1)[0], BASE / "public", "Sube <2 %.")
     _, medidas = correo_boletin.precios(BASE / "public")
     assert f'contact.MEDIDA == "205/55 R16" %}}Tu medida, 205/55 R16: desde {correo_boletin._euros(medidas["205/55 R16"])}' in html
-    assert "Calle Mayor 1 &amp; 2" in html and "Sube &lt;2 %." in html
-    for roto in (html.replace("{{ unsubscribe }}", "#"), html.replace("{% endif %}", ""), html + '<a href="https://tienda.example/">'):
+    assert "Sube &lt;2 %." in html and "Aranjuez" not in html
+    for roto in (html.replace("{{ unsubscribe }}", "#"), html.replace("{% endif %}", ""), html + '<a href="https://tienda.example/">',
+                 html + json.loads((BASE / "config.json").read_text(encoding="utf-8"))["titular_domicilio"]):
         try:
             correo_boletin.comprobar(roto)
         except SystemExit:

@@ -84,7 +84,7 @@ def _tabla(medidas: dict[str, float]) -> str:
     )
 
 
-def correo(guia: Guia, publico: Path, domicilio: str, combustible: str = "") -> str:
+def correo(guia: Guia, publico: Path, combustible: str = "") -> str:
     dia, medidas = precios(publico)
     if not medidas:
         raise SystemExit("No hay precios de neumáticos: el boletín no se escribe a medias.")
@@ -127,8 +127,8 @@ body{{margin:0;padding:0;-webkit-text-size-adjust:100%}}table{{border-collapse:c
 {bloque_combustible}
 <tr><td style="background-color:#F4F4F4;{FILA.format(28, 28)}text-align:center;">
 <p style="margin:0 0 8px;font-size:12px;line-height:1.6;color:#555555;">Recibes este correo porque te apuntaste en autocalc.es. Las páginas que enlaza pueden llevar enlaces de afiliado.</p>
-<p style="margin:0 0 8px;font-size:12px;line-height:1.6;color:#555555;">AutoCalc España, {escape(domicilio)}</p>
-<p style="margin:0;font-size:12px;line-height:1.6;"><a href="{{{{ unsubscribe }}}}" style="text-decoration:none;"><span style="color:#555555;text-decoration:underline;">Darme de baja</span></a> &nbsp;·&nbsp; <a href="{WEB}/privacidad-cookies.html" style="text-decoration:none;"><span style="color:#555555;text-decoration:underline;">Privacidad</span></a></p>
+<p style="margin:0 0 8px;font-size:12px;line-height:1.6;color:#555555;">AutoCalc España</p>
+<p style="margin:0;font-size:12px;line-height:1.6;"><a href="{{{{ unsubscribe }}}}" style="text-decoration:none;"><span style="color:#555555;text-decoration:underline;">Darme de baja</span></a> &nbsp;·&nbsp; <a href="{WEB}/privacidad-cookies.html" style="text-decoration:none;"><span style="color:#555555;text-decoration:underline;">Privacidad</span></a> &nbsp;·&nbsp; <a href="{WEB}/aviso-legal.html" style="text-decoration:none;"><span style="color:#555555;text-decoration:underline;">Aviso legal</span></a></p>
 </td></tr>
 </table>
 </td></tr></table>
@@ -149,6 +149,9 @@ def comprobar(html: str) -> None:
         fallos.append("condiciones de Brevo mal escritas")
     if "{{ unsubscribe }}" not in html:
         fallos.append("falta el enlace de baja")
+    domicilio = json.loads((RAIZ / "config.json").read_text(encoding="utf-8")).get("titular_domicilio")
+    if domicilio and domicilio.split(",")[0].lower() in html.lower():
+        fallos.append("lleva el domicilio particular, que no va en los correos")
     if ajenos := [u for u in re.findall(r'(?:href|src)="([^"]*)"', html) if not u.startswith((WEB + "/", "{{ unsubscribe"))]:
         fallos.append(f"enlaces fuera de autocalc.es: {ajenos}")
     if len(completo.encode()) > 60_000:
@@ -170,8 +173,7 @@ def main() -> None:
     dia, _ = precios(args.publico)
     if (atraso := (date.today() - date.fromisoformat(dia)).days) > 7:
         raise SystemExit(f"Los precios tienen {atraso} días: genera la web antes de escribir el boletín.")
-    cfg = json.loads((RAIZ / "config.json").read_text(encoding="utf-8"))
-    html = correo(guia, args.publico, cfg["titular_domicilio"], args.combustible.strip())
+    html = correo(guia, args.publico, args.combustible.strip())
     args.salida.write_text(html, encoding="utf-8")
     print(f"[OK] {args.salida}: «{guia.titulo}», {len(html.encode()) / 1024:.1f} KB")
 
