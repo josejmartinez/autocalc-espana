@@ -18,7 +18,10 @@ PUBLIC = BASE / "public"
 # Direcciones comprobadas a mano en cada tienda. Si se añade otra, ábrela antes.
 DESTINOS = {
     "www.norauto.es": r"/t/neumatico/w-\d{3}-h-\d{2}-r-\d{2}\.html|/e/neumaticos\.html|/e/cita-taller\.html",
-    "www.neumaticos.es": r"/neumaticos/\d{3}-\d{2}-\d{2}/200\+201\+202|/neumaticos",
+    "www.neumaticos.es": r"/neumaticos/\d{3}-\d{2}-\d{2}/200\+201\+202|/neumaticos"
+                         r"|/neumaticos/coche(?:/neumaticos-(?:invierno|verano|4-estaciones))?|/llantas"
+                         r"|/neumaticos/(?:todoterrenos-suv-4x4|furgoneta|motocicleta)"
+                         r"|/aceites/aceites-y-lubricantes/aceite-motor",
     "www.motoblouz.es": r"/|/neumaticos-46658-pz\.html",
     "www.autodoc.es": r"/|/search\?keyword=[^&]+",
 }

@@ -29,6 +29,7 @@ import mi_coche
 import recambios
 from guias import bloque_novedades, fechas_guias, publicar_guias, publicar_pagina_texto
 from recambios import AHORRO_MINIMO, TARIFA_INDEPENDIENTE, TARIFA_OFICIAL, datos_piezas, opciones_piezas
+from ofertas import ESTILO_OFERTAS, SCRIPT_OFERTAS, bloque_ofertas
 from patrocinadores import ESTILO_TIENDAS, SECCIONES as SECCIONES_TIENDAS, activos as patrocinadores_activos, bloque_seccion
 from marca import (
     BOTON_COMPARTIR, BOTON_MENU, CALCULADORAS, ESTILO_APP, ICONOS_HEAD, SCRIPT_MENU, enlace_estilos, logo_cabecera, menu_lateral,
@@ -1473,6 +1474,7 @@ __OPCIONES_PIEZAS__
     </div>
     <script>__SCRIPT_MENU__</script>
 <script>__SCRIPT_CLICS__</script>
+__SCRIPT_OFERTAS__
 
     <p id="ac-anuncio" class="sr-only" role="status"></p>
 
@@ -2860,13 +2862,15 @@ def render_page(
         "__BOTON_COMPARTIR__": BOTON_COMPARTIR,
         "__TIRA_CALCULADORAS__": tira_calculadoras(),
         "__MENU_LATERAL__": menu_lateral(filename),
-        "__ESTILO_APP__": ESTILO_APP + ESTILO_TIENDAS,
+        "__ESTILO_APP__": ESTILO_APP + ESTILO_TIENDAS + ESTILO_OFERTAS,
         **{
-            f"__TIENDAS_{sec.upper()}__": bloque_seccion(sec, PATROCINADORES_ACTIVOS, AWIN_PUBLISHER_ID)
+            f"__TIENDAS_{sec.upper()}__": bloque_ofertas(sec, AWIN_PUBLISHER_ID)
+            + bloque_seccion(sec, PATROCINADORES_ACTIVOS, AWIN_PUBLISHER_ID)
             for sec in SECCIONES_TIENDAS
         },
         "__SCRIPT_MENU__": SCRIPT_MENU,
         "__SCRIPT_CLICS__": script_clics(),
+        "__SCRIPT_OFERTAS__": SCRIPT_OFERTAS,
         "__PAGE_TITLE__": title,
         "__META_DESC__": meta_desc,
         "__CANONICAL_URL__": canonical,
