@@ -2,8 +2,8 @@
 
 El navegador pide los precios al Ministerio en el momento de verlos (los renueva cada media hora);
 aquí no se guarda ninguno. Los descuentos, la zona y la gasolinera elegida se quedan en el navegador.
-El precio de partida, antes de elegir zona, es la media de data/feeds/carburantes.json (se renueva a
-diario con rust/autocalc-feeds) o, si no está, la de catalogo.py.
+El precio de partida, antes de elegir zona, es el medio de España de data/feeds/carburantes.json (cada
+semana, del boletín de la Comisión Europea, con rust/autocalc-feeds) o, si no está, el de catalogo.py.
 """
 from __future__ import annotations
 
@@ -69,18 +69,18 @@ MARCAS = (
 )
 
 
-def precios_partida(ruta: str = ARCHIVO_MEDIAS) -> tuple[float, float, str]:
-    """(gasolina 95, gasóleo A, fecha escrita): la media del último día leído o la de catalogo.py."""
+def precios_partida(ruta: str = ARCHIVO_MEDIAS) -> tuple[float, float, str, str]:
+    """(gasolina 95, gasóleo A, fecha escrita, fuente): el último boletín leído o lo anotado en catalogo.py."""
     try:
         with open(ruta, encoding="utf-8") as f:
             d = json.load(f)
         gasolina, gasoleo = (float(d["medias"][k]) for k in ("gasolina95", "diesel"))
         anio, mes, dia = (int(x) for x in d["fecha"].split("-"))
         if 0.5 <= gasolina <= 5 and 0.5 <= gasoleo <= 5:
-            return gasolina, gasoleo, f"{dia} de {_MESES[mes - 1]} de {anio}"
+            return gasolina, gasoleo, f"{dia} de {_MESES[mes - 1]} de {anio}", "la Comisión Europea"
     except (OSError, ValueError, KeyError, TypeError, IndexError):
         pass
-    return PRECIO_GASOLINA_95, PRECIO_GASOLEO_A, FECHA_PRECIOS_CARBURANTE
+    return PRECIO_GASOLINA_95, PRECIO_GASOLEO_A, FECHA_PRECIOS_CARBURANTE, "el Ministerio"
 
 
 def _opciones(pares, elegida: str = "") -> str:
@@ -134,10 +134,10 @@ def seccion() -> str:
 
 
 def nota_precio() -> str:
-    gasolina, gasoleo, fecha = precios_partida()
+    gasolina, gasoleo, fecha, fuente = precios_partida()
     g, d = (f"{x:.2f}".replace(".", ",") for x in (gasolina, gasoleo))
-    return (f'<p class="mt-3 text-xs text-slate-500"><span class="gas-nota-precio">Precio de partida: media nacional del {fecha} '
-            f"(gasolina 95, {g} €/L; gasóleo A, {d} €/L), según el Ministerio.</span> "
+    return (f'<p class="mt-3 text-xs text-slate-500"><span class="gas-nota-precio">Precio de partida: media de España del {fecha} '
+            f"(gasolina 95, {g} €/L; gasóleo A, {d} €/L), según {fuente}.</span> "
             '<a class="ac-enlace" href="/?tab=consumo#gasolineras" onclick="return irAGasolineras()">Usa el precio de tu gasolinera, con tus descuentos</a>.</p>')
 
 
@@ -156,7 +156,9 @@ def script() -> str:
 
 _SCRIPT = r"""
         // 2C. Gasolineras: precios del Ministerio en directo, con los descuentos de cada uno (src/carburantes.py).
-        const GAS_API = 'https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroProvincia/';
+        // Las dos direcciones oficiales del mismo servicio: si una falla, se prueba la otra.
+        const GAS_SERVIDORES = ['https://sedeaplicaciones.minetur.gob.es', 'https://energia.serviciosmin.gob.es'];
+        const GAS_RUTA = '/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroProvincia/';
         const GAS_CLAVE = 'autocalc_carburante_v1';
         const GAS_PROVINCIAS = __GAS_PROVINCIAS__;
         const GAS_PUNTOS = __GAS_PUNTOS__;
@@ -236,18 +238,23 @@ _SCRIPT = r"""
         async function gasProvincia(id, forzar) {
             const guardada = gasCache.get(id);
             if (guardada && !forzar && Date.now() - guardada.leida < GAS_VIGENCIA_MS) return guardada;
-            const corte = new AbortController();
-            const reloj = setTimeout(() => corte.abort(), 25000);
-            try {
-                const r = await fetch(GAS_API + id, { signal: corte.signal, headers: { Accept: 'application/json' } });
-                if (!r.ok) throw new Error('HTTP ' + r.status);
-                const datos = await r.json();
-                const lista = gasEstaciones(datos);
-                if (!lista.length) throw new Error('sin datos');
-                const nueva = { fecha: String(datos.Fecha || ''), leida: Date.now(), lista };
-                gasCache.set(id, nueva);
-                return nueva;
-            } finally { clearTimeout(reloj); }
+            for (const servidor of GAS_SERVIDORES) {
+                const corte = new AbortController();
+                const reloj = setTimeout(() => corte.abort(), 15000);
+                try {
+                    const r = await fetch(servidor + GAS_RUTA + id, { signal: corte.signal, headers: { Accept: 'application/json' } });
+                    if (!r.ok) continue;
+                    const datos = await r.json();
+                    const lista = gasEstaciones(datos);
+                    if (!lista.length) continue;
+                    const nueva = { fecha: String(datos.Fecha || ''), leida: Date.now(), lista };
+                    gasCache.set(id, nueva);
+                    return nueva;
+                } catch (e) {
+                    // Sin respuesta a tiempo o respuesta rota: se prueba el siguiente.
+                } finally { clearTimeout(reloj); }
+            }
+            throw new Error('El Ministerio no responde');
         }
 
         function gasDistancia(a, b, c, d) {

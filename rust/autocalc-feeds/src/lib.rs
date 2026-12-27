@@ -898,72 +898,84 @@ pub fn build_ean_matches(offers: &[Offer], limit: usize) -> Vec<EanMatch> {
     matches
 }
 
-/// Carburantes de los que se publica la media: clave de la web y campo de la API del Ministerio.
-const CARBURANTES: [(&str, &str); 5] = [
-    ("gasolina95", "Precio Gasolina 95 E5"),
-    ("gasolina98", "Precio Gasolina 98 E5"),
-    ("diesel", "Precio Gasoleo A"),
-    ("dieselplus", "Precio Gasoleo Premium"),
-    ("glp", "Precio Gases licuados del petróleo"),
-];
-
-/// Media nacional de cada carburante en un día: el precio de partida de las calculadoras.
+/// Precio medio de España, el de partida de las calculadoras.
 #[derive(Debug, Serialize, PartialEq)]
 pub struct MediasCarburante {
     /// Día de los datos, en AAAA-MM-DD.
     pub fecha: String,
-    pub estaciones: usize,
     pub medias: BTreeMap<&'static str, f64>,
 }
 
-/// Lee la respuesta completa del Ministerio. Con menos de `minimo` estaciones de venta al público
-/// da error: así una respuesta a medias no cambia los precios publicados.
-pub fn medias_carburante(json: &str, minimo: usize) -> Result<MediasCarburante, String> {
-    let datos: serde_json::Value =
-        serde_json::from_str(json).map_err(|e| format!("respuesta no válida: {e}"))?;
-    let fecha = datos["Fecha"].as_str().unwrap_or_default();
-    let dia: Vec<&str> = fecha
-        .split(' ')
-        .next()
-        .unwrap_or_default()
-        .split('/')
-        .collect();
-    let fecha = match dia.as_slice() {
-        [d, m, a] if a.len() == 4 && fecha.is_ascii() => format!("{a}-{m:0>2}-{d:0>2}"),
-        _ => return Err(format!("fecha no reconocida: «{fecha}»")),
+/// Columnas del boletín que se usan: clave de la web y texto de su cabecera.
+const CARBURANTES: [(&str, &str); 2] = [
+    ("gasolina95", "Euro-super 95"),
+    ("diesel", "Automotive gas oil"),
+];
+
+/// Lee la hoja «precios con impuestos» del Weekly Oil Bulletin de la Comisión Europea: la fecha en
+/// A2, una fila por país y los precios en euros por 1.000 litros. Si el formato cambia, da error y
+/// no se toca el precio publicado.
+pub fn medias_carburante(filas: &[Vec<calamine::Data>]) -> Result<MediasCarburante, String> {
+    use calamine::DataType;
+    let [cabecera, unidades, paises @ ..] = filas else {
+        return Err("la hoja no tiene filas".to_string());
     };
-    let estaciones: Vec<&serde_json::Value> = datos["ListaEESSPrecio"]
-        .as_array()
-        .ok_or("falta la lista de estaciones")?
+    let serie = unidades
+        .first()
+        .and_then(|c| {
+            c.get_datetime()
+                .map(|d| d.as_f64())
+                .or_else(|| c.get_float())
+        })
+        .filter(|d| (44_000.0..80_000.0).contains(d))
+        .ok_or("falta la fecha en A2")?;
+    let espana = paises
         .iter()
-        .filter(|e| e["Tipo Venta"].as_str().unwrap_or("P") == "P")
-        .collect();
-    if estaciones.len() < minimo {
-        return Err(format!(
-            "solo hay {} estaciones y se esperaban al menos {minimo}",
-            estaciones.len()
-        ));
-    }
+        .find(|f| {
+            f.first()
+                .and_then(|c| c.get_string())
+                .is_some_and(|t| t.trim() == "Spain")
+        })
+        .ok_or("falta la fila de España")?;
     let mut medias = BTreeMap::new();
-    for (clave, campo) in CARBURANTES {
-        let precios: Vec<f64> = estaciones
+    for (clave, titulo) in CARBURANTES {
+        let columna = cabecera
             .iter()
-            .filter_map(|e| e[campo].as_str()?.trim().replace(',', ".").parse().ok())
-            .filter(|p| (0.3..=10.0).contains(p))
-            .collect();
-        if !precios.is_empty() {
-            let media = precios.iter().sum::<f64>() / precios.len() as f64;
-            medias.insert(clave, (media * 1000.0).round() / 1000.0);
+            .position(|c| c.get_string().is_some_and(|t| t.contains(titulo)))
+            .ok_or_else(|| format!("falta la columna «{titulo}»"))?;
+        let unidad = unidades.get(columna).and_then(|c| c.get_string());
+        if !unidad.is_some_and(|u| u.trim().eq_ignore_ascii_case("1000 l")) {
+            return Err(format!("unidad inesperada en «{titulo}»: {unidad:?}"));
         }
-    }
-    if !medias.contains_key("gasolina95") || !medias.contains_key("diesel") {
-        return Err("faltan los precios de gasolina 95 o de gasóleo A".to_string());
+        let precio = espana
+            .get(columna)
+            .and_then(|c| c.as_f64())
+            .map(|p| p.round() / 1000.0)
+            .filter(|p| (0.5..=5.0).contains(p))
+            .ok_or_else(|| format!("precio de España no válido en «{titulo}»"))?;
+        medias.insert(clave, precio);
     }
     Ok(MediasCarburante {
-        fecha,
-        estaciones: estaciones.len(),
+        fecha: fecha_de_excel(serie as i64),
         medias,
     })
+}
+
+/// Número de día de Excel (desde el 30 de diciembre de 1899) a AAAA-MM-DD.
+fn fecha_de_excel(serie: i64) -> String {
+    // Algoritmo civil_from_days de Howard Hinnant, con el 1 de marzo como inicio de año.
+    let z = serie - 25_569 + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let (dia, mes) = (
+        doy - (153 * mp + 2) / 5 + 1,
+        if mp < 10 { mp + 3 } else { mp - 9 },
+    );
+    let anio = yoe + era * 400 + i64::from(mes <= 2);
+    format!("{anio}-{mes:02}-{dia:02}")
 }
 
 #[cfg(test)]
@@ -1336,18 +1348,28 @@ mod tests_programas {
     }
 
     #[test]
-    fn medias_de_carburante_solo_con_venta_al_publico() {
-        let json = r#"{"Fecha":"7/1/2027 5:30:12","ListaEESSPrecio":[
-            {"Tipo Venta":"P","Precio Gasolina 95 E5":"1,400","Precio Gasoleo A":"1,300"},
-            {"Tipo Venta":"P","Precio Gasolina 95 E5":"1,500","Precio Gasoleo A":""},
-            {"Tipo Venta":"R","Precio Gasolina 95 E5":"0,900","Precio Gasoleo A":"0,900"}]}"#;
-        let m = medias_carburante(json, 2).unwrap();
-        assert_eq!(m.fecha, "2027-01-07");
-        assert_eq!(m.estaciones, 2);
-        assert_eq!(m.medias["gasolina95"], 1.45);
-        assert_eq!(m.medias["diesel"], 1.3);
-        assert!(!m.medias.contains_key("glp"));
-        assert!(medias_carburante(json, 3).is_err(), "respuesta a medias");
-        assert!(medias_carburante("<html>", 1).is_err());
+    fn precio_de_espana_en_el_boletin_europeo() {
+        use calamine::Data;
+        let t = |x: &str| Data::String(x.to_string());
+        let mut filas = vec![
+            vec![
+                t("in EUR"),
+                t("Euro-super 95 (I)"),
+                t("Gas oil automobile Automotive gas oil Dieselkraftstoff (I)"),
+            ],
+            vec![Data::Float(46377.0), t("1000 l"), t("1000 L")],
+            vec![t("Austria"), Data::Float(1600.0), Data::Float(1700.0)],
+            vec![t("Spain"), Data::Float(1427.89), Data::Float(1601.4)],
+        ];
+        let m = medias_carburante(&filas).unwrap();
+        assert_eq!(m.fecha, "2026-12-21");
+        assert_eq!((m.medias["gasolina95"], m.medias["diesel"]), (1.428, 1.601));
+        filas[1][2] = t("t");
+        assert!(medias_carburante(&filas).is_err(), "otra unidad");
+        filas.truncate(3);
+        assert!(medias_carburante(&filas).is_err(), "sin España");
+        assert_eq!(fecha_de_excel(46_081), "2026-02-28");
+        assert_eq!(fecha_de_excel(46_082), "2026-03-01");
+        assert_eq!(fecha_de_excel(46_812), "2028-02-29");
     }
 }

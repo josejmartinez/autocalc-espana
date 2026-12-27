@@ -48,7 +48,18 @@ for (const [lugar, lat, lon, provincia] of [['Miranda de Ebro', 42.69, -2.95, '0
   assert.ok(gasProvinciasCerca(lat, lon).includes(provincia), lugar);
 assert.ok(gasProvinciasCerca(28.1, -15.4).every(p => ['35', '38'].includes(p)));
 assert.equal(GAS_PROVINCIAS.length, 52);
-console.log('ok');
+// Si la primera dirección del Ministerio falla, responde la segunda; si fallan las dos, se dice.
+(async () => {
+  const pedidas = [];
+  const buena = { ok: true, json: async () => ({ Fecha: '27/12/2026 12:00:00', ListaEESSPrecio: [{ IDEESS: '1', 'Precio Gasolina 95 E5': '1,459' }] }) };
+  globalThis.fetch = async url => { pedidas.push(new URL(url).hostname); return pedidas.length === 1 ? { ok: false, status: 503 } : buena; };
+  assert.equal((await gasProvincia('28')).lista.length, 1);
+  assert.deepEqual(pedidas, ['sedeaplicaciones.minetur.gob.es', 'energia.serviciosmin.gob.es']);
+  await gasProvincia('28');
+  assert.equal(pedidas.length, 2, 'dentro del cuarto de hora no se vuelve a pedir');
+  globalThis.fetch = async () => { throw new Error('sin red'); };
+  await assert.rejects(gasProvincia('45'));
+})().catch(e => { console.error(e); process.exit(1); });
 """
 
 
@@ -62,16 +73,16 @@ def main() -> None:
         # Precio de partida: la media del día si es buena; si no, la de catalogo.py.
         ruta = Path(carpeta) / "medias.json"
         ruta.write_text(json.dumps({"fecha": "2027-01-07", "medias": {"gasolina95": 1.451, "diesel": 1.602}}), encoding="utf-8")
-        assert carburantes.precios_partida(str(ruta)) == (1.451, 1.602, "7 de enero de 2027")
+        assert carburantes.precios_partida(str(ruta)) == (1.451, 1.602, "7 de enero de 2027", "la Comisión Europea")
         for malo in ("{", '{"fecha": "2027-01-07", "medias": {"gasolina95": 0, "diesel": 1.6}}', '{"medias": {}}'):
             ruta.write_text(malo, encoding="utf-8")
             assert carburantes.precios_partida(str(ruta))[2] == carburantes.FECHA_PRECIOS_CARBURANTE, malo
 
     portada = (BASE / "public" / "index.html").read_text(encoding="utf-8")
-    gasolina, gasoleo, fecha = carburantes.precios_partida()
+    gasolina, gasoleo, fecha, _ = carburantes.precios_partida()
     for campo, precio in (("precio-litro", gasolina), ("real-precio", gasolina), ("prec-a", gasolina), ("prec-b", gasoleo)):
         assert re.search(rf'id="{campo}" value="{precio:.2f}"', portada), f"{campo} no parte de la media nacional"
-    assert portada.count(f"media nacional del {fecha}") == 2, "Falta decir de qué día es el precio de partida"
+    assert portada.count(f"media de España del {fecha}") == 2, "Falta decir de qué día es el precio de partida"
     privacidad = (BASE / "public" / "privacidad-cookies.html").read_text(encoding="utf-8")
     assert "autocalc_carburante_v1" in privacidad and "apidatos" in (BASE / "public" / "carga-vehiculo-electrico.html").read_text(encoding="utf-8")
     assert "Red Eléctrica" in privacidad, "La privacidad debe decir a quién se pide el precio de la luz"

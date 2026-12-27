@@ -1,32 +1,37 @@
-//! Convierte la respuesta de la API de carburantes del Ministerio (todas las estaciones) en
-//! `data/feeds/carburantes.json`: la media nacional del día, precio de partida de las calculadoras.
+//! Saca el precio medio de España del Weekly Oil Bulletin de la Comisión Europea y lo escribe en
+//! `data/feeds/carburantes.json`: es el precio de partida de las calculadoras.
 //!
-//! Uso: `autocalc-carburantes RESPUESTA_API.json SALIDA.json`
+//! Uso: `autocalc-carburantes BOLETIN.xlsx SALIDA.json`
 
 use std::process::ExitCode;
 
-/// En España hay unas 12.000: con menos de estas, la respuesta ha llegado incompleta.
-const MIN_ESTACIONES: usize = 8000;
+use calamine::{open_workbook, Reader, Xlsx};
+
+fn leer(entrada: &str) -> Result<autocalc_feeds::MediasCarburante, String> {
+    let mut libro: Xlsx<_> =
+        open_workbook(entrada).map_err(|e: calamine::XlsxError| e.to_string())?;
+    let hoja = libro
+        .worksheet_range_at(0)
+        .ok_or("el libro no tiene hojas")?
+        .map_err(|e| e.to_string())?;
+    let filas: Vec<Vec<calamine::Data>> = hoja.rows().map(<[_]>::to_vec).collect();
+    autocalc_feeds::medias_carburante(&filas)
+}
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let [entrada, salida] = args.as_slice() else {
-        eprintln!("Uso: autocalc-carburantes RESPUESTA_API.json SALIDA.json");
+        eprintln!("Uso: autocalc-carburantes BOLETIN.xlsx SALIDA.json");
         return ExitCode::from(2);
     };
-    let resultado = std::fs::read_to_string(entrada)
-        .map_err(|e| e.to_string())
-        .and_then(|json| {
-            autocalc_feeds::medias_carburante(json.trim_start_matches('\u{feff}'), MIN_ESTACIONES)
-        })
-        .and_then(|m| {
-            let texto = serde_json::to_string_pretty(&m).map_err(|e| e.to_string())?;
-            std::fs::write(salida, texto + "\n").map_err(|e| e.to_string())?;
-            Ok(m)
-        });
+    let resultado = leer(entrada).and_then(|m| {
+        let texto = serde_json::to_string_pretty(&m).map_err(|e| e.to_string())?;
+        std::fs::write(salida, texto + "\n").map_err(|e| e.to_string())?;
+        Ok(m)
+    });
     match resultado {
         Ok(m) => {
-            println!("{}: {} estaciones, {:?}", m.fecha, m.estaciones, m.medias);
+            println!("{}: {:?}", m.fecha, m.medias);
             ExitCode::SUCCESS
         }
         Err(e) => {
