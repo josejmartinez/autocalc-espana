@@ -135,6 +135,8 @@ def main() -> int:
         for host, url in [(m.group(2), m.group(1)) for m in re.finditer(r'<a\b[^>]*href="(https?://(?:www\.)?([^/"]+)[^"]*)"', html)]:
             if url.startswith("https://www.google.com/maps/dir/"):  # cómo llegar a una gasolinera
                 continue
+            if page.name == "privacidad-cookies.html" and url == "https://www.brevo.com/es/legal/privacypolicy/":
+                continue  # quien envía el boletín, en su apartado de privacidad
             if not any(host == d or host.endswith("." + d) for d in permitidos):
                 raise AssertionError(f"Enlace a {host} sin afiliación en {page.name}: {url[:80]}")
             if host.endswith("amazon.es") and "tag=" not in url:

@@ -33,6 +33,7 @@ def seccion() -> str:
                     <div class="flex flex-wrap gap-2 mt-3">
                         <button type="submit" class="bg-slate-800 hover:bg-slate-700 text-white {boton}">Guardar mi coche</button>
                         <button type="button" id="mc-calendario" onclick="mcCalendario()" class="hidden bg-amber-500 hover:bg-amber-600 text-slate-950 {boton}">Avisarme de la ITV en el calendario</button>
+                        <button type="button" id="mc-llevar" onclick="mcCopiarEnlace()" class="hidden bg-white border border-slate-300 text-slate-800 {boton}">Llevar a otro dispositivo</button>
                         <button type="button" id="mc-borrar" onclick="borrarMiCoche()" class="hidden underline text-slate-700 {boton}">Borrar</button>
                     </div>
                     <p id="mc-aviso" role="status" class="text-xs font-semibold text-slate-700 mt-2"></p>
@@ -116,7 +117,8 @@ _SCRIPT = r"""
             document.getElementById('mc-resumen').textContent = '· ' + (hay ? partes.join(' · ') || `${num(c.km, 0)} km al año` : 'guárdalo una vez y rellena todas las calculadoras');
             for (const [id, v] of [['mc-combustible', c.combustible], ['mc-consumo', c.consumo], ['mc-km', c.km], ['mc-neumatico', c.neumatico], ['mc-itv', c.itv]]) document.getElementById(id).value = v ?? '';
             mcUnidad();
-            document.getElementById('mc-borrar').classList.toggle('hidden', !hay);
+            for (const id of ['mc-borrar', 'mc-llevar']) document.getElementById(id).classList.toggle('hidden', !hay);
+            if (typeof rellenarBoletin === 'function') rellenarBoletin();
             document.getElementById('mc-calendario').classList.toggle('hidden', !itv || mcDias(itv) <= 0);
             const aviso = document.getElementById('mc-aviso-itv');
             const dias = itv ? mcDias(itv) : null;
@@ -177,6 +179,32 @@ _SCRIPT = r"""
             mcPintar();
             document.getElementById('mc-aviso').textContent = 'Borrado de este navegador.';
             document.getElementById('mc-combustible').focus();
+        }
+
+        // Los datos van detrás de «#», que el navegador no envía al servidor.
+        const mcEnlace = () => `${location.origin}/#${new URLSearchParams({ coche: '1', ...miCoche })}`;
+
+        async function mcCopiarEnlace() {
+            const aviso = document.getElementById('mc-aviso');
+            try {
+                await navigator.clipboard.writeText(mcEnlace());
+                aviso.textContent = 'Enlace copiado. Ábrelo en el otro dispositivo, o guárdalo para recuperar los datos. Quien lo tenga puede verlos.';
+            } catch (e) { aviso.textContent = 'Copia este enlace: ' + mcEnlace(); }
+        }
+
+        // El enlace solo rellena el formulario: se guarda cuando lo confirmas.
+        function mcLeerEnlace() {
+            const datos = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+            if (datos.coche !== '1') return;
+            history.replaceState(null, '', location.pathname + location.search);
+            const c = mcValido(datos);
+            const hay = Object.keys(c).length > 0;
+            document.getElementById('mi-coche').open = true;
+            if (hay) {
+                for (const [id, clave] of [['mc-combustible', 'combustible'], ['mc-consumo', 'consumo'], ['mc-km', 'km'], ['mc-neumatico', 'neumatico'], ['mc-itv', 'itv']]) document.getElementById(id).value = c[clave] ?? '';
+                mcUnidad();
+            }
+            document.getElementById('mc-aviso').textContent = hay ? 'Estos son los datos del enlace. Pulsa «Guardar mi coche» para quedártelos en este dispositivo.' : 'El enlace no trae datos de ningún coche.';
         }
 
         // Un .ics con dos avisos: lo abren el calendario del móvil, Google, Apple y Outlook.
