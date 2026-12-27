@@ -6,9 +6,11 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(BASE / "src"))
+sys.path[:0] = [str(BASE / "src"), str(BASE / "scripts")]
 import boletin  # noqa: E402
 import carburantes  # noqa: E402
+import correo_boletin  # noqa: E402
+import guias  # noqa: E402
 import mi_coche  # noqa: E402
 
 URL = "https://abc123.sibforms.com/serve/MUIFAbc_1-x"
@@ -73,6 +75,18 @@ def main() -> None:
         js.write_text(PRUEBA.replace("__SCRIPT__", carburantes.script() + mi_coche.script() + boletin.script(URL)), encoding="utf-8")
         r = subprocess.run(["node", str(js)], capture_output=True, text=True)
         assert r.returncode == 0, r.stderr[-1500:]
+
+    # El correo semanal: se escribe entero, con el precio de la medida de cada uno y la baja.
+    html = correo_boletin.correo(guias.ultimas(1)[0], BASE / "public", "Calle Mayor 1 & 2", "Sube <2 %.")
+    _, medidas = correo_boletin.precios(BASE / "public")
+    assert f'contact.MEDIDA == "205/55 R16" %}}Tu medida, 205/55 R16: desde {correo_boletin._euros(medidas["205/55 R16"])}' in html
+    assert "Calle Mayor 1 &amp; 2" in html and "Sube &lt;2 %." in html
+    for roto in (html.replace("{{ unsubscribe }}", "#"), html.replace("{% endif %}", ""), html + '<a href="https://tienda.example/">'):
+        try:
+            correo_boletin.comprobar(roto)
+        except SystemExit:
+            continue
+        raise AssertionError("el correo roto tenía que rechazarse")
 
     portada = (BASE / "public" / "index.html").read_text(encoding="utf-8")
     privacidad = (BASE / "public" / "privacidad-cookies.html").read_text(encoding="utf-8")
