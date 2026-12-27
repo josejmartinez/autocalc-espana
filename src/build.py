@@ -991,7 +991,7 @@ __SECCION_MI_COCHE__
                         <label for="km-viaje" class="block text-xs font-medium text-slate-600 mb-1">Distancia (km)</label>
                         <input type="number" inputmode="decimal" id="km-viaje" value="__VAL_KM__" oninput="calcularConsumo()" class="w-full p-2 border rounded-lg font-bold">
                     </div>
-                    <div>
+                    <div class="col-span-2 sm:col-span-1 md:col-span-2">
                         <label for="comb-viaje" class="block text-xs font-medium text-slate-600 mb-1">Combustible</label>
                         <select id="comb-viaje" onchange="elegirCombustibleViaje()" class="w-full p-2 border rounded-lg font-bold bg-white text-sm">__OPCIONES_COMBUSTIBLE_VIAJE__</select>
                     </div>
