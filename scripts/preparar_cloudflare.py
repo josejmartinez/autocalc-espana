@@ -26,6 +26,8 @@ CABECERAS = (
         "X-Robots-Tag": "noindex",
         "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
     }),
+    # Los precios que Contaller lee desde el navegador del taller: son públicos y no llevan nada personal.
+    ("/datos/taller.json", {"Access-Control-Allow-Origin": "*"}),
     # Llevan la huella en el nombre: si cambian, cambia la dirección.
     ("/estilos/*", {"Cache-Control": "public, max-age=31536000, immutable"}),
     # La copia de pruebas no debe competir con autocalc.es en los buscadores.
