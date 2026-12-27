@@ -141,24 +141,93 @@ GRUPOS: tuple[tuple[str, tuple[Pieza, ...]], ...] = (
 PIEZAS: tuple[Pieza, ...] = tuple(p for _, piezas in GRUPOS for p in piezas)
 
 
+# Recambios de cada día que no están en el comparador («desguace o nuevo» no tiene sentido en un filtro)
+# y que Contaller enseña junto a cada línea: {clave: familia de AUTODOC}. Las claves las usa Contaller
+# (CT_AUTOCALC_RECAMBIOS en su web/shared/index.html). No están el aceite, los líquidos ni las bombillas:
+# su precio mezcla envases y tipos, y sin saber cuál no orienta. El precio es de una unidad, salvo en
+# pastillas y zapatas, que es del juego.
+RECAMBIOS_TALLER: dict[str, str] = {
+    "filtro_aceite": "Filtro de aceite",
+    "filtro_aire": "Filtro de aire",
+    "filtro_habitaculo": "Filtro de habitáculo",
+    "filtro_combustible": "Filtro de combustible",
+    "filtro_particulas": "Filtro de partículas (FAP)",
+    "pastillas": "Pastillas de freno",
+    "disco": "Discos de freno",
+    "zapatas": "Zapatas de freno",
+    "tambor": "Tambor de freno",
+    "latiguillo": "Latiguillos de freno",
+    "bombin_freno": "Bombín de freno",
+    "cable_freno_mano": "Cable de freno de mano",
+    "sensor_abs": "Sensor ABS",
+    "amortiguador": "Amortiguadores",
+    "copela": "Copela de amortiguador",
+    "muelle": "Muelles",
+    "bieleta": "Bieleta de suspensión",
+    "rotula_suspension": "Rótula de suspensión",
+    "rotula_direccion": "Rótula de dirección",
+    "rotula_axial": "Rótula axial de dirección",
+    "silentblock_brazo": "Silentblock de brazo de suspensión",
+    "rodamiento": "Rodamiento de rueda",
+    "palier": "Palier",
+    "homocinetica": "Junta homocinética",
+    "bujia": "Bujías",
+    "calentador": "Bujías de precalentamiento",
+    "bobina": "Bobina",
+    "correa_auxiliar": "Correa de alternador",
+    "correa_distribucion": "Correa de distribución",
+    "cadena_distribucion": "Cadena de distribución",
+    "bomba_agua": "Bomba de agua",
+    "termostato": "Termostato refrigerante",
+    "soporte_motor": "Soporte de motor",
+    "bomba_combustible": "Bomba de combustible",
+    "caudalimetro": "Caudalímetro",
+    "sonda_lambda": "Sonda lambda (NOx, O2)",
+    "silencioso": "Silencioso",
+    "catalizador": "Catalizador",
+    "condensador": "Condensador de aire acondicionado",
+    "ventilador_habitaculo": "Ventilador de habitáculo",
+    "radiador_calefaccion": "Radiador de calefacción",
+    "escobilla": "Escobillas limpiaparabrisas",
+    "motor_limpia": "Motor del limpiaparabrisas",
+    "amortiguador_maletero": "Amortiguador de maletero",
+    "antiniebla": "Faros antiniebla",
+}
+
+
 def _normal(texto: str) -> str:
     sin_tildes = unicodedata.normalize("NFD", texto.casefold())
     return " ".join("".join(c for c in sin_tildes if unicodedata.category(c) != "Mn").split())
 
 
-def familias_catalogo(ruta: str = ARCHIVO_PRECIOS) -> dict[str, dict]:
-    """{familia normalizada: {n, p25, p50, p75}} del catálogo de hoy, sin las familias mezcladas; vacío si no hay."""
+def _familias_fiables(ruta: str) -> dict[str, dict]:
+    """{familia normalizada: precios del catálogo de hoy}, sin las familias mezcladas; vacío si no hay."""
     try:
         with open(ruta, encoding="utf-8") as f:
             datos = json.load(f).get("data") or {}
     except (OSError, ValueError):
         return {}
     return {
-        _normal(nombre): {"n": int(d["count"]), "p25": round(d["p25_eur"]), "p50": round(d["median_eur"]),
-                          "p75": round(d["p75_eur"])}
+        _normal(nombre): d
         for nombre, d in datos.items()
         if 0 < d["p25_eur"] <= d["median_eur"] <= d["p75_eur"] <= MEZCLA_MAXIMA * d["p25_eur"]
     }
+
+
+def familias_catalogo(ruta: str = ARCHIVO_PRECIOS) -> dict[str, dict]:
+    """{familia normalizada: {n, p25, p50, p75}} del catálogo de hoy, en euros enteros."""
+    return {
+        nombre: {"n": int(d["count"]), "p25": round(d["p25_eur"]), "p50": round(d["median_eur"]),
+                 "p75": round(d["p75_eur"])}
+        for nombre, d in _familias_fiables(ruta).items()
+    }
+
+
+def precios_taller(ruta: str = ARCHIVO_PRECIOS) -> dict[str, list[float]]:
+    """{clave: [p25, mediana, p75]} de RECAMBIOS_TALLER, con céntimos: en un filtro de 8 € se notan."""
+    familias = _familias_fiables(ruta)
+    hoy = {clave: familias.get(_normal(familia)) for clave, familia in RECAMBIOS_TALLER.items()}
+    return {clave: [d["p25_eur"], d["median_eur"], d["p75_eur"]] for clave, d in hoy.items() if d}
 
 
 def datos_catalogo(ruta: str = ARCHIVO_PRECIOS) -> tuple[str, int]:

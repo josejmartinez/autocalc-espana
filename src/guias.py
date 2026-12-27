@@ -14,7 +14,7 @@ from urllib.parse import quote
 from catalogo import HITOS_MATRICULA
 from marca import GUIAS_POR_TEMA, aplicar_marca
 from medicion import BOTON_CONFIGURAR, aviso_consentimiento
-from recambios import (TARIFA_INDEPENDIENTE, TARIFA_OFICIAL, datos_catalogo, datos_piezas, familias_catalogo,
+from recambios import (RECAMBIOS_TALLER, TARIFA_INDEPENDIENTE, TARIFA_OFICIAL, datos_catalogo, datos_piezas, familias_catalogo,
                        precio_familia)
 
 MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
@@ -171,15 +171,21 @@ def _texto_catalogo() -> str:
     return f", con más de {miles} referencias (datos del {fecha_larga(_FECHA_CATALOGO)}),"
 
 
+_CLAVES_TALLER = {familia: clave for clave, familia in RECAMBIOS_TALLER.items()}
+
+
 def _tabla_recambios(*filas: tuple[str, str, str]) -> str:
-    """Filas (nombre visible, familia en AUTODOC, búsqueda). Las familias que hoy no estén no salen."""
+    """Filas (nombre visible, familia en AUTODOC, búsqueda). Las familias que hoy no estén no salen.
+
+    El id de cada fila es la clave de RECAMBIOS_TALLER: Contaller enlaza a su pieza con él."""
     html = []
     for nombre, familia, busqueda in filas:
         precio = precio_familia(_FAMILIAS, familia)
         if precio:
             enlace = _enlace_tienda("autodoc", f"https://www.autodoc.es/search?keyword={quote(busqueda)}", "Ver")
             enlace = enlace.replace("<a ", f'<a aria-label="Ver {escape(nombre.lower(), quote=True)} en AUTODOC" ', 1)
-            html.append(f"<tr><td>{escape(nombre)}</td><td><strong>{precio['p50']} €</strong></td>"
+            ancla = f' id="{_CLAVES_TALLER[familia]}"' if familia in _CLAVES_TALLER else ""
+            html.append(f"<tr{ancla}><td>{escape(nombre)}</td><td><strong>{precio['p50']} €</strong></td>"
                         f"<td>{precio['p25']}–{precio['p75']} €</td><td>{enlace}</td></tr>")
     if not html:
         return "<p>Hoy no tenemos el catálogo de precios. Vuelve a mirar mañana.</p>"
@@ -1016,6 +1022,7 @@ GUIAS: tuple[Guia, ...] = (
     Guia(
         slug="cuanto-cuestan-recambios-coche",
         publicada="2026-12-25",
+        revisada="2026-12-27",
         titulo="Cuánto cuestan los recambios del coche: precios de más de 30 piezas",
         descripcion=(
             "Precio central y horquilla habitual de filtros, frenos, amortiguadores, embrague, alternador y más, "
@@ -1059,24 +1066,38 @@ GUIAS: tuple[Guia, ...] = (
     ("Pastillas de freno", "Pastillas de freno", "pastillas de freno"),
     ("Disco de freno", "Discos de freno", "discos de freno"),
     ("Pinza de freno", "Pinza de freno", "pinza de freno"),
+    ("Zapatas de freno", "Zapatas de freno", "zapatas de freno"),
+    ("Tambor de freno", "Tambor de freno", "tambor de freno"),
+    ("Bombín de freno", "Bombín de freno", "bombín de freno"),
+    ("Latiguillo de freno", "Latiguillos de freno", "latiguillos de freno"),
+    ("Cable del freno de mano", "Cable de freno de mano", "cable de freno de mano"),
     ("Sensor ABS", "Sensor ABS", "sensor abs"),
     ("Amortiguador", "Amortiguadores", "amortiguadores"),
+    ("Copela", "Copela de amortiguador", "copela de amortiguador"),
     ("Muelle", "Muelles", "muelles suspensión"),
     ("Brazo de suspensión", "Brazo de suspensión", "brazo de suspensión"),
     ("Bieleta", "Bieleta de suspensión", "bieleta de suspensión"),
+    ("Silentblock del brazo", "Silentblock de brazo de suspensión", "silentblock brazo de suspensión"),
+    ("Rótula de suspensión", "Rótula de suspensión", "rótula de suspensión"),
     ("Rótula de dirección", "Rótula de dirección", "rótula de dirección"),
+    ("Rótula axial", "Rótula axial de dirección", "rótula axial"),
     ("Rodamiento de rueda", "Rodamiento de rueda", "rodamiento de rueda"),
+    ("Palier", "Palier", "palier"),
+    ("Junta homocinética", "Junta homocinética", "junta homocinética"),
 )}
 <p>Los discos, los amortiguadores y los muelles se cambian <strong>por parejas</strong>, los dos del mismo eje. Mira si el precio es por unidad o por juego antes de comparar.</p>
 
 <h2>Motor, embrague y refrigeración</h2>
 {_tabla_recambios(
     ("Kit de distribución con bomba de agua", "Kit de distribución con bomba de agua", "kit de distribución con bomba de agua"),
+    ("Correa de distribución sola", "Correa de distribución", "correa de distribución"),
+    ("Cadena de distribución", "Cadena de distribución", "cadena de distribución"),
     ("Kit de embrague", "Kit de embrague", "kit de embrague"),
     ("Soporte de motor", "Soporte de motor", "soporte de motor"),
     ("Bomba de agua", "Bomba de agua", "bomba de agua"),
     ("Termostato", "Termostato refrigerante", "termostato"),
     ("Radiador", "Radiador", "radiador motor"),
+    ("Bomba de combustible", "Bomba de combustible", "bomba de combustible"),
 )}
 <p>En el embrague, comprueba si el kit trae el volante bimasa: es lo que explica buena parte de la diferencia entre unos y otros.</p>
 
@@ -1090,6 +1111,11 @@ GUIAS: tuple[Guia, ...] = (
     ("Caudalímetro", "Caudalímetro", "caudalímetro"),
     ("Compresor de aire acondicionado", "Compresor de aire acondicionado", "compresor aire acondicionado"),
     ("Condensador de aire acondicionado", "Condensador de aire acondicionado", "condensador aire acondicionado"),
+    ("Ventilador del habitáculo", "Ventilador de habitáculo", "ventilador habitáculo"),
+    ("Radiador de calefacción", "Radiador de calefacción", "radiador de calefacción"),
+    ("Motor del limpiaparabrisas", "Motor del limpiaparabrisas", "motor limpiaparabrisas"),
+    ("Faro antiniebla", "Faros antiniebla", "faros antiniebla"),
+    ("Amortiguador del maletero", "Amortiguador de maletero", "amortiguador maletero"),
 )}
 
 <h2>Escape y anticontaminación</h2>

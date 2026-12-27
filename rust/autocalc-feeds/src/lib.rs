@@ -583,9 +583,18 @@ pub struct TyreSize {
     /// Número total de ofertas de esta medida antes de recortar a las `top` más baratas.
     pub offer_count: usize,
     pub min_price_eur: f64,
+    /// Entre qué precios está la mitad central de las ofertas: el mínimo suele ser de una marca
+    /// muy económica y no dice lo que cuesta un neumático normal. Vacío con pocas ofertas.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub p25_eur: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub p75_eur: Option<f64>,
     pub merchants: BTreeSet<String>,
     pub offers: Vec<TyreOffer>,
 }
+
+/// Con menos ofertas de una medida, los percentiles no dicen lo que es habitual.
+const MIN_OFERTAS_RANGO: usize = 8;
 
 /// Neumáticos por medida (`205-55-16` → ofertas más baratas).
 pub type TyreIndex = BTreeMap<String, TyreSize>;
@@ -616,10 +625,14 @@ pub fn build_tyre_index(
             });
             let spec = list[0].tyre.as_ref().expect("solo hay ofertas con medida");
             let elegidas = elegir_variadas(&list, top);
+            let precios: Vec<f64> = list.iter().map(|o| o.price_eur).collect();
+            let habitual = |p| (precios.len() >= MIN_OFERTAS_RANGO).then(|| percentil(&precios, p));
             let size = TyreSize {
                 label: spec.size_label(),
                 offer_count: list.len(),
                 min_price_eur: list[0].price_eur,
+                p25_eur: habitual(0.25),
+                p75_eur: habitual(0.75),
                 merchants: list.iter().map(|o| o.merchant.clone()).collect(),
                 offers: elegidas
                     .into_iter()
@@ -1100,6 +1113,34 @@ mod tests {
         let elegidas = elegir_variadas(&refs, 3);
         let precios: Vec<f64> = elegidas.iter().map(|o| o.price_eur).collect();
         assert_eq!(precios, vec![30.0, 31.0, 40.0]);
+    }
+
+    #[test]
+    fn rango_habitual_de_una_medida() {
+        let indice = |precios: &[f64]| {
+            let ofertas: Vec<Offer> = precios
+                .iter()
+                .map(|&p| Offer {
+                    price_eur: p,
+                    tyre: parse_tyre_title("Neumático 205/55 R16 91V"),
+                    ..ejemplo_oferta()
+                })
+                .collect();
+            let indice = build_tyre_index(&ofertas, 3, &BTreeSet::new());
+            indice.into_values().next().expect("una medida")
+        };
+        let muchas = indice(&[30.0, 90.0, 80.0, 70.0, 60.0, 50.0, 40.0, 100.0, 300.0]);
+        assert_eq!(muchas.min_price_eur, 30.0);
+        assert_eq!((muchas.p25_eur, muchas.p75_eur), (Some(50.0), Some(90.0)));
+        assert_eq!(
+            muchas.offers.len(),
+            3,
+            "cuentan todas, no solo las que salen"
+        );
+
+        let pocas = indice(&[30.0, 90.0]);
+        assert_eq!((pocas.p25_eur, pocas.p75_eur), (None, None));
+        assert!(!serde_json::to_string(&pocas).unwrap().contains("p25_eur"));
     }
 
     #[test]
