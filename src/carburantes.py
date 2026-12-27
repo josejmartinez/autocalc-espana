@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+from dataclasses import dataclass
 from html import escape
 
 from catalogo import FECHA_PRECIOS_CARBURANTE, PRECIO_GASOLEO_A, PRECIO_GASOLINA_95
@@ -43,13 +44,56 @@ PROVINCIAS: tuple[tuple[str, str, float, float], ...] = (
 # extremeña, el Rincón de Ademuz y Miranda de Ebro con Treviño.
 ZONAS_APARTADAS = (("11", 36.17, -5.35), ("22", 41.52, 0.35), ("06", 38.98, -5.05), ("46", 40.06, -1.29), ("09", 42.70, -2.85))
 
-COMBUSTIBLES = (
-    ("gasolina95", "Gasolina 95", "Precio Gasolina 95 E5"),
-    ("gasolina98", "Gasolina 98", "Precio Gasolina 98 E5"),
-    ("diesel", "Gasóleo A (diésel)", "Precio Gasoleo A"),
-    ("dieselplus", "Gasóleo prémium", "Precio Gasoleo Premium"),
-    ("glp", "GLP (autogás)", "Precio Gases licuados del petróleo"),
+
+@dataclass(frozen=True)
+class Combustible:
+    clave: str
+    nombre: str
+    campo: str  # nombre del precio en la respuesta del Ministerio
+    unidad: str = "L"  # el gas y el hidrógeno se venden por kilo
+    # Número de producto del Ministerio. Solo en los que se venden en pocas gasolineras: de esos se
+    # puede pedir la lista de toda España; de la gasolina o el gasóleo serían unos 5 MB.
+    producto: int | None = None
+
+
+GRUPOS_COMBUSTIBLE: tuple[tuple[str, tuple[Combustible, ...]], ...] = (
+    ("Gasolina", (
+        Combustible("gasolina95", "Gasolina 95", "Precio Gasolina 95 E5"),
+        Combustible("gasolina95plus", "Gasolina 95 prémium", "Precio Gasolina 95 E5 Premium"),
+        Combustible("gasolina98", "Gasolina 98", "Precio Gasolina 98 E5"),
+        Combustible("gasolinarenovable", "Gasolina renovable", "Precio Gasolina Renovable", producto=28),
+        Combustible("gasolina95e10", "Gasolina 95 E10", "Precio Gasolina 95 E10"),
+        Combustible("gasolina98e10", "Gasolina 98 E10", "Precio Gasolina 98 E10"),
+        Combustible("e25", "Gasolina E25", "Precio Gasolina 95 E25"),
+        Combustible("e85", "Gasolina E85", "Precio Gasolina 95 E85"),
+        Combustible("bioetanol", "Bioetanol", "Precio Bioetanol", producto=16),
+    )),
+    ("Diésel", (
+        Combustible("diesel", "Gasóleo A (diésel)", "Precio Gasoleo A"),
+        Combustible("dieselplus", "Gasóleo prémium", "Precio Gasoleo Premium"),
+        Combustible("dieselrenovable", "Diésel renovable (HVO)", "Precio Diésel Renovable", producto=27),
+        Combustible("biodiesel", "Biodiésel", "Precio Biodiesel", producto=8),
+        Combustible("gasoleob", "Gasóleo B (agrícola)", "Precio Gasoleo B"),
+    )),
+    ("Gas e hidrógeno", (
+        Combustible("glp", "GLP (autogás)", "Precio Gases licuados del petróleo", producto=17),
+        Combustible("gnc", "GNC (gas natural)", "Precio Gas Natural Comprimido", "kg", 18),
+        Combustible("biognc", "Biogás comprimido (bioGNC)", "Precio Biogas Natural Comprimido", "kg", 31),
+        Combustible("gnl", "GNL (gas natural licuado)", "Precio Gas Natural Licuado", "kg", 19),
+        Combustible("biognl", "Biogás licuado (bioGNL)", "Precio Biogas Natural Licuado", "kg", 32),
+        Combustible("hidrogeno", "Hidrógeno", "Precio Hidrogeno", "kg", 22),
+    )),
+    ("Aditivos", (Combustible("adblue", "AdBlue", "Precio Adblue"),)),
 )
+COMBUSTIBLES = tuple(c for _, grupo in GRUPOS_COMBUSTIBLE for c in grupo)
+
+# Consumo de ejemplo al elegir combustible en el comparador, por 100 km. Son puntos de partida
+# redondos para un turismo medio: la calculadora pide cambiarlos por los del coche.
+CONSUMO_EJEMPLO = {
+    "gasolina95": 6.8, "gasolina95plus": 6.8, "gasolina98": 6.6, "gasolinarenovable": 6.8, "gasolina95e10": 6.9,
+    "gasolina98e10": 6.7, "e25": 7.2, "e85": 9, "bioetanol": 9.5, "diesel": 4.7, "dieselplus": 4.7,
+    "dieselrenovable": 4.9, "biodiesel": 5.1, "glp": 8.3, "gnc": 4.5, "biognc": 4.5, "hidrogeno": 1, "electricidad": 17,
+}
 
 # Con qué rótulos vale cada descuento. Solo la marca: el importe lo pone cada uno, porque cambia
 # con cada promoción, tarjeta o contrato.
@@ -89,6 +133,15 @@ def _opciones(pares, elegida: str = "") -> str:
     )
 
 
+def opciones_combustible(elegido: str = "", calculo: bool = False) -> str:
+    """<option> por grupos. En las calculadoras (`calculo`) entra la electricidad y sale lo que no mueve un turismo."""
+    fuera = {"gasoleob", "adblue", "gnl", "biognl"} if calculo else set()
+    grupos = [(nombre, [(c.clave, c.nombre) for c in lista if c.clave not in fuera]) for nombre, lista in GRUPOS_COMBUSTIBLE]
+    if calculo:
+        grupos.append(("Eléctrico", [("electricidad", "Electricidad")]))
+    return "".join(f'<optgroup label="{escape(n)}">{_opciones(pares, elegido)}</optgroup>' for n, pares in grupos if pares)
+
+
 def seccion() -> str:
     campo = "w-full p-2.5 border rounded-lg font-bold bg-white text-sm"
     etiqueta = "block text-xs font-medium text-slate-600 mb-1"
@@ -97,12 +150,12 @@ def seccion() -> str:
                 <p class="text-xs text-slate-500 mb-4">Precios oficiales del Ministerio, que los renueva cada media hora. Elige tu zona, añade tus tarjetas o aplicaciones y ordenamos por lo que pagas tú.</p>
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div><label for="gas-provincia" class="{etiqueta}">Provincia</label>
-                        <select id="gas-provincia" onchange="elegirProvincia()" class="{campo}"><option value="">Elige…</option>{_opciones((p[0], p[1]) for p in PROVINCIAS)}</select></div>
+                        <select id="gas-provincia" onchange="elegirProvincia()" class="{campo}"><option value="">Elige…</option><option value="ES">Toda España</option>{_opciones((p[0], p[1]) for p in PROVINCIAS)}</select></div>
                     <div><label for="gas-municipio" class="{etiqueta}">Municipio</label>
                         <select id="gas-municipio" onchange="elegirMunicipio()" class="{campo}" disabled><option value="">Toda la provincia</option></select></div>
                     <div><label for="gas-combustible" class="{etiqueta}">Combustible</label>
-                        <select id="gas-combustible" onchange="elegirCombustible()" class="{campo}">{_opciones((c[0], c[1]) for c in COMBUSTIBLES)}</select></div>
-                    <div><label for="gas-litros" class="{etiqueta}">Litros que echas</label>
+                        <select id="gas-combustible" onchange="elegirCombustible()" class="{campo}">{opciones_combustible("gasolina95")}</select></div>
+                    <div><label for="gas-litros" class="{etiqueta}"><span data-unidad-larga="surtidor">Litros</span> que echas</label>
                         <input type="number" inputmode="decimal" id="gas-litros" value="50" min="1" max="200" oninput="elegirLitros()" class="{campo}"></div>
                 </div>
                 <div class="flex flex-wrap gap-2 mt-3">
@@ -111,7 +164,7 @@ def seccion() -> str:
                 </div>
                 <details id="mis-descuentos" class="mt-4 bg-slate-50 border border-slate-200 rounded-xl p-4">
                     <summary class="font-bold text-sm text-slate-900">Mis descuentos <span id="gas-cuenta"></span></summary>
-                    <p class="text-xs text-slate-600 mt-3">Pon los que tengas de verdad: tarjeta, aplicación, club o banco. Si varios valen en la misma gasolinera, se suman. Lo que te devuelven en saldo cuenta igual que lo que te quitan al pagar.</p>
+                    <p class="text-xs text-slate-600 mt-3">Pon los que tengas de verdad: tarjeta, aplicación, club o banco. Si varios valen en la misma gasolinera, se suman. Lo que te devuelven en saldo cuenta igual que lo que te quitan al pagar. Los céntimos por litro no se aplican al gas ni al hidrógeno, que se venden por kilo.</p>
                     <form onsubmit="event.preventDefault(); anadirDescuento()" class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-3 items-end">
                         <div class="col-span-2 md:col-span-1"><label for="desc-marca" class="{etiqueta}">Dónde vale</label>
                             <select id="desc-marca" onchange="mostrarRotulo()" class="{campo}">{_opciones((m[0], m[1]) for m in MARCAS)}</select></div>
@@ -133,19 +186,32 @@ def seccion() -> str:
 """
 
 
-def nota_precio() -> str:
+def nota_precio(campo: str, nombre: str = "") -> str:
+    """De dónde sale el precio de un campo; el script la cambia cuando hay uno más fresco."""
     gasolina, gasoleo, fecha, fuente = precios_partida()
-    g, d = (f"{x:.2f}".replace(".", ",") for x in (gasolina, gasoleo))
-    return (f'<p class="mt-3 text-xs text-slate-500"><span class="gas-nota-precio">Precio de partida: media de España del {fecha} '
-            f"(gasolina 95, {g} €/L; gasóleo A, {d} €/L), según {fuente}.</span> "
-            '<a class="ac-enlace" href="/?tab=consumo#gasolineras" onclick="return irAGasolineras()">Usa el precio de tu gasolinera, con tus descuentos</a>.</p>')
+    es_gasoleo = campo == "prec-b"
+    precio = f"{gasoleo if es_gasoleo else gasolina:.2f}".replace(".", ",")
+    combustible = "gasóleo A" if es_gasoleo else "gasolina 95"
+    prefijo = f"<strong>{escape(nombre)}:</strong> " if nombre else ""
+    return (f'<p class="mt-2 text-xs text-slate-500">{prefijo}<span data-nota-precio="{campo}">Media de España del {fecha} '
+            f"({combustible}, {precio} €/L), según {fuente}.</span></p>")
+
+
+def enlace_gasolineras() -> str:
+    return ('<p class="mt-2 text-xs text-slate-500"><a class="ac-enlace" href="/?tab=consumo#gasolineras" onclick="return irAGasolineras()">'
+            "Usa el precio de tu gasolinera, con tus descuentos</a>.</p>")
 
 
 def script() -> str:
     datos = {
         "__GAS_PROVINCIAS__": [[p[0], p[1]] for p in PROVINCIAS],
         "__GAS_PUNTOS__": [[p[0], p[2], p[3]] for p in PROVINCIAS] + [list(z) for z in ZONAS_APARTADAS],
-        "__GAS_COMBUSTIBLES__": {c: {"nombre": n, "campo": campo} for c, n, campo in COMBUSTIBLES},
+        "__GAS_COMBUSTIBLES__": {
+            c.clave: {"nombre": c.nombre, "campo": c.campo, "unidad": c.unidad} | ({"producto": c.producto} if c.producto else {})
+            for c in COMBUSTIBLES
+        },
+        "__GAS_CONSUMOS__": CONSUMO_EJEMPLO,
+        "__GAS_PARTIDA__": {"gasolina95": precios_partida()[0], "diesel": precios_partida()[1]},
         "__GAS_MARCAS__": {c: {"nombre": n, "rotulos": list(r)} for c, n, r in MARCAS},
     }
     js = _SCRIPT
@@ -158,12 +224,16 @@ _SCRIPT = r"""
         // 2C. Gasolineras: precios del Ministerio en directo, con los descuentos de cada uno (src/carburantes.py).
         // Las dos direcciones oficiales del mismo servicio: si una falla, se prueba la otra.
         const GAS_SERVIDORES = ['https://sedeaplicaciones.minetur.gob.es', 'https://energia.serviciosmin.gob.es'];
-        const GAS_RUTA = '/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroProvincia/';
+        const GAS_RUTA = '/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/';
         const GAS_CLAVE = 'autocalc_carburante_v1';
         const GAS_PROVINCIAS = __GAS_PROVINCIAS__;
         const GAS_PUNTOS = __GAS_PUNTOS__;
         const GAS_COMBUSTIBLES = __GAS_COMBUSTIBLES__;
         const GAS_MARCAS = __GAS_MARCAS__;
+        const GAS_CONSUMOS = __GAS_CONSUMOS__;
+        const GAS_PARTIDA = __GAS_PARTIDA__;
+        const GAS_UNIDADES = { L: ['Litros', 'litros'], kg: ['Kilos', 'kilos'], kWh: ['kWh', 'kWh'] };
+        const gasUnidad = c => c === 'electricidad' ? 'kWh' : GAS_COMBUSTIBLES[c].unidad;
         const GAS_VIGENCIA_MS = 15 * 60 * 1000;
         const gasCache = new Map();
         let gasPosicion = null, gasVisibles = 10, gasTurno = 0, gasIniciada = false;
@@ -179,10 +249,12 @@ _SCRIPT = r"""
             try { g = JSON.parse(localStorage.getItem(GAS_CLAVE)) || {}; } catch (e) {}
             const litros = Number(g.litros);
             return {
-                provincia: GAS_PROVINCIAS.some(p => p[0] === g.provincia) ? g.provincia : '',
+                provincia: g.provincia === 'ES' || GAS_PROVINCIAS.some(p => p[0] === g.provincia) ? g.provincia : '',
                 municipio: /^\d{1,5}$/.test(g.municipio) ? g.municipio : '',
                 combustible: GAS_COMBUSTIBLES[g.combustible] ? g.combustible : 'gasolina95',
+                viaje: g.viaje === 'electricidad' || GAS_COMBUSTIBLES[g.viaje] ? g.viaje : GAS_COMBUSTIBLES[g.combustible] ? g.combustible : 'gasolina95',
                 litros: litros >= 1 && litros <= 200 ? litros : 50,
+                kilos: Number(g.kilos) >= 1 && Number(g.kilos) <= 200 ? Number(g.kilos) : 5,
                 favorita: g.favorita && /^\d{1,6}$/.test(g.favorita.id) && GAS_PROVINCIAS.some(p => p[0] === g.favorita.provincia) ? g.favorita : null,
                 descuentos: Array.isArray(g.descuentos) ? g.descuentos.filter(gasDescuentoValido).slice(0, 20) : []
             };
@@ -212,18 +284,27 @@ _SCRIPT = r"""
                 (d.marca === 'otra' ? [gasNormal(d.rotulo)] : GAS_MARCAS[d.marca].rotulos).some(r => texto.includes(` ${r} `)));
         }
 
-        function gasMiPrecio(precio, rotulo) {
+        function gasMiPrecio(precio, rotulo, unidad = 'L') {
             let menos = 0;
-            for (const d of gasDescuentosDe(rotulo)) menos += d.tipo === 'c' ? d.valor / 100 : precio * d.valor / 100;
+            for (const d of gasDescuentosDe(rotulo)) menos += d.tipo === 'p' ? precio * d.valor / 100 : unidad === 'L' ? d.valor / 100 : 0;
             return Math.round(Math.max(0, precio - menos) * 1000) / 1000;
         }
 
-        function gasEstaciones(datos) {
-            return (datos.ListaEESSPrecio || []).filter(e => (e['Tipo Venta'] || 'P') === 'P').map(e => {
+        // `producto`: en la lista de un solo combustible el precio viene en «PrecioProducto».
+        function gasEstaciones(datos, producto) {
+            const lista = datos.ListaEESSPrecio || [];
+            // Los nombres de los campos han cambiado de tildes alguna vez: se comparan sin ellas.
+            const campos = new Map(Object.keys(lista[0] || {}).map(k => [gasNormal(k), k]));
+            const leer = Object.entries(GAS_COMBUSTIBLES).map(([clave, c]) => [clave, campos.get(gasNormal(c.campo)), c.unidad === 'kg' ? 60 : 10]);
+            return lista.filter(e => (e['Tipo Venta'] || 'P') === 'P').map(e => {
                 const precios = {};
-                for (const [clave, c] of Object.entries(GAS_COMBUSTIBLES)) {
-                    const p = gasNumero(e[c.campo], 0.3, 10);
+                for (const [clave, campo, maximo] of leer) {
+                    const p = gasNumero(campo ? e[campo] : null, 0.3, maximo);
                     if (p !== null) precios[clave] = p;
+                }
+                if (producto) {
+                    const p = gasNumero(e.PrecioProducto, 0.3, GAS_COMBUSTIBLES[producto].unidad === 'kg' ? 60 : 10);
+                    if (p !== null) precios[producto] = p;
                 }
                 return {
                     id: String(e.IDEESS || ''), rotulo: String(e['Rótulo'] || 'Sin rótulo').trim(),
@@ -235,18 +316,23 @@ _SCRIPT = r"""
             });
         }
 
-        async function gasProvincia(id, forzar) {
+        // `id`: una provincia («28») o un combustible en toda España («ES-gnc»).
+        async function gasPedir(id, forzar) {
             const guardada = gasCache.get(id);
             if (guardada && !forzar && Date.now() - guardada.leida < GAS_VIGENCIA_MS) return guardada;
+            const producto = id.startsWith('ES-') ? id.slice(3) : '';
+            const ruta = GAS_RUTA + (producto ? 'FiltroProducto/' + GAS_COMBUSTIBLES[producto].producto : 'FiltroProvincia/' + id);
             for (const servidor of GAS_SERVIDORES) {
                 const corte = new AbortController();
                 const reloj = setTimeout(() => corte.abort(), 15000);
                 try {
-                    const r = await fetch(servidor + GAS_RUTA + id, { signal: corte.signal, headers: { Accept: 'application/json' } });
+                    const r = await fetch(servidor + ruta, { signal: corte.signal, headers: { Accept: 'application/json' } });
                     if (!r.ok) continue;
                     const datos = await r.json();
-                    const lista = gasEstaciones(datos);
-                    if (!lista.length) continue;
+                    if (!Array.isArray(datos.ListaEESSPrecio)) continue;
+                    const lista = gasEstaciones(datos, producto);
+                    // Una provincia sin gasolineras es una respuesta rota; un combustible raro puede no venderse.
+                    if (!lista.length && !producto) continue;
                     const nueva = { fecha: String(datos.Fecha || ''), leida: Date.now(), lista };
                     gasCache.set(id, nueva);
                     return nueva;
@@ -270,7 +356,7 @@ _SCRIPT = r"""
         }
 
         const gasMedia = valores => valores.length ? valores.reduce((a, b) => a + b, 0) / valores.length : null;
-        const gasEuros = v => num(v, 3) + ' €/L';
+        const gasEuros = (v, unidad) => `${num(v, 3)} €/${unidad}`;
 
         function gasHora(fecha) {
             const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d{2})/.exec(fecha);
@@ -280,22 +366,38 @@ _SCRIPT = r"""
             return (esHoy ? 'de hoy a las ' : `del ${m[1]}/${m[2]} a las `) + `${m[4]}:${m[5]}`;
         }
 
+        // Qué listas hacen falta para la zona elegida. Con un combustible de pocas gasolineras, toda España.
+        function gasZona() {
+            const comb = gas.combustible, raro = Boolean(GAS_COMBUSTIBLES[comb].producto);
+            if (gasPosicion) return raro ? ['ES-' + comb] : gasProvinciasCerca(...gasPosicion);
+            if (gas.provincia === 'ES') return raro ? ['ES-' + comb] : [];
+            return gas.provincia ? [gas.provincia] : [];
+        }
+
         async function actualizarGasolineras(forzar) {
             const caja = document.getElementById('contenedor-gasolineras');
             if (!caja) return;
             const turno = ++gasTurno;
-            const zona = gasPosicion ? gasProvinciasCerca(...gasPosicion) : gas.provincia ? [gas.provincia] : [];
+            const zona = gasZona();
             const pedir = [...new Set([...zona, ...(gas.favorita ? [gas.favorita.provincia] : [])])];
-            if (!pedir.length) {
-                caja.innerHTML = '<p class="p-4 bg-slate-50 border border-slate-200 rounded-xl">Elige tu provincia o pulsa «Cerca de mí». La próxima vez saldrá sola.</p>';
-                return;
+            gasPintarUnidades();
+            if (!zona.length) {
+                gasPintarMunicipios([]);
+                caja.innerHTML = `<p class="p-4 bg-slate-50 border border-slate-200 rounded-xl">${gas.provincia === 'ES'
+                    ? `${escaparHTML(GAS_COMBUSTIBLES[gas.combustible].nombre)} se vende en miles de gasolineras: elige una provincia o pulsa «Cerca de mí». «Toda España» sirve para los que se venden en pocas, como el gas, el hidrógeno o los renovables.`
+                    : 'Elige tu provincia o pulsa «Cerca de mí». La próxima vez saldrá sola.'}</p>`;
+            } else if (!caja.querySelector('ol') || zona.some(id => !gasCache.has(id))) {
+                caja.innerHTML = '<p class="p-4 text-slate-600">Pidiendo los precios al Ministerio…</p>';
             }
-            if (!caja.querySelector('ol') || pedir.some(id => !gasCache.has(id))) caja.innerHTML = '<p class="p-4 text-slate-600">Pidiendo los precios al Ministerio…</p>';
-            const respuestas = await Promise.allSettled(pedir.map(id => gasProvincia(id, forzar === true)));
+            const respuestas = await Promise.allSettled(pedir.map(id => gasPedir(id, forzar === true)));
             if (turno !== gasTurno) return;
-            const fallo = respuestas.some(r => r.status === 'rejected');
-            gasPintar(zona, fallo);
+            if (zona.length) gasPintar(zona, respuestas.slice(0, zona.length).some(r => r.status === 'rejected'));
             gasAplicarPrecios();
+            // Lo elegido en las calculadoras que no se vende en la zona: su media de toda España.
+            const faltan = gasFaltan(zona);
+            if (!faltan.length) return;
+            await Promise.allSettled(faltan.map(id => gasPedir(id, forzar === true)));
+            if (turno === gasTurno) gasAplicarPrecios();
         }
 
         function gasDeZona(zona) {
@@ -308,38 +410,43 @@ _SCRIPT = r"""
             const caja = document.getElementById('contenedor-gasolineras');
             const todas = gasDeZona(zona);
             gasPintarMunicipios(todas);
-            const comb = gas.combustible;
+            const comb = gas.combustible, unidad = gasUnidad(comb), espana = zona[0].startsWith('ES-');
             let lista = todas.filter(e => e.precios[comb]).map(e => ({
-                ...e, surtidor: e.precios[comb], mio: gasMiPrecio(e.precios[comb], e.rotulo),
+                ...e, surtidor: e.precios[comb], mio: gasMiPrecio(e.precios[comb], e.rotulo, unidad),
                 km: gasPosicion && e.lat !== null && e.lon !== null ? gasDistancia(...gasPosicion, e.lat, e.lon) : null
             }));
-            let donde = '';
-            if (gasPosicion) {
+            let donde = 'en toda España', porCercania = false;
+            if (gasPosicion && espana) {
+                // De lo que se vende en pocas, lo que importa es cuál tienes más cerca.
+                lista = lista.filter(e => e.km !== null).sort((a, b) => a.km - b.km);
+                porCercania = true;
+            } else if (gasPosicion) {
                 const cerca = r => lista.filter(e => e.km !== null && e.km <= r);
                 const radio = [10, 25, 50].find(r => cerca(r).length >= 5) || 50;
                 lista = cerca(radio);
                 donde = `a menos de ${radio} km de ti`;
-            } else {
+            } else if (!espana) {
                 if (gas.municipio) lista = lista.filter(e => e.idMunicipio === gas.municipio);
                 donde = gas.municipio ? 'en ' + (todas.find(e => e.idMunicipio === gas.municipio)?.municipio || 'tu municipio')
                     : 'en ' + (GAS_PROVINCIAS.find(p => p[0] === gas.provincia)?.[1] || 'la provincia');
             }
             const aviso = fallo ? '<p role="alert" class="p-3 mb-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-900">El Ministerio no responde ahora mismo. Pulsa «Actualizar precios» en un rato, o escribe el precio a mano en la calculadora.</p>' : '';
             if (!lista.length) {
-                caja.innerHTML = aviso || `<p class="p-4 bg-slate-50 border border-slate-200 rounded-xl">No hay ninguna gasolinera con ${escaparHTML(GAS_COMBUSTIBLES[comb].nombre)} ${escaparHTML(donde)}. Prueba con otra zona.</p>`;
+                caja.innerHTML = aviso || `<p class="p-4 bg-slate-50 border border-slate-200 rounded-xl">No hay ninguna gasolinera con ${escaparHTML(GAS_COMBUSTIBLES[comb].nombre)} ${escaparHTML(donde)}. ${!espana && GAS_COMBUSTIBLES[comb].producto ? '<button type="button" data-gas-espana class="underline font-bold" style="padding:4px 0">Buscar en toda España</button>' : espana ? '' : 'Prueba con otra zona.'}</p>`;
                 return;
             }
-            lista.sort((a, b) => a.mio - b.mio || (a.km ?? 0) - (b.km ?? 0) || a.surtidor - b.surtidor);
+            if (!porCercania) lista.sort((a, b) => a.mio - b.mio || (a.km ?? 0) - (b.km ?? 0) || a.surtidor - b.surtidor);
             const media = gasMedia(lista.map(e => e.surtidor));
-            const litros = gas.litros;
+            const litros = gas[gasCantidad()];
             const fecha = zona.map(id => gasCache.get(id)?.fecha).find(Boolean) || '';
-            const ahorro = (media - lista[0].mio) * litros;
+            const ahorro = porCercania ? 0 : (media - lista[0].mio) * litros;
+            const cantidad = `${num(litros, Number.isInteger(litros) ? 0 : 1)} ${unidad}`;
             const filas = lista.slice(0, gasVisibles).map((e, i) => {
                 const enUso = gas.favorita?.id === e.id;
                 const rebaja = Math.round((e.surtidor - e.mio) * 1000) / 10;
                 const mapa = e.lat !== null && e.lon !== null ? `<a class="underline" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${e.lat},${e.lon}">Cómo llegar<span class="sr-only"> a ${escaparHTML(e.rotulo)}</span></a>` : '';
                 return `<li class="py-3 border-t border-slate-200">
-                    ${i === 0 ? '<p class="text-xs font-bold text-emerald-800">La más barata para ti</p>' : ''}
+                    ${i === 0 ? `<p class="text-xs font-bold text-emerald-800">${porCercania ? 'La que tienes más cerca' : 'La más barata para ti'}</p>` : ''}
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
                             <p class="font-bold text-slate-900">${escaparHTML(e.rotulo)}</p>
@@ -347,51 +454,122 @@ _SCRIPT = r"""
                             <p class="text-xs text-slate-600">${escaparHTML(e.horario)}</p>
                         </div>
                         <div class="text-right shrink-0">
-                            <p class="text-lg font-extrabold text-slate-900">${gasEuros(e.mio)}</p>
-                            ${rebaja > 0 ? `<p class="text-xs text-emerald-800 font-semibold">${gasEuros(e.surtidor)} − ${num(rebaja, 1)} cént.</p>` : ''}
-                            <p class="text-xs text-slate-600">${num(litros, Number.isInteger(litros) ? 0 : 1)} L: ${num(e.mio * litros, 2)} €</p>
+                            <p class="text-lg font-extrabold text-slate-900">${gasEuros(e.mio, unidad)}</p>
+                            ${rebaja > 0 ? `<p class="text-xs text-emerald-800 font-semibold">${gasEuros(e.surtidor, unidad)} − ${num(rebaja, 1)} cént.</p>` : ''}
+                            <p class="text-xs text-slate-600">${cantidad}: ${num(e.mio * litros, 2)} €</p>
                         </div>
                     </div>
                     <p class="text-xs mt-1 flex flex-wrap items-center gap-3">${mapa}<button type="button" class="underline font-semibold" style="padding:4px 0" aria-pressed="${enUso}" data-gas-usar="${escaparHTML(e.id)}">${enUso ? 'En uso en tus cálculos · quitar' : 'Usar en mis cálculos'}<span class="sr-only"> (${escaparHTML(e.rotulo)})</span></button></p>
                 </li>`;
             }).join('');
-            caja.innerHTML = `${aviso}<p class="font-semibold text-slate-900">${num(lista.length, 0)} gasolineras ${escaparHTML(donde)}. Media: ${gasEuros(media)}.${ahorro >= 0.5 ? ` En la primera ahorras ${num(ahorro, 2)} € al echar ${num(litros, Number.isInteger(litros) ? 0 : 1)} L.` : ''}</p>
-                <p class="text-xs text-slate-500 mb-2">Datos oficiales ${escaparHTML(gasHora(fecha))}. Sin las de venta restringida, como cooperativas y flotas.</p>
+            caja.innerHTML = `${aviso}<p class="font-semibold text-slate-900">${num(lista.length, 0)} ${lista.length === 1 ? 'gasolinera' : 'gasolineras'} con ${escaparHTML(GAS_COMBUSTIBLES[comb].nombre)} ${escaparHTML(donde)}. Media: ${gasEuros(media, unidad)}.${ahorro >= 0.5 ? ` En la primera ahorras ${num(ahorro, 2)} € al echar ${cantidad}.` : ''}</p>
+                <p class="text-xs text-slate-500 mb-2">Datos oficiales ${escaparHTML(gasHora(fecha))}. Sin las de venta restringida, como cooperativas y flotas.${comb === 'gasoleob' ? ' El gasóleo B solo se puede usar en maquinaria autorizada: en un coche está prohibido.' : ''}</p>
                 <ol>${filas}</ol>
                 ${lista.length > gasVisibles ? '<button type="button" data-gas-mas class="mt-2 text-sm font-bold underline">Ver más gasolineras</button>' : ''}`;
         }
 
         function gasPintarMunicipios(todas) {
             const sel = document.getElementById('gas-municipio');
-            sel.disabled = Boolean(gasPosicion) || !todas.length;
-            if (gasPosicion) { sel.innerHTML = '<option value="">Cerca de mí</option>'; return; }
+            sel.disabled = Boolean(gasPosicion) || !todas.length || gas.provincia === 'ES';
+            if (gasPosicion || gas.provincia === 'ES') { sel.innerHTML = `<option value="">${gasPosicion ? 'Cerca de mí' : 'Toda España'}</option>`; return; }
             const municipios = [...new Map(todas.map(e => [e.idMunicipio, e.municipio]))].sort((a, b) => a[1].localeCompare(b[1], 'es'));
             if (gas.municipio && todas.length && !municipios.some(m => m[0] === gas.municipio)) { gas.municipio = ''; gasGuardar(); }
             sel.innerHTML = '<option value="">Toda la provincia</option>' + municipios.map(m => `<option value="${escaparHTML(m[0])}">${escaparHTML(m[1])}</option>`).join('');
             sel.value = gas.municipio;
         }
 
-        // El precio de tu gasolinera, o la media de tu zona, llega a las calculadoras. No pisa lo que hayas escrito.
-        function gasAplicarPrecios() {
+        const GAS_CAMPOS = [['precio-litro', 'viaje'], ['real-precio', 'viaje'], ['prec-a', 'comb-a'], ['prec-b', 'comb-b']];
+        const gasElegido = de => de === 'viaje' ? gas.viaje : document.getElementById(de)?.value || 'gasolina95';
+
+        function gasFaltan(zona) {
+            const enZona = gasDeZona(zona);
+            return [...new Set(GAS_CAMPOS.map(([, de]) => gasElegido(de)))]
+                .filter(c => GAS_COMBUSTIBLES[c]?.producto && !enZona.some(e => e.precios[c])).map(c => 'ES-' + c);
+        }
+
+        // De dónde sale el precio de un combustible: tu gasolinera, tu zona, toda España o el de partida.
+        function gasPrecioDe(c) {
+            if (c === 'electricidad') return { precio: null, texto: 'Pon lo que pagas por kWh: en casa, el de tu contrato; en la calle, el del punto de carga.' };
             const fav = gas.favorita && gasCache.get(gas.favorita.provincia)?.lista.find(e => e.id === gas.favorita.id);
-            const zona = gasDeZona(gasPosicion ? gasProvinciasCerca(...gasPosicion) : gas.provincia ? [gas.provincia] : [])
-                .filter(e => gasPosicion || !gas.municipio || e.idMunicipio === gas.municipio);
-            const precio = c => fav ? (fav.precios[c] ? gasMiPrecio(fav.precios[c], fav.rotulo) : null) : gasMedia(zona.filter(e => e.precios[c]).map(e => e.precios[c]));
-            const puestos = [['precio-litro', gas.combustible], ['real-precio', gas.combustible], ['prec-a', 'gasolina95'], ['prec-b', 'diesel']].filter(([id, c]) => {
-                const campo = document.getElementById(id), p = precio(c);
-                if (!campo || p === null || campo.dataset.tocado) return false;
-                campo.value = p.toFixed(3);
-                return true;
-            });
-            if (!puestos.length) return;
-            const cache = gasCache.get(fav ? gas.favorita.provincia : gas.provincia) || [...gasCache.values()][0];
-            const texto = fav
-                ? `Precio ${gasHora(cache.fecha)} en ${fav.rotulo} (${fav.municipio})${gasDescuentosDe(fav.rotulo).length ? ', con tus descuentos' : ''}.`
-                : `Precio de partida: media de tu zona ${gasHora(cache.fecha)}, según el Ministerio.`;
-            document.querySelectorAll('.gas-nota-precio').forEach(n => { n.textContent = texto; });
+            if (fav?.precios[c]) return {
+                precio: gasMiPrecio(fav.precios[c], fav.rotulo, gasUnidad(c)),
+                texto: `Precio ${gasHora(gasCache.get(gas.favorita.provincia).fecha)} en ${fav.rotulo} (${fav.municipio})${gasDescuentosDe(fav.rotulo).length ? ', con tus descuentos' : ''}.`
+            };
+            const zona = gasZona().filter(id => !id.startsWith('ES-') && gasCache.has(id));
+            const deZona = gasDeZona(zona).filter(e => e.precios[c] && (gasPosicion || !gas.municipio || e.idMunicipio === gas.municipio));
+            if (deZona.length) return { precio: gasMedia(deZona.map(e => e.precios[c])), texto: `Media de tu zona ${gasHora(gasCache.get(zona[0]).fecha)}, según el Ministerio.` };
+            const espana = gasCache.get('ES-' + c);
+            if (espana?.lista.length) return { precio: gasMedia(espana.lista.filter(e => e.precios[c]).map(e => e.precios[c])), texto: `Media de España ${gasHora(espana.fecha)}, según el Ministerio.` };
+            if (GAS_PARTIDA[c]) return { precio: GAS_PARTIDA[c], texto: '' };
+            return { precio: null, texto: `Elige tu provincia en «Gasolineras» para ver el precio, o escríbelo.` };
+        }
+
+        // El precio llega a las calculadoras sin pisar lo que hayas escrito.
+        function gasAplicarPrecios() {
+            for (const [id, de] of GAS_CAMPOS) {
+                const campo = document.getElementById(id);
+                if (!campo) continue;
+                const c = gasElegido(de), { precio, texto } = gasPrecioDe(c);
+                if (!campo.dataset.tocado) {
+                    if (precio !== null) campo.value = precio.toFixed(3);
+                    else if (c === 'electricidad') campo.value = '0.200';
+                    else campo.value = '';
+                }
+                document.querySelectorAll(`[data-nota-precio="${id}"]`).forEach(n => {
+                    if (!n.dataset.partida) n.dataset.partida = n.textContent;
+                    n.textContent = campo.dataset.tocado ? 'Precio escrito por ti.' : texto || n.dataset.partida;
+                });
+            }
             calcularConsumo();
             calcularConsumoReal();
             calcularAmortizacion();
+        }
+
+        // Litros, kilos o kWh, según el combustible de cada calculadora.
+        function gasPintarUnidades() {
+            const de = { surtidor: gasUnidad(gas.combustible), viaje: gasUnidad(gas.viaje), a: gasUnidad(gasElegido('comb-a')), b: gasUnidad(gasElegido('comb-b')) };
+            const cantidad = document.getElementById('gas-litros');
+            if (cantidad !== document.activeElement) cantidad.value = gas[gasCantidad()];
+            document.querySelectorAll('[data-unidad]').forEach(n => { n.textContent = de[n.dataset.unidad]; });
+            document.querySelectorAll('[data-unidad-larga]').forEach(n => { n.textContent = GAS_UNIDADES[de[n.dataset.unidadLarga]][0]; });
+        }
+
+        // Consumo de ejemplo del combustible elegido, si no has escrito el tuyo. 740 km es el recorrido de ejemplo.
+        function gasEjemploViaje() {
+            const consumo = GAS_CONSUMOS[gas.viaje];
+            for (const [id, valor] of [['litros-100', consumo], ['real-litros', consumo * 7.4]]) {
+                const campo = document.getElementById(id);
+                const tuyo = campo.dataset.tocado || (id === 'real-litros' && document.getElementById('real-km').dataset.tocado);
+                if (consumo && !tuyo) campo.value = Number(valor.toFixed(1));
+            }
+        }
+
+        function elegirCombustibleViaje() {
+            gas.viaje = document.getElementById('comb-viaje').value;
+            gasEjemploViaje();
+            if (GAS_COMBUSTIBLES[gas.viaje]) {
+                gas.combustible = gas.viaje;
+                document.getElementById('gas-combustible').value = gas.viaje;
+            }
+            gasSoltar(['precio-litro', 'real-precio']);
+            gasGuardar();
+            gasTrasElegir();
+        }
+
+        function elegirCombustibleComparador(lado) {
+            const consumo = document.getElementById('cons-' + lado), c = gasElegido('comb-' + lado);
+            if (!consumo.dataset.tocado && GAS_CONSUMOS[c]) consumo.value = GAS_CONSUMOS[c];
+            gasSoltar(['prec-' + lado]);
+            gasTrasElegir();
+        }
+
+        const gasSoltar = campos => campos.forEach(id => { delete document.getElementById(id)?.dataset.tocado; });
+
+        // Primero lo que ya se sabe, para no esperar; luego, lo que haya que pedir.
+        function gasTrasElegir() {
+            gasPintarUnidades();
+            gasAplicarPrecios();
+            actualizarGasolineras();
         }
 
         function gasUsar(id) {
@@ -399,7 +577,7 @@ _SCRIPT = r"""
             const e = [...gasCache.values()].flatMap(c => c.lista).find(x => x.id === id);
             gas.favorita = quitar || !e ? null : { id, provincia: e.provincia };
             gasGuardar();
-            ['precio-litro', 'real-precio', 'prec-a', 'prec-b'].forEach(c => { delete document.getElementById(c)?.dataset.tocado; });
+            gasSoltar(GAS_CAMPOS.map(c => c[0]));
             actualizarGasolineras();
         }
 
@@ -417,14 +595,25 @@ _SCRIPT = r"""
             actualizarGasolineras();
         }
         function elegirCombustible() {
+            gasVisibles = 10;
             gas.combustible = document.getElementById('gas-combustible').value;
+            const enViaje = document.getElementById('comb-viaje');
+            // AdBlue y gasóleo B se buscan, pero no mueven el coche del viaje.
+            if ([...enViaje.options].some(o => o.value === gas.combustible)) {
+                enViaje.value = gas.viaje = gas.combustible;
+                gasEjemploViaje();
+                gasSoltar(['precio-litro', 'real-precio']);
+            }
             gasGuardar();
             actualizarGasolineras();
         }
+        // Un depósito de gas o hidrógeno lleva pocos kilos: se recuerdan aparte de los litros.
+        const gasCantidad = () => gasUnidad(gas.combustible) === 'kg' ? 'kilos' : 'litros';
+
         function elegirLitros() {
             const litros = leerNumeroCampo('gas-litros');
             if (litros === null || litros < 1 || litros > 200) return;
-            gas.litros = litros;
+            gas[gasCantidad()] = litros;
             gasGuardar();
             if (gasCache.size) actualizarGasolineras();
         }
@@ -481,7 +670,7 @@ _SCRIPT = r"""
             gasAvisoDescuento(sumado ? 'Añadido: ' + gasNombreDescuento(d) + '.' : 'Ese descuento ya lo tienes.');
             if (sumado) {
                 document.getElementById('desc-valor').value = '';
-                if (gas.provincia || gasPosicion || gas.favorita) actualizarGasolineras();
+                actualizarGasolineras();
             }
         }
 
@@ -524,13 +713,18 @@ _SCRIPT = r"""
             gasIniciada = true;
             document.getElementById('gas-provincia').value = gas.provincia;
             document.getElementById('gas-combustible').value = gas.combustible;
-            document.getElementById('gas-litros').value = gas.litros;
-            ['precio-litro', 'real-precio', 'prec-a', 'prec-b'].forEach(id => {
+            document.getElementById('comb-viaje').value = gas.viaje;
+            if (gas.viaje !== 'gasolina95') gasEjemploViaje();
+            ['precio-litro', 'real-precio', 'prec-a', 'prec-b', 'cons-a', 'cons-b', 'litros-100', 'real-litros', 'real-km'].forEach(id => {
                 document.getElementById(id).addEventListener('input', e => { e.target.dataset.tocado = '1'; });
             });
             document.getElementById('contenedor-gasolineras').addEventListener('click', e => {
                 const usar = e.target.closest('[data-gas-usar]');
                 if (usar) gasUsar(usar.dataset.gasUsar);
+                else if (e.target.closest('[data-gas-espana]')) {
+                    document.getElementById('gas-provincia').value = 'ES';
+                    elegirProvincia();
+                }
                 else if (e.target.closest('[data-gas-mas]')) { gasVisibles += 20; actualizarGasolineras(); }
             });
             document.getElementById('desc-lista').addEventListener('click', e => {

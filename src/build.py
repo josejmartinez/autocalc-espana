@@ -970,11 +970,15 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                         <input type="number" inputmode="decimal" id="km-viaje" value="__VAL_KM__" oninput="calcularConsumo()" class="w-full p-2 border rounded-lg font-bold">
                     </div>
                     <div>
-                        <label for="litros-100" class="block text-xs font-medium text-slate-600 mb-1">Consumo (L/100)</label>
+                        <label for="comb-viaje" class="block text-xs font-medium text-slate-600 mb-1">Combustible</label>
+                        <select id="comb-viaje" onchange="elegirCombustibleViaje()" class="w-full p-2 border rounded-lg font-bold bg-white text-sm">__OPCIONES_COMBUSTIBLE_VIAJE__</select>
+                    </div>
+                    <div>
+                        <label for="litros-100" class="block text-xs font-medium text-slate-600 mb-1">Consumo (<span data-unidad="viaje">L</span>/100)</label>
                         <input type="number" inputmode="decimal" step="0.1" id="litros-100" value="__VAL_L100__" oninput="calcularConsumo()" class="w-full p-2 border rounded-lg font-bold">
                     </div>
                     <div>
-                        <label for="precio-litro" class="block text-xs font-medium text-slate-600 mb-1">Precio (€/L)</label>
+                        <label for="precio-litro" class="block text-xs font-medium text-slate-600 mb-1">Precio (€/<span data-unidad="viaje">L</span>)</label>
                         <input type="number" inputmode="decimal" step="0.001" id="precio-litro" value="__PRECIO_GASOLINA__" oninput="calcularConsumo()" class="w-full p-2 border rounded-lg font-bold">
                     </div>
                     <div>
@@ -994,7 +998,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                             <input type="number" inputmode="decimal" id="coste-desgaste-km" value="0.06" min="0" max="10" step="0.01" oninput="calcularConsumo()" class="w-full p-2 border rounded-lg font-bold">
                         </div>
                 </div>
-                __NOTA_PRECIO_CARBURANTE__
+                __NOTA_PRECIO_VIAJE__
                 <div id="res-consumo" class="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200"></div>
                 <div class="ac-nota no-print"><p><strong>Antes de un viaje largo</strong>, mira la presión en frío, también la de la rueda de repuesto.</p><div><a href="https://www.amazon.es/s?k=compresor+aire+portatil+coche&tag=__AMAZON_TAG__" id="nota-compresor" target="_blank" rel="nofollow sponsored">Compresores portátiles en Amazon →</a><a href="https://www.norauto.es/e/cita-taller.html" id="nota-revision" target="_blank" rel="nofollow sponsored">Revisión en Norauto →</a></div></div>
             </div>
@@ -1005,7 +1009,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                 <p class="text-xs text-slate-500 mb-4">Para medir el consumo real, llena el depósito en condiciones similares, reinicia el cuentakilómetros parcial y vuelve a llenar en el siguiente repostaje. Introduce los litros repuestos y la distancia recorrida. La diferencia frente al ordenador depende del vehículo y del uso; no hay un porcentaje de error universal.</p>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                        <label for="real-litros" class="block text-xs font-medium text-slate-600 mb-1">Litros repostados (L)</label>
+                        <label for="real-litros" class="block text-xs font-medium text-slate-600 mb-1"><span data-unidad-larga="viaje">Litros</span> repostados</label>
                         <input type="number" inputmode="decimal" step="0.1" id="real-litros" value="42.5" oninput="calcularConsumoReal()" class="w-full p-2.5 border rounded-lg font-bold">
                     </div>
                     <div>
@@ -1013,7 +1017,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                         <input type="number" inputmode="decimal" id="real-km" value="740" oninput="calcularConsumoReal()" class="w-full p-2.5 border rounded-lg font-bold">
                     </div>
                     <div>
-                        <label for="real-precio" class="block text-xs font-medium text-slate-600 mb-1">Precio pagado (€/L)</label>
+                        <label for="real-precio" class="block text-xs font-medium text-slate-600 mb-1">Precio pagado (€/<span data-unidad="viaje">L</span>)</label>
                         <input type="number" inputmode="decimal" step="0.001" id="real-precio" value="__PRECIO_GASOLINA__" oninput="calcularConsumoReal()" class="w-full p-2.5 border rounded-lg font-bold">
                     </div>
                 </div>
@@ -1027,8 +1031,8 @@ __SECCION_GASOLINERAS__            __TIENDAS_CONSUMO__
         <!-- ==================== SECCIÓN 3: COMPARADOR TOTAL (GASOLINA VS DIÉSEL VS HÍBRIDO VS GLP) ==================== -->
         <section id="sec-amortizacion" class="space-y-6 hidden">
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-                <h2 class="text-lg font-bold mb-1 text-slate-900">3. Comparador de coste de uso: ¿gasolina, diésel, híbrido o GLP?</h2>
-                <p class="text-xs text-slate-500 mb-4">Compara gasto anual en combustible y mantenimiento junto al sobreprecio de compra. Es una simulación: no incluye depreciación, valor de reventa, seguros, financiación, impuestos, averías ni otros costes salvo que los incorpores al mantenimiento.</p>
+                <h2 class="text-lg font-bold mb-1 text-slate-900">3. Comparador de coste de uso: ¿gasolina, diésel, híbrido, eléctrico, gas o hidrógeno?</h2>
+                <p class="text-xs text-slate-500 mb-4">Compara gasto anual en combustible y mantenimiento junto al sobreprecio de compra. Los consumos son ejemplos: pon los de cada coche. Un híbrido se calcula con su combustible y su consumo. Es una simulación: no incluye depreciación, valor de reventa, seguros, financiación, impuestos, averías ni otros costes salvo que los incorpores al mantenimiento.</p>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
                     <div>
                         <label for="km-anual" class="block text-xs font-medium text-slate-600 mb-1">Kilómetros recorridos al año</label>
@@ -1045,14 +1049,16 @@ __SECCION_GASOLINERAS__            __TIENDAS_CONSUMO__
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="bg-slate-50 p-4 rounded-xl border">
-                        <h3 class="font-bold text-sm mb-2 text-slate-800">Vehículo A (ej. gasolina)</h3>
+                        <h3 class="font-bold text-sm mb-2 text-slate-800">Vehículo A</h3>
+                        <label for="comb-a" class="block text-xs text-slate-600">Combustible</label>
+                        <select id="comb-a" onchange="elegirCombustibleComparador('a')" class="w-full p-2 mb-2 border rounded-lg font-semibold bg-white text-sm">__OPCIONES_COMBUSTIBLE_A__</select>
                         <div class="grid grid-cols-3 gap-2">
                             <div>
-                                <label for="cons-a" class="block text-xs text-slate-600">L/100 km</label>
+                                <label for="cons-a" class="block text-xs text-slate-600"><span data-unidad="a">L</span>/100 km</label>
                                 <input type="number" inputmode="decimal" step="0.1" id="cons-a" value="6.8" oninput="calcularAmortizacion()" class="w-full p-2 border rounded-lg font-semibold">
                             </div>
                             <div>
-                                <label for="prec-a" class="block text-xs text-slate-600">Precio (€/L)</label>
+                                <label for="prec-a" class="block text-xs text-slate-600">Precio (€/<span data-unidad="a">L</span>)</label>
                                 <input type="number" inputmode="decimal" step="0.001" id="prec-a" value="__PRECIO_GASOLINA__" oninput="calcularAmortizacion()" class="w-full p-2 border rounded-lg font-semibold">
                             </div>
                             <div>
@@ -1062,14 +1068,16 @@ __SECCION_GASOLINERAS__            __TIENDAS_CONSUMO__
                         </div>
                     </div>
                     <div class="bg-slate-50 p-4 rounded-xl border">
-                        <h3 class="font-bold text-sm mb-2 text-slate-800">Vehículo B (ej. diésel / híbrido / GLP)</h3>
+                        <h3 class="font-bold text-sm mb-2 text-slate-800">Vehículo B</h3>
+                        <label for="comb-b" class="block text-xs text-slate-600">Combustible</label>
+                        <select id="comb-b" onchange="elegirCombustibleComparador('b')" class="w-full p-2 mb-2 border rounded-lg font-semibold bg-white text-sm">__OPCIONES_COMBUSTIBLE_B__</select>
                         <div class="grid grid-cols-3 gap-2">
                             <div>
-                                <label for="cons-b" class="block text-xs text-slate-600">L/100 km</label>
+                                <label for="cons-b" class="block text-xs text-slate-600"><span data-unidad="b">L</span>/100 km</label>
                                 <input type="number" inputmode="decimal" step="0.1" id="cons-b" value="4.7" oninput="calcularAmortizacion()" class="w-full p-2 border rounded-lg font-semibold">
                             </div>
                             <div>
-                                <label for="prec-b" class="block text-xs text-slate-600">Precio (€/L)</label>
+                                <label for="prec-b" class="block text-xs text-slate-600">Precio (€/<span data-unidad="b">L</span>)</label>
                                 <input type="number" inputmode="decimal" step="0.001" id="prec-b" value="__PRECIO_GASOLEO__" oninput="calcularAmortizacion()" class="w-full p-2 border rounded-lg font-semibold">
                             </div>
                             <div>
@@ -1079,7 +1087,7 @@ __SECCION_GASOLINERAS__            __TIENDAS_CONSUMO__
                         </div>
                     </div>
                 </div>
-                __NOTA_PRECIO_CARBURANTE__
+                __NOTA_PRECIO_COMPARADOR__
                 <div id="res-amortizacion" class="mt-6 p-5 rounded-xl bg-slate-50 border border-slate-200"></div>
                 <div class="ac-nota no-print"><p><strong>¿Miras uno de segunda mano?</strong> Conéctale un lector OBD2 antes de pagar: enseña averías guardadas que no siempre encienden un testigo. <a class="ac-enlace" href="/guias/leer-codigo-averia-obd2.html">Cómo se usa</a>.</p><div><a href="https://www.amazon.es/s?k=lector+obd2+coche&tag=__AMAZON_TAG__" id="nota-obd" target="_blank" rel="nofollow sponsored">Lectores OBD2 en Amazon →</a></div></div>
             </div>
@@ -1507,9 +1515,17 @@ __OPCIONES_PIEZAS__
             return Number.isFinite(valor) ? valor : null;
         }
 
-        function mostrarErrorCalculo(id, mensaje) {
+        // La caja del resultado con su aspecto de siempre: tras un error, el rojo no debe quedarse.
+        function cajaResultado(id) {
             const caja = document.getElementById(id);
-            if (!caja) return;
+            caja.dataset.clase ??= caja.className;
+            caja.className = caja.dataset.clase;
+            return caja;
+        }
+
+        function mostrarErrorCalculo(id, mensaje) {
+            if (!document.getElementById(id)) return;
+            const caja = cajaResultado(id);
             caja.className = 'mt-4 p-4 rounded-xl bg-rose-50 border border-rose-200 text-sm font-semibold text-rose-800';
             caja.textContent = mensaje;
         }
@@ -1653,7 +1669,7 @@ __OPCIONES_PIEZAS__
                 ? `Sobresale ${num(deltaExterior, 1)} mm más hacia la aleta`
                 : `Se mete ${num(Math.abs(deltaExterior), 1)} mm hacia dentro`;
 
-            document.getElementById('res-et').innerHTML = `
+            cajaResultado('res-et').innerHTML = `
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center text-xs sm:text-sm">
                     <div class="bg-white p-3 rounded-lg border">
                         <div class="text-xs text-slate-500">Borde interior (suspensión)</div>
@@ -1687,19 +1703,19 @@ __OPCIONES_PIEZAS__
             const coste100 = l100 * precio;
             const kmPorLitro = litros > 0 ? km / litros : 0;
 
-            document.getElementById('res-consumo-real').innerHTML = `
+            cajaResultado('res-consumo-real').innerHTML = `
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
                     <div class="bg-white p-3 rounded-lg border border-emerald-200">
                         <div class="text-xs text-slate-500">Consumo real medido</div>
-                        <div class="text-xl font-extrabold text-emerald-700">${num(l100, 2)} L/100 km</div>
+                        <div class="text-xl font-extrabold text-emerald-700">${num(l100, 2)} ${gasUnidad(gas.viaje)}/100 km</div>
                     </div>
                     <div class="bg-white p-3 rounded-lg border border-emerald-200">
                         <div class="text-xs text-slate-500">Coste real cada 100 km</div>
                         <div class="text-xl font-bold text-slate-900">${num(coste100, 2)} €/100 km</div>
                     </div>
                     <div class="bg-white p-3 rounded-lg border border-emerald-200">
-                        <div class="text-xs text-slate-500">Rendimiento por litro</div>
-                        <div class="text-xl font-bold text-amber-800">${num(kmPorLitro, 1)} km/L</div>
+                        <div class="text-xs text-slate-500">Kilómetros por ${gasUnidad(gas.viaje)}</div>
+                        <div class="text-xl font-bold text-amber-800">${num(kmPorLitro, 1)} km/${gasUnidad(gas.viaje)}</div>
                     </div>
                 </div>
             `;
@@ -2236,7 +2252,7 @@ __SCRIPT_GASOLINERAS__
             const v = id => document.getElementById(id).value;
             const datos = {
                 itv: () => ({ a1: v('ancho1'), p1: v('perfil1'), l1: v('llanta1'), a2: v('ancho2'), p2: v('perfil2'), l2: v('llanta2') }),
-                consumo: () => ({ km: v('km-viaje'), l100: v('litros-100') }),
+                consumo: () => ({ km: v('km-viaje'), l100: v('litros-100'), comb: v('comb-viaje') }),
                 desguace: () => ({ pieza: v('rep-pieza') })
             }[tabActual];
             return `${location.origin}/?${new URLSearchParams({ tab: tabActual, ...(datos ? datos() : {}) })}`;
@@ -2257,8 +2273,13 @@ __SCRIPT_GASOLINERAS__
             for (const [clave, id] of Object.entries(camposNumericos)) {
                 const valor = params.get(clave);
                 const campo = document.getElementById(id);
-                if (campo && valor !== null && /^[0-9]+([.,][0-9]+)?$/.test(valor)) campo.value = valor.replace(',', '.');
+                if (campo && valor !== null && /^[0-9]+([.,][0-9]+)?$/.test(valor)) {
+                    campo.value = valor.replace(',', '.');
+                    campo.dataset.tocado = '1';
+                }
             }
+            const comb = params.get('comb');
+            if ([...document.getElementById('comb-viaje').options].some(o => o.value === comb)) gas.viaje = comb;
         }
 
         function calcularConsumo() {
@@ -2271,6 +2292,10 @@ __SCRIPT_GASOLINERAS__
             const vel = leerNumeroCampo('vel-viaje');
             const personas = leerNumeroCampo('ocupantes');
             const desgastePorKm = leerNumeroCampo('coste-desgaste-km');
+            if (precio === null) {
+                mostrarErrorCalculo('res-consumo', 'Falta el precio del combustible. Escríbelo, o elige tu provincia en «Gasolineras» y lo ponemos nosotros.');
+                return;
+            }
             if (km === null || l100 === null || precio === null || peajes === null || vel === null || personas === null || desgastePorKm === null ||
                 km < 0 || km > 1000000 || l100 < 0 || l100 > 100 || precio < 0 || precio > 100 ||
                 peajes < 0 || peajes > 1000000 || vel <= 0 || vel > 300 || desgastePorKm < 0 || desgastePorKm > 10 ||
@@ -2290,7 +2315,7 @@ __SCRIPT_GASOLINERAS__
             const h = Math.floor(totalMinutos / 60);
             const m = totalMinutos % 60;
 
-            document.getElementById('res-consumo').innerHTML = `
+            cajaResultado('res-consumo').innerHTML = `
                 <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
                     <div class="bg-white p-3 rounded-lg border">
                         <div class="text-xs text-slate-500">Combustible + peajes</div>
@@ -2301,8 +2326,8 @@ __SCRIPT_GASOLINERAS__
                         <div class="text-xl font-bold text-amber-800">${num(costePorPersona, 2)} €</div>
                     </div>
                     <div class="bg-white p-3 rounded-lg border">
-                        <div class="text-xs text-slate-500">Litros necesarios</div>
-                        <div class="text-xl font-bold text-slate-900">${num(litrosTotales, 1)} L</div>
+                        <div class="text-xs text-slate-500">${GAS_UNIDADES[gasUnidad(gas.viaje)][0]} necesarios</div>
+                        <div class="text-xl font-bold text-slate-900">${num(litrosTotales, 1)} ${gasUnidad(gas.viaje)}</div>
                     </div>
                     <div class="bg-white p-3 rounded-lg border">
                         <div class="text-xs text-slate-500">Conducción teórica (sin paradas)</div>
@@ -2328,6 +2353,11 @@ __SCRIPT_GASOLINERAS__
             const consB = leerNumeroCampo('cons-b');
             const precB = leerNumeroCampo('prec-b');
             const mantB = leerNumeroCampo('mant-b');
+            const sinPrecio = precA === null ? 'A' : precB === null ? 'B' : '';
+            if (sinPrecio) {
+                mostrarErrorCalculo('res-amortizacion', `Falta el precio del combustible del vehículo ${sinPrecio}. Escríbelo, o elige tu provincia en «Gasolineras» y lo ponemos nosotros.`);
+                return;
+            }
             const valores = [kmAnual, difPrecio, aniosUso, consA, precA, mantA, consB, precB, mantB];
             if (valores.some(valor => valor === null) ||
                 kmAnual <= 0 || kmAnual > 200000 ||
@@ -2346,13 +2376,15 @@ __SCRIPT_GASOLINERAS__
             const ahorroPorKm = ahorroAnualNeto / kmAnual;
             const balanceFinUso = (ahorroAnualNeto * aniosUso) - difPrecio;
 
-            const box = document.getElementById('res-amortizacion');
+            const box = cajaResultado('res-amortizacion');
+            const cada100 = `Solo en energía, cada 100 km: ${num(consA * precA, 2)} € el A y ${num(consB * precB, 2)} € el B.`;
 
             if (ahorroAnualNeto <= 0) {
                 box.className = 'mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm font-semibold text-amber-900';
                 box.textContent = difPrecio === 0
                     ? 'No hay sobreprecio que amortizar. Con estos datos, el vehículo B no reduce el gasto anual respecto al A.'
                     : 'Con estos datos (incluido el mantenimiento), el vehículo B no genera ahorro anual frente al A. No hay un plazo de amortización positivo.';
+                box.append(document.createElement('br'), cada100);
                 return;
             }
 
@@ -2378,6 +2410,7 @@ __SCRIPT_GASOLINERAS__
                         <div class="text-xl font-extrabold ${balanceFinUso >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${balanceFinUso >= 0 ? '+' : ''}${num(balanceFinUso, 0)} €</div>
                     </div>
                 </div>
+                <p class="mt-3 text-sm text-slate-700">${cada100}</p>
             `;
         }
 
@@ -2474,7 +2507,7 @@ __SCRIPT_GASOLINERAS__
             }
             const cuotaImpuesto = base * (tipoImpositivo / 100);
 
-            document.getElementById('res-dgt').innerHTML = `
+            cajaResultado('res-dgt').innerHTML = `
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center items-center">
                     <div class="p-3 rounded-lg font-bold ${colorEtiqueta}">
                         <div class="text-xs">Distintivo DGT (orientativo)</div>
@@ -2829,7 +2862,12 @@ def render_page(
         "__IEDMT_TIPO_ALTO_JSON__": json.dumps({clave: tipo for clave, _, tipo in IEDMT_TIPO_ALTO_AUTONOMICO}),
         "__SECCION_GASOLINERAS__": carburantes.seccion(),
         "__SCRIPT_GASOLINERAS__": carburantes.script(),
-        "__NOTA_PRECIO_CARBURANTE__": carburantes.nota_precio(),
+        "__NOTA_PRECIO_VIAJE__": carburantes.nota_precio("precio-litro") + carburantes.enlace_gasolineras(),
+        "__NOTA_PRECIO_COMPARADOR__": carburantes.nota_precio("prec-a", "Vehículo A") + carburantes.nota_precio("prec-b", "Vehículo B")
+        + carburantes.enlace_gasolineras(),
+        "__OPCIONES_COMBUSTIBLE_VIAJE__": carburantes.opciones_combustible("gasolina95", calculo=True),
+        "__OPCIONES_COMBUSTIBLE_A__": carburantes.opciones_combustible("gasolina95", calculo=True),
+        "__OPCIONES_COMBUSTIBLE_B__": carburantes.opciones_combustible("diesel", calculo=True),
         "__PRECIO_GASOLINA__": f"{carburantes.precios_partida()[0]:.2f}",
         "__PRECIO_GASOLEO__": f"{carburantes.precios_partida()[1]:.2f}",
         "__URL_NORAUTO_MEDIDA__": url_norauto_medida(a2, p2, l2),
@@ -3073,7 +3111,7 @@ def main():
         <ul class="check">
             <li><strong>Cloudflare, Inc.</strong> (Estados Unidos) aloja la web como encargado del tratamiento.</li>
             <li><strong>Google Ireland Limited</strong> presta Google Analytics, solo si aceptas la analítica. Puede tratar datos en Estados Unidos.</li>
-            <li><strong>Ministerio (Geoportal de Gasolineras):</strong> al elegir tu zona, o si ya la elegiste, al abrir una calculadora que usa el precio del combustible, tu navegador le pide directamente los precios de la provincia, así que recibe tu dirección IP. Si pulsas «Cerca de mí», tu posición se usa en tu navegador para medir distancias: ni la guardamos ni la enviamos, aunque las provincias que se piden dan una idea de la zona.</li>
+            <li><strong>Ministerio (Geoportal de Gasolineras):</strong> al elegir tu zona o un combustible que se vende en pocas gasolineras, o si ya lo elegiste, al abrir una calculadora que usa el precio del combustible, tu navegador le pide directamente los precios de la provincia o de ese combustible, así que recibe tu dirección IP. Si pulsas «Cerca de mí», tu posición se usa en tu navegador para medir distancias: ni la guardamos ni la enviamos, aunque las provincias que se piden dan una idea de la zona.</li>
             <li><strong>Red Eléctrica (REE):</strong> solo si pulsas «Precio de la luz ahora» en la calculadora de carga; recibe tu dirección IP.</li>
             <li><strong>Tiendas y redes de afiliación:</strong> solo si pulsas uno de sus enlaces. Lo explicamos en el punto 5.</li>
         </ul>
