@@ -26,12 +26,13 @@ assert.equal(gasMiPrecio(1.5, 'BP LA RAYA'), 1.455);
 assert.equal(gasMiPrecio(1.5, 'ABPLUS'), 1.485, 'BP dentro de otra palabra no cuenta');
 assert.equal(gasMiPrecio(1.5, 'super barato S.L.'), 1.385);
 assert.equal(gasMiPrecio(0.02, 'REPSOL'), 0);
+assert.equal(gasMiPrecio(2, 'REPSOL', 'kg'), 1.98, 'por kilo solo valen los porcentajes');
 // El enlace lleva los mismos descuentos y descarta lo que no tiene sentido.
 assert.deepEqual(gasDescuentosDeTexto(gasDescuentosATexto()), gas.descuentos);
 assert.deepEqual(gasDescuentosDeTexto('repsol~500c|nadie~5c|galp~5x|bp~40p|otra~5c|<b>~1c'), []);
 // Un guardado roto o manipulado no rompe la página.
 guardado.autocalc_carburante_v1 = '{"provincia":"99","combustible":"x","litros":-3,"descuentos":[{"marca":"bp"}],"favorita":{"id":"<b>"}}';
-assert.deepEqual(gasLeer(), { provincia: '', municipio: '', combustible: 'gasolina95', litros: 50, favorita: null, descuentos: [] });
+assert.deepEqual(gasLeer(), { provincia: '', municipio: '', combustible: 'gasolina95', viaje: 'gasolina95', litros: 50, kilos: 5, favorita: null, descuentos: [] });
 guardado.autocalc_carburante_v1 = 'no es json';
 assert.equal(gasLeer().provincia, '');
 // Respuesta del Ministerio: comas decimales, huecos vacíos y venta restringida.
@@ -41,6 +42,11 @@ const lista = gasEstaciones({ ListaEESSPrecio: [
 assert.equal(lista.length, 1);
 assert.deepEqual(lista[0].precios, { gasolina95: 1.459 });
 assert.deepEqual([lista[0].lat, lista[0].lon], [40.031, -3.603]);
+// Todos los combustibles, con el nombre de campo de la API y sin depender de las tildes.
+const todos = Object.fromEntries(Object.values(GAS_COMBUSTIBLES).map(c => [c.campo, '1,111']));
+assert.deepEqual(Object.keys(gasEstaciones({ ListaEESSPrecio: [todos] })[0].precios), Object.keys(GAS_COMBUSTIBLES));
+assert.deepEqual(gasEstaciones({ ListaEESSPrecio: [{ 'Precio Gasóleo A': '1,5', 'Precio Hidrógeno': '14,25' }] })[0].precios, { diesel: 1.5, hidrogeno: 14.25 });
+assert.deepEqual(gasEstaciones({ ListaEESSPrecio: [{ PrecioProducto: '1,821', IDProvincia: '8' }] }, 'gnc')[0].precios, { gnc: 1.821 });
 // Junto a un límite de provincia se piden las dos.
 assert.deepEqual(gasProvinciasCerca(40.03, -3.60).slice(0, 2).sort(), ['28', '45']);
 for (const [lugar, lat, lon, provincia] of [['Miranda de Ebro', 42.69, -2.95, '09'], ['La Línea', 36.17, -5.35, '11'], ['Fraga', 41.52, 0.35, '22'],
@@ -53,12 +59,17 @@ assert.equal(GAS_PROVINCIAS.length, 52);
   const pedidas = [];
   const buena = { ok: true, json: async () => ({ Fecha: '27/12/2026 12:00:00', ListaEESSPrecio: [{ IDEESS: '1', 'Precio Gasolina 95 E5': '1,459' }] }) };
   globalThis.fetch = async url => { pedidas.push(new URL(url).hostname); return pedidas.length === 1 ? { ok: false, status: 503 } : buena; };
-  assert.equal((await gasProvincia('28')).lista.length, 1);
+  assert.equal((await gasPedir('28')).lista.length, 1);
   assert.deepEqual(pedidas, ['sedeaplicaciones.minetur.gob.es', 'energia.serviciosmin.gob.es']);
-  await gasProvincia('28');
+  await gasPedir('28');
   assert.equal(pedidas.length, 2, 'dentro del cuarto de hora no se vuelve a pedir');
   globalThis.fetch = async () => { throw new Error('sin red'); };
-  await assert.rejects(gasProvincia('45'));
+  await assert.rejects(gasPedir('45'));
+  // Un combustible raro se pide para toda España por su número de producto, y puede no venderse.
+  let ruta;
+  globalThis.fetch = async url => { ruta = new URL(url).pathname; return { ok: true, json: async () => ({ ListaEESSPrecio: [] }) }; };
+  assert.equal((await gasPedir('ES-hidrogeno')).lista.length, 0);
+  assert.ok(ruta.endsWith('/EstacionesTerrestres/FiltroProducto/22'), ruta);
 })().catch(e => { console.error(e); process.exit(1); });
 """
 
@@ -80,9 +91,16 @@ def main() -> None:
 
     portada = (BASE / "public" / "index.html").read_text(encoding="utf-8")
     gasolina, gasoleo, fecha, _ = carburantes.precios_partida()
+    assert {c.unidad for c in carburantes.COMBUSTIBLES} == {"L", "kg"}
+    assert set(carburantes.CONSUMO_EJEMPLO) <= {c.clave for c in carburantes.COMBUSTIBLES} | {"electricidad"}
+    for lado, elegido in (("viaje", "gasolina95"), ("a", "gasolina95"), ("b", "diesel")):
+        selector = portada[portada.index(f'<select id="comb-{lado}"'):]
+        selector = selector[:selector.index("</select>")]
+        assert re.findall(r'value="([^"]+)" selected', selector) == [elegido], f"comb-{lado}"
+        assert 'value="electricidad"' in selector and 'value="adblue"' not in selector, f"comb-{lado}"
     for campo, precio in (("precio-litro", gasolina), ("real-precio", gasolina), ("prec-a", gasolina), ("prec-b", gasoleo)):
         assert re.search(rf'id="{campo}" value="{precio:.2f}"', portada), f"{campo} no parte de la media nacional"
-    assert portada.count(f"media de España del {fecha}") == 2, "Falta decir de qué día es el precio de partida"
+    assert portada.count(f"Media de España del {fecha}") == 3, "Falta decir de qué día es el precio de partida"
     privacidad = (BASE / "public" / "privacidad-cookies.html").read_text(encoding="utf-8")
     assert "autocalc_carburante_v1" in privacidad and "apidatos" in (BASE / "public" / "carga-vehiculo-electrico.html").read_text(encoding="utf-8")
     assert "Red Eléctrica" in privacidad, "La privacidad debe decir a quién se pide el precio de la luz"
