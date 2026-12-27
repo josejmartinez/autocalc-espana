@@ -928,7 +928,10 @@ pub fn medias_carburante(filas: &[Vec<calamine::Data>]) -> Result<MediasCarburan
                 .or_else(|| c.get_float())
         })
         .filter(|d| (44_000.0..80_000.0).contains(d))
-        .ok_or("falta la fecha en A2")?;
+        .ok_or_else(|| {
+            let ver = |f: &[calamine::Data]| format!("{:?}", &f[..f.len().min(3)]);
+            format!("no hay fecha en A2: {} / {}", ver(cabecera), ver(unidades))
+        })?;
     let espana = paises
         .iter()
         .find(|f| {
