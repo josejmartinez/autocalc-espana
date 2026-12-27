@@ -14,7 +14,7 @@ import correo_boletin  # noqa: E402
 import guias  # noqa: E402
 import mi_coche  # noqa: E402
 
-URL = "https://abc123.sibforms.com/serve/MUIFAbc_1-x"
+URL = "https://abc123.sibforms.com/serve/MUIFAbc_1-x=="
 PRUEBA = r"""
 const assert = require('node:assert');
 globalThis.localStorage = { getItem: () => null };
@@ -64,7 +64,7 @@ def main() -> None:
     lector = Campos()
     lector.feed(boletin.seccion(URL))
     assert lector.form["action"] == URL and lector.form["method"] == "post"
-    assert set(lector.campos) == {"EMAIL", "MEDIDA", "ITV", "OPT_IN", "email_address_check", "locale"}
+    assert set(lector.campos) == {"EMAIL", "MEDIDA", "ITV", "OPT_IN", "email_address_check", "locale", "html_type"}
     assert "required" in lector.campos["EMAIL"]
     acepto = lector.campos["OPT_IN"]
     assert "required" in acepto and "checked" not in acepto, "El consentimiento nunca viene marcado"
@@ -95,6 +95,9 @@ def main() -> None:
     activo = bool(boletin.direccion())
     assert ('id="form-boletin"' in portada) == activo == ('id="boletin"' in privacidad)
     assert "sibforms.com" not in portada or activo
+    for archivo, *_ in boletin.PAGINAS:
+        assert (BASE / "public" / archivo).exists() == activo
+        assert not activo or "noindex" in (BASE / "public" / archivo).read_text(encoding="utf-8")
     print("OK boletín:", "en marcha" if activo else "apagado hasta tener el formulario de Brevo")
 
 

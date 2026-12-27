@@ -3234,6 +3234,13 @@ def main():
         + aviso_afiliacion_texto(),
         DOMINIO, robots="noindex,follow"
     )
+    # Adonde vuelve quien se apunta al boletín: fuera de los buscadores y del sitemap.
+    for archivo, titulo_b, entradilla_b, texto_b in boletin.PAGINAS if boletin.direccion(CFG) else ():
+        publicar_pagina_texto(
+            OUTPUT_DIR, archivo, titulo_b, entradilla_b, entradilla_b,
+            texto_b + '<p><a href="/">Volver a las calculadoras</a></p>' + aviso_afiliacion_texto(),
+            DOMINIO, robots="noindex,follow"
+        )
     for archivo, url_guia, titulo_guia in publicar_guias(
         OUTPUT_DIR, DOMINIO, GOOGLE_SITE_VERIFICATION, script_anuncios=SCRIPT_ADSENSE, anuncio=render_ad_slot("guia")
     ):
