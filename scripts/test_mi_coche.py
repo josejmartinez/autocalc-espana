@@ -29,6 +29,12 @@ assert.deepEqual(mcValido({ combustible: 'adblue', consumo: 5, km: -1, neumatico
 for (const malo of [null, 'x', 3, []]) assert.deepEqual(mcValido(malo), {});
 guardado.autocalc_mi_coche_v1 = 'no es json';
 assert.deepEqual(mcLeer(), {});
+// El enlace para otro dispositivo lleva y trae lo mismo, detrás de «#».
+miCoche = { combustible: 'diesel', consumo: 5.4, km: 15000, neumatico: '205/55 R16 91V', itv: '2027-03-14' };
+globalThis.location = { origin: 'https://autocalc.es' };
+const enlace = new URL(mcEnlace());
+assert.equal(enlace.origin + enlace.pathname + enlace.search, 'https://autocalc.es/');
+assert.deepEqual(mcValido(Object.fromEntries(new URLSearchParams(enlace.hash.slice(1)))), miCoche);
 // Tu consumo vale para combustibles de la misma familia; para otros, el de ejemplo.
 miCoche = { combustible: 'gasolina95', consumo: 5.1 };
 assert.deepEqual([mcConsumo('gasolina95'), mcConsumo('gasolina98'), mcConsumo('diesel'), mcConsumo('hidrogeno')], [5.1, 5.1, GAS_CONSUMOS.diesel, 1]);

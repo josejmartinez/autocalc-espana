@@ -65,6 +65,9 @@ jobs:
       - name: Validate the saved car and the prices Contaller reads
         run: python scripts/test_mi_coche.py
 
+      - name: Validate the newsletter sign-up form
+        run: python scripts/test_boletin.py
+
       - name: Validate catalog data
         run: python scripts/test_catalogue.py
 

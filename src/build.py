@@ -24,6 +24,7 @@ from catalogo import (
 )
 from carga_electrica import render_charge_page
 import carburantes
+import boletin
 import mi_coche
 import recambios
 from guias import bloque_novedades, fechas_guias, publicar_guias, publicar_pagina_texto
@@ -1346,6 +1347,7 @@ __OPCIONES_PIEZAS__
 
         __INLINE_AD_HTML__
 
+        __BOLETIN__
         __NOVEDADES__
 
         <aside class="my-6 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs leading-relaxed text-slate-800" aria-label="Transparencia sobre publicidad y afiliación">
@@ -2685,6 +2687,9 @@ __SCRIPT_MI_COCHE__
             leerParametrosURL();
             mcPintar();
             mcAplicar();
+            // Antes que la analítica: así los datos del enlace nunca están en la dirección que se mide.
+            mcLeerEnlace();
+            window.addEventListener('hashchange', mcLeerEnlace);
             cambiarTab(tabDesdeHash() || TAB_INICIAL);
             calcularITV();
             calcularET();
@@ -2887,7 +2892,7 @@ def render_page(
         "__SECCION_GASOLINERAS__": carburantes.seccion(),
         "__SCRIPT_GASOLINERAS__": carburantes.script(),
         "__SECCION_MI_COCHE__": mi_coche.seccion(),
-        "__SCRIPT_MI_COCHE__": mi_coche.script(),
+        "__SCRIPT_MI_COCHE__": mi_coche.script() + boletin.script(),
         "__NOTA_PRECIO_VIAJE__": carburantes.nota_precio("precio-litro") + carburantes.enlace_gasolineras(),
         "__NOTA_PRECIO_COMPARADOR__": carburantes.nota_precio("prec-a", "Vehículo A") + carburantes.nota_precio("prec-b", "Vehículo B")
         + carburantes.enlace_gasolineras(),
@@ -2919,6 +2924,7 @@ def render_page(
         "__SIDEBAR_RIGHT_AD_HTML__": render_sidebar_ad("sidebar_right", "norauto", "Norauto · neumáticos y montaje", "Consulta disponibilidad y precio de montaje; confirma las condiciones en el centro.", "https://www.norauto.es/e/neumaticos.html", solo="itv consumo amortizacion dgt preitv"),
         "__INLINE_AD_HTML__": render_ad_slot("inline"),
         "__NOVEDADES__": bloque_novedades(),
+        "__BOLETIN__": boletin.seccion(),
         "__GOOGLE_ANALYTICS_ID__": GOOGLE_ANALYTICS_ID,
         "__GOOGLE_SITE_VERIFICATION_TAG__": GOOGLE_SITE_VERIFICATION_TAG + ADSENSE_ACCOUNT_TAG,
     }
@@ -3166,7 +3172,7 @@ def main():
             <li><strong>Tiendas y redes de afiliación:</strong> solo si pulsas uno de sus enlaces. Lo explicamos en el punto 5.</li>
         </ul>
         <p>Las transferencias a Estados Unidos se apoyan en el Marco de Privacidad de Datos UE-EE. UU. o en las cláusulas contractuales tipo de la Comisión Europea. No vendemos datos ni tomamos decisiones automatizadas con ellos.</p>
-        <h2>4. Cookies y almacenamiento en tu navegador</h2>
+{boletin.privacidad(contacto_publico)}        <h2>4. Cookies y almacenamiento en tu navegador</h2>
         <div class="table-wrap"><table>
             <tr><th>Nombre</th><th>De quién</th><th>Para qué</th><th>Duración</th></tr>
             <tr><td><code>autocalc_privacidad_v2</code></td><td>Propia, necesaria</td><td>Recordar si aceptas o rechazas la analítica</td><td>180 días</td></tr>
@@ -3176,14 +3182,14 @@ def main():
             <tr><td><code>autocalc-…</code> (copia de páginas)</td><td>Propia, necesaria</td><td>Abrir sin conexión lo último que has visto</td><td>Hasta la siguiente versión de la web</td></tr>
             <tr><td><code>_ga</code> y <code>_ga_*</code></td><td>Google Analytics, solo si aceptas</td><td>Distinguir visitas para medir el uso del sitio</td><td>Hasta 2 años</td></tr>
         </table></div>
-        <p>Las cuatro primeras no son cookies: se guardan en el almacenamiento de tu navegador. Google Analytics no se carga hasta que pulsas «Aceptar analítica»; si la rechazas, no se carga. Puedes cambiar de opinión con el botón de abajo o con «Configurar cookies», al pie de las calculadoras y las guías. Ahora mismo no mostramos anuncios de Google; si algún día los activamos, te pediremos permiso antes.</p>
+        <p>Las cinco primeras no son cookies: se guardan en el almacenamiento de tu navegador. Safari, en iPhone, iPad y Mac, lo borra si pasas siete días usándolo sin entrar en {SITE_NAME}; con «Mi coche» puedes guardar un enlace para recuperar tus datos. Google Analytics no se carga hasta que pulsas «Aceptar analítica»; si la rechazas, no se carga. Puedes cambiar de opinión con el botón de abajo o con «Configurar cookies», al pie de las calculadoras y las guías. Ahora mismo no mostramos anuncios de Google; si algún día los activamos, te pediremos permiso antes.</p>
         <h2>5. Enlaces de afiliado</h2>
         <p>{AMAZON_DISCLOSURE} {affiliate_disclosure_for_other_merchants()}</p>
         <p>El enlace lleva el nombre de la página y del botón que has pulsado (por ejemplo, <code>portada.itv.cta-norauto</code>), para saber qué sitio de la web genera ventas. No lleva ningún dato tuyo.</p>
         <p>Cuando pulsas uno de estos enlaces sales de {SITE_NAME}. La tienda o su red de afiliación (Awin, Effinity o Amazon) pueden usar entonces sus propias cookies para saber que la compra viene de aquí, con el aviso y las opciones de su web. A nosotros solo nos llega el importe de la comisión y datos de la venta que no te identifican.</p>
         <h2>6. Tus derechos</h2>
         <p>Puedes pedir el acceso, la rectificación, la supresión, la oposición, la limitación o la portabilidad de tus datos, y retirar tu consentimiento, escribiendo a {contacto_publico}. Si crees que no te hemos atendido bien, puedes reclamar ante la <a href="https://www.aepd.es" class="underline" rel="noopener">Agencia Española de Protección de Datos</a>.</p>
-        <p>Última revisión: 23 de diciembre de 2026.</p>
+        <p>Última revisión: 27 de diciembre de 2026.</p>
     """
     publicar_pagina_texto(
         OUTPUT_DIR, "privacidad-cookies.html", "Política de privacidad y cookies",
