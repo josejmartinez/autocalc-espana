@@ -37,8 +37,6 @@ def main() -> int:
         "Por ocupante",
         "!Number.isInteger(aniosUso)",
         "kmAnual > 200000",
-        'id="orden-combustible"',
-        "listaConPrecio.sort((a, b) => parsePrecio(a[campoOrden]) - parsePrecio(b[campoOrden]))",
     ):
         if marker not in source:
             raise AssertionError("Falta una mejora de coste/tiempo de viaje: " + marker)
@@ -55,8 +53,6 @@ def main() -> int:
         "territorio === 'canarias' ? 8.75 : 9.75",
         "territorio === 'canarias' ? 13.75 : (TIPO_ALTO_AUTONOMICO[territorio] || 14.75)",
         "motor !== 'electrico' && territorio !== 'ceuta'",
-        'id="orden-combustible"',
-        "listaConPrecio.sort((a, b) => parsePrecio(a[campoOrden]) - parsePrecio(b[campoOrden]))",
     ):
         if marker not in source:
             raise AssertionError("Falta lógica de fiscalidad/CVF: " + marker)

@@ -82,8 +82,11 @@ Si añades una dirección antigua que deba redirigir, ejecuta `scripts/sync_verc
 Están en `src/catalogo.py`, cada uno con su fecha:
 
 - **Última serie de matrícula** (`HITOS_MATRICULA` y `ULTIMA_SERIE_MATRICULA`): una vez al mes. Si se retrasa, la calculadora dice «posterior al…» en vez de inventar una fecha.
-- **Precio de partida de los carburantes** (`PRECIO_GASOLINA_95`, `PRECIO_GASOLEO_A`): cuando se mueva más de 5 céntimos.
 - **Impuesto de matriculación** (`IEDMT_TIPO_ALTO_AUTONOMICO`): cada enero, con la tabla de la Agencia Tributaria.
+
+El precio de partida de los carburantes ya no se toca a mano: `carburantes.yml` lo saca cada viernes del boletín de la
+Comisión Europea y lo deja en `data/feeds/carburantes.json`. El de cada gasolinera lo pide el navegador al Ministerio
+en el momento (`src/carburantes.py`); los servidores de GitHub no pueden pedirlo, porque el Ministerio no les responde.
 
 ## 3 ter. Velocidad y accesibilidad
 

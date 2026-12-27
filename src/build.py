@@ -19,10 +19,11 @@ from datetime import date
 from html import escape, unescape
 from urllib.parse import quote, urlsplit
 from catalogo import (
-    FECHA_PRECIOS_CARBURANTE, GARGANTA_POR_ANCHO, HITOS_MATRICULA, IEDMT_TIPO_ALTO_AUTONOMICO, MEDIDAS_ESPANA,
-    MODELOS_COCHES, PRECIO_GASOLEO_A, PRECIO_GASOLINA_95, RUTAS_ESPANA, ULTIMA_SERIE_MATRICULA, ZONAS_DESGUACES_ITV,
+    GARGANTA_POR_ANCHO, HITOS_MATRICULA, IEDMT_TIPO_ALTO_AUTONOMICO, MEDIDAS_ESPANA,
+    MODELOS_COCHES, RUTAS_ESPANA, ULTIMA_SERIE_MATRICULA, ZONAS_DESGUACES_ITV,
 )
 from carga_electrica import render_charge_page
+import carburantes
 from guias import bloque_novedades, fechas_guias, publicar_guias, publicar_pagina_texto
 from recambios import AHORRO_MINIMO, TARIFA_INDEPENDIENTE, TARIFA_OFICIAL, datos_piezas, opciones_piezas
 from patrocinadores import ESTILO_TIENDAS, SECCIONES as SECCIONES_TIENDAS, activos as patrocinadores_activos, bloque_seccion
@@ -974,7 +975,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                     </div>
                     <div>
                         <label for="precio-litro" class="block text-xs font-medium text-slate-600 mb-1">Precio (€/L)</label>
-                        <input type="number" inputmode="decimal" step="0.01" id="precio-litro" value="__PRECIO_GASOLINA__" oninput="calcularConsumo()" class="w-full p-2 border rounded-lg font-bold">
+                        <input type="number" inputmode="decimal" step="0.001" id="precio-litro" value="__PRECIO_GASOLINA__" oninput="calcularConsumo()" class="w-full p-2 border rounded-lg font-bold">
                     </div>
                     <div>
                         <label for="peajes-viaje" class="block text-xs font-medium text-slate-600 mb-1">Peajes (€)</label>
@@ -993,7 +994,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                             <input type="number" inputmode="decimal" id="coste-desgaste-km" value="0.06" min="0" max="10" step="0.01" oninput="calcularConsumo()" class="w-full p-2 border rounded-lg font-bold">
                         </div>
                 </div>
-                <p class="mt-3 text-xs text-slate-500">Precio de partida: media nacional del __FECHA_CARBURANTE__ (gasolina 95, __PRECIO_GASOLINA_ES__ €/L; gasóleo A, __PRECIO_GASOLEO_ES__ €/L), según el Ministerio. Cámbialo por el de tu gasolinera.</p>
+                __NOTA_PRECIO_CARBURANTE__
                 <div id="res-consumo" class="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200"></div>
                 <div class="ac-nota no-print"><p><strong>Antes de un viaje largo</strong>, mira la presión en frío, también la de la rueda de repuesto.</p><div><a href="https://www.amazon.es/s?k=compresor+aire+portatil+coche&tag=__AMAZON_TAG__" id="nota-compresor" target="_blank" rel="nofollow sponsored">Compresores portátiles en Amazon →</a><a href="https://www.norauto.es/e/cita-taller.html" id="nota-revision" target="_blank" rel="nofollow sponsored">Revisión en Norauto →</a></div></div>
             </div>
@@ -1013,51 +1014,14 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                     </div>
                     <div>
                         <label for="real-precio" class="block text-xs font-medium text-slate-600 mb-1">Precio pagado (€/L)</label>
-                        <input type="number" inputmode="decimal" step="0.01" id="real-precio" value="__PRECIO_GASOLINA__" oninput="calcularConsumoReal()" class="w-full p-2.5 border rounded-lg font-bold">
+                        <input type="number" inputmode="decimal" step="0.001" id="real-precio" value="__PRECIO_GASOLINA__" oninput="calcularConsumoReal()" class="w-full p-2.5 border rounded-lg font-bold">
                     </div>
                 </div>
                 <div id="res-consumo-real" class="mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200"></div>
             </div>
 
-            <!-- 2C. Buscador en tiempo real de gasolineras baratas (API Oficial Ministerio) + Ahorro Low-Cost -->
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-                    <div>
-                        <h2 class="text-lg font-bold text-slate-900">2C. Precio de gasolineras hoy en tiempo real (datos oficiales del Ministerio)</h2>
-                        <p class="text-xs text-slate-500">Consulta las estaciones más económicas de tu municipio hoy mismo y comprueba cuánto ahorras por depósito.</p>
-                    </div>
-                    <div class="flex flex-wrap gap-2">
-                        <select id="municipio-gas" aria-label="Municipio" onchange="cargarGasolinerasMunicipio()" class="p-2 border rounded-xl text-xs font-bold bg-slate-50">
-                            <option value="4281" selected>Aranjuez (Madrid)</option>
-                            <option value="4313">Ciempozuelos (Madrid)</option>
-                            <option value="4448">Valdemoro (Madrid)</option>
-                            <option value="4392">Pinto (Madrid)</option>
-                            <option value="4418">San Martín de la Vega (Madrid)</option>
-                            <option value="4334">Getafe (Madrid)</option>
-                            <option value="4386">Parla (Madrid)</option>
-                            <option value="6862">Ocaña (Toledo)</option>
-                            <option value="6902">Seseña (Toledo)</option>
-                            <option value="6828">Illescas (Toledo)</option>
-                            <option value="6912">Toledo capital</option>
-                            <option value="4354">Madrid capital</option>
-                            <option value="881">Barcelona</option>
-                            <option value="7247">Valencia</option>
-                            <option value="6152">Sevilla</option>
-                            <option value="8116">Zaragoza</option>
-                            <option value="4540">Málaga</option>
-                        </select>
-                        <select id="orden-combustible" aria-label="Ordenar estaciones por precio" onchange="cargarGasolinerasMunicipio()" class="p-2 border rounded-xl text-xs font-bold bg-slate-50">
-                            <option value="diesel" selected>Ordenar: diésel A</option>
-                            <option value="gasolina">Ordenar: gasolina 95</option>
-                        </select>
-                        <button onclick="cargarGasolinerasMunicipio()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-3 py-2 rounded-xl transition">Actualizar</button>
-                    </div>
-                </div>
-                <div id="contenedor-gasolineras" class="text-xs text-slate-600">
-                    Pulsa en «Actualizar» o cambia de municipio para consultar los precios oficiales de hoy...
-                </div>
-            </div>
-            __TIENDAS_CONSUMO__
+            <!-- 2C. Gasolineras en directo, con descuentos (src/carburantes.py) -->
+__SECCION_GASOLINERAS__            __TIENDAS_CONSUMO__
         </section>
 
         <!-- ==================== SECCIÓN 3: COMPARADOR TOTAL (GASOLINA VS DIÉSEL VS HÍBRIDO VS GLP) ==================== -->
@@ -1089,7 +1053,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                             </div>
                             <div>
                                 <label for="prec-a" class="block text-xs text-slate-600">Precio (€/L)</label>
-                                <input type="number" inputmode="decimal" step="0.01" id="prec-a" value="__PRECIO_GASOLINA__" oninput="calcularAmortizacion()" class="w-full p-2 border rounded-lg font-semibold">
+                                <input type="number" inputmode="decimal" step="0.001" id="prec-a" value="__PRECIO_GASOLINA__" oninput="calcularAmortizacion()" class="w-full p-2 border rounded-lg font-semibold">
                             </div>
                             <div>
                                 <label for="mant-a" class="block text-xs text-slate-600">Mantenim./año (€)</label>
@@ -1106,7 +1070,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                             </div>
                             <div>
                                 <label for="prec-b" class="block text-xs text-slate-600">Precio (€/L)</label>
-                                <input type="number" inputmode="decimal" step="0.01" id="prec-b" value="__PRECIO_GASOLEO__" oninput="calcularAmortizacion()" class="w-full p-2 border rounded-lg font-semibold">
+                                <input type="number" inputmode="decimal" step="0.001" id="prec-b" value="__PRECIO_GASOLEO__" oninput="calcularAmortizacion()" class="w-full p-2 border rounded-lg font-semibold">
                             </div>
                             <div>
                                 <label for="mant-b" class="block text-xs text-slate-600">Mantenim./año (€)</label>
@@ -1115,7 +1079,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
                         </div>
                     </div>
                 </div>
-                <p class="mt-3 text-xs text-slate-500">Precio de partida: media nacional del __FECHA_CARBURANTE__ (gasolina 95, __PRECIO_GASOLINA_ES__ €/L; gasóleo A, __PRECIO_GASOLEO_ES__ €/L), según el Ministerio. Cámbialo por el de tu gasolinera.</p>
+                __NOTA_PRECIO_CARBURANTE__
                 <div id="res-amortizacion" class="mt-6 p-5 rounded-xl bg-slate-50 border border-slate-200"></div>
                 <div class="ac-nota no-print"><p><strong>¿Miras uno de segunda mano?</strong> Conéctale un lector OBD2 antes de pagar: enseña averías guardadas que no siempre encienden un testigo. <a class="ac-enlace" href="/guias/leer-codigo-averia-obd2.html">Cómo se usa</a>.</p><div><a href="https://www.amazon.es/s?k=lector+obd2+coche&tag=__AMAZON_TAG__" id="nota-obd" target="_blank" rel="nofollow sponsored">Lectores OBD2 en Amazon →</a></div></div>
             </div>
@@ -1659,10 +1623,7 @@ __OPCIONES_PIEZAS__
             document.querySelectorAll('[data-solo]').forEach(el => {
                 el.classList.toggle('hidden', !el.dataset.solo.split(' ').includes(tab));
             });
-            if (tab === 'consumo' && !window.gasolinerasCargadas) {
-                window.gasolinerasCargadas = true;
-                cargarGasolinerasMunicipio();
-            }
+            if (tab === 'consumo' || tab === 'amortizacion') iniciarGasolineras();
         }
 
         // 1B. Calculadora de ET y ancho de vías
@@ -1744,97 +1705,7 @@ __OPCIONES_PIEZAS__
             `;
         }
 
-        // 2C. API Oficial del Ministerio para precios de gasolineras en tiempo real
-        async function cargarGasolinerasMunicipio() {
-            const idMun = document.getElementById('municipio-gas').value;
-            const cont = document.getElementById('contenedor-gasolineras');
-            cont.innerHTML = `<div class="p-4 text-center text-slate-500">Conectando con la sede electrónica del Ministerio para obtener los precios de hoy...</div>`;
-            try {
-                const resp = await fetch(`https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroMunicipio/${encodeURIComponent(idMun)}`);
-                if (!resp.ok) throw new Error('La API de carburantes ha respondido con un error HTTP.');
-                const data = await resp.json();
-                const lista = data.ListaEESSPrecio || [];
-                if (!lista.length) {
-                    cont.innerHTML = `<div class="p-3 bg-slate-100 rounded-lg">No hay estaciones registradas en este municipio en este momento.</div>`;
-                    return;
-                }
-                const parsePrecio = (str) => {
-                    if (typeof str !== 'string') return null;
-                    const valor = str.trim().replace(',', '.');
-                    if (!/^\d{1,2}(?:\.\d{1,3})?$/.test(valor)) return null;
-                    const numero = Number(valor);
-                    return Number.isFinite(numero) && numero >= 0.5 && numero <= 10 ? numero : null;
-                };
-                const ordenCombustible = document.getElementById('orden-combustible')?.value === 'gasolina' ? 'gasolina' : 'diesel';
-                const campoOrden = ordenCombustible === 'gasolina' ? "Precio Gasolina 95 E5" : "Precio Gasoleo A";
-                const listaConPrecio = lista.filter(e => parsePrecio(e[campoOrden]) !== null);
-                if (!listaConPrecio.length) {
-                    cont.innerHTML = '<div class="p-3 bg-slate-100 rounded-lg">No hay precios disponibles del combustible seleccionado en este municipio. Prueba a elegir el otro combustible.</div>';
-                    return;
-                }
-                listaConPrecio.sort((a, b) => parsePrecio(a[campoOrden]) - parsePrecio(b[campoOrden]));
-
-                const top = listaConPrecio.slice(0, 8);
-                let filas = top.map(e => {
-                    const pDieselNum = parsePrecio(e["Precio Gasoleo A"]);
-                    const pGas95Num = parsePrecio(e["Precio Gasolina 95 E5"]);
-                    const pDiesel = pDieselNum === null ? "—" : pDieselNum.toFixed(3).replace('.', ',');
-                    const pGas95 = pGas95Num === null ? "—" : pGas95Num.toFixed(3).replace('.', ',');
-                    const nombre = escaparHTML(e["Rótulo"] || "Estación sin nombre");
-                    const direccion = escaparHTML(e["Dirección"] || "Dirección no disponible");
-                    const localidad = escaparHTML(e["Localidad"] || "");
-                    const botonDiesel = pDieselNum === null ? "" : `<button type="button" onclick="usarPrecioViaje('diesel', ${pDieselNum})" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-white px-2 py-1 rounded">Usar diésel</button>`;
-                    const botonGasolina = pGas95Num === null ? "" : `<button type="button" onclick="usarPrecioViaje('gasolina', ${pGas95Num})" class="text-[11px] bg-amber-600 hover:bg-amber-700 text-white px-2 py-1 rounded">Usar gasolina</button>`;
-                    return `
-                        <tr class="border-b border-slate-100 hover:bg-slate-50">
-                            <td class="py-2 px-2 font-bold text-slate-900">${nombre}</td>
-                            <td class="py-2 px-2 text-slate-600">${direccion}${localidad ? ` (${localidad})` : ''}</td>
-                            <td class="py-2 px-2 text-center font-bold text-emerald-700">${pDiesel} €/L</td>
-                            <td class="py-2 px-2 text-center font-bold text-amber-700">${pGas95} €/L</td>
-                            <td class="py-2 px-2 text-right"><div class="flex flex-wrap justify-end gap-1">${botonDiesel}${botonGasolina}</div></td>
-                        </tr>
-                    `;
-                }).join('');
-
-                cont.innerHTML = `
-                    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Precios de gasolineras, se desplaza en horizontal">
-                        <table class="w-full text-left text-xs">
-                            <thead>
-                                <tr class="border-b-2 border-slate-200 text-slate-500">
-                                    <th class="py-2 px-2">Estación</th>
-                                    <th class="py-2 px-2">Dirección</th>
-                                    <th class="py-2 px-2 text-center">Diésel A</th>
-                                    <th class="py-2 px-2 text-center">Gasolina 95</th>
-                                    <th class="py-2 px-2 text-right">Aplicar</th>
-                                </tr>
-                            </thead>
-                            <tbody>${filas}</tbody>
-                        </table>
-                    </div>
-                `;
-            } catch (err) {
-                cont.innerHTML = `<div class="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-900">El servidor del Ministerio no responde en este instante. Puedes introducir el precio por litro manualmente arriba.</div>`;
-            }
-        }
-
-        function usarPrecioViaje(tipoCombustible, precio) {
-            if (!['diesel', 'gasolina'].includes(tipoCombustible) ||
-                !Number.isFinite(precio) || precio < 0.5 || precio > 10) return;
-            const campoPrecioViaje = document.getElementById('precio-litro');
-            if (!campoPrecioViaje) return;
-            campoPrecioViaje.value = precio.toFixed(3);
-            calcularConsumo();
-            const caja = document.getElementById('res-consumo');
-            if (caja) {
-                const avisoAnterior = caja.querySelector('.aviso-precio-aplicado');
-                if (avisoAnterior) avisoAnterior.remove();
-                const aviso = document.createElement('p');
-                aviso.className = 'aviso-precio-aplicado mt-3 text-xs text-slate-500';
-                aviso.textContent = 'Precio de ' + (tipoCombustible === 'diesel' ? 'diésel A' : 'gasolina 95 E5') + ' aplicado solo a la calculadora del viaje. La calculadora de consumo real conserva el precio que hayas introducido.';
-                caja.appendChild(aviso);
-            }
-        }
-
+__SCRIPT_GASOLINERAS__
         // 4A. Datador de matrículas españolas (BBB = Sep 2000 hasta hoy)
         function calcularMatricula() {
             const inputLetras = document.getElementById('mat-letras');
@@ -2956,11 +2827,11 @@ def render_page(
             for clave, nombre, _ in IEDMT_TIPO_ALTO_AUTONOMICO
         ),
         "__IEDMT_TIPO_ALTO_JSON__": json.dumps({clave: tipo for clave, _, tipo in IEDMT_TIPO_ALTO_AUTONOMICO}),
-        "__PRECIO_GASOLINA__": f"{PRECIO_GASOLINA_95:.2f}",
-        "__PRECIO_GASOLEO__": f"{PRECIO_GASOLEO_A:.2f}",
-        "__PRECIO_GASOLINA_ES__": f"{PRECIO_GASOLINA_95:.2f}".replace(".", ","),
-        "__PRECIO_GASOLEO_ES__": f"{PRECIO_GASOLEO_A:.2f}".replace(".", ","),
-        "__FECHA_CARBURANTE__": FECHA_PRECIOS_CARBURANTE,
+        "__SECCION_GASOLINERAS__": carburantes.seccion(),
+        "__SCRIPT_GASOLINERAS__": carburantes.script(),
+        "__NOTA_PRECIO_CARBURANTE__": carburantes.nota_precio(),
+        "__PRECIO_GASOLINA__": f"{carburantes.precios_partida()[0]:.2f}",
+        "__PRECIO_GASOLEO__": f"{carburantes.precios_partida()[1]:.2f}",
         "__URL_NORAUTO_MEDIDA__": url_norauto_medida(a2, p2, l2),
         "__URL_NEUMATICOSES_MEDIDA__": url_neumaticoses_medida(a2, p2, l2),
         "__VAL_A1__": str(a1),
@@ -3202,7 +3073,8 @@ def main():
         <ul class="check">
             <li><strong>Cloudflare, Inc.</strong> (Estados Unidos) aloja la web como encargado del tratamiento.</li>
             <li><strong>Google Ireland Limited</strong> presta Google Analytics, solo si aceptas la analítica. Puede tratar datos en Estados Unidos.</li>
-            <li><strong>Ministerio (Geoportal de Gasolineras):</strong> al abrir «Viajes y gasolineras», tu navegador le pide directamente los precios del municipio que elijas, así que recibe tu dirección IP.</li>
+            <li><strong>Ministerio (Geoportal de Gasolineras):</strong> al elegir tu zona, o si ya la elegiste, al abrir una calculadora que usa el precio del combustible, tu navegador le pide directamente los precios de la provincia, así que recibe tu dirección IP. Si pulsas «Cerca de mí», tu posición se usa en tu navegador para medir distancias: ni la guardamos ni la enviamos, aunque las provincias que se piden dan una idea de la zona.</li>
+            <li><strong>Red Eléctrica (REE):</strong> solo si pulsas «Precio de la luz ahora» en la calculadora de carga; recibe tu dirección IP.</li>
             <li><strong>Tiendas y redes de afiliación:</strong> solo si pulsas uno de sus enlaces. Lo explicamos en el punto 5.</li>
         </ul>
         <p>Las transferencias a Estados Unidos se apoyan en el Marco de Privacidad de Datos UE-EE. UU. o en las cláusulas contractuales tipo de la Comisión Europea. No vendemos datos ni tomamos decisiones automatizadas con ellos.</p>
@@ -3211,10 +3083,11 @@ def main():
             <tr><th>Nombre</th><th>De quién</th><th>Para qué</th><th>Duración</th></tr>
             <tr><td><code>autocalc_privacidad_v2</code></td><td>Propia, necesaria</td><td>Recordar si aceptas o rechazas la analítica</td><td>180 días</td></tr>
             <tr><td><code>ac-menu-recogido</code></td><td>Propia, necesaria</td><td>Recordar si has plegado el menú</td><td>Hasta que borres los datos del navegador</td></tr>
+            <tr><td><code>autocalc_carburante_v1</code></td><td>Propia, necesaria</td><td>Recordar tu zona, tu combustible, tu gasolinera y tus descuentos; no se envían a ningún sitio</td><td>Hasta que borres los datos del navegador</td></tr>
             <tr><td><code>autocalc-…</code> (copia de páginas)</td><td>Propia, necesaria</td><td>Abrir sin conexión lo último que has visto</td><td>Hasta la siguiente versión de la web</td></tr>
             <tr><td><code>_ga</code> y <code>_ga_*</code></td><td>Google Analytics, solo si aceptas</td><td>Distinguir visitas para medir el uso del sitio</td><td>Hasta 2 años</td></tr>
         </table></div>
-        <p>Las tres primeras no son cookies: se guardan en el almacenamiento de tu navegador. Google Analytics no se carga hasta que pulsas «Aceptar analítica»; si la rechazas, no se carga. Puedes cambiar de opinión con el botón de abajo o con «Configurar cookies», al pie de las calculadoras y las guías. Ahora mismo no mostramos anuncios de Google; si algún día los activamos, te pediremos permiso antes.</p>
+        <p>Las cuatro primeras no son cookies: se guardan en el almacenamiento de tu navegador. Google Analytics no se carga hasta que pulsas «Aceptar analítica»; si la rechazas, no se carga. Puedes cambiar de opinión con el botón de abajo o con «Configurar cookies», al pie de las calculadoras y las guías. Ahora mismo no mostramos anuncios de Google; si algún día los activamos, te pediremos permiso antes.</p>
         <h2>5. Enlaces de afiliado</h2>
         <p>{AMAZON_DISCLOSURE} {affiliate_disclosure_for_other_merchants()}</p>
         <p>El enlace lleva el nombre de la página y del botón que has pulsado (por ejemplo, <code>portada.itv.cta-norauto</code>), para saber qué sitio de la web genera ventas. No lleva ningún dato tuyo.</p>

@@ -116,8 +116,10 @@ __MENU_LATERAL__
         </div>
         <div>
           <label for="ev-price" class="block text-sm font-semibold mb-1.5">Precio de energía (€/kWh)</label>
-          <input id="ev-price" class="field" type="number" min="0" max="5" step="0.01" value="0.20" inputmode="decimal">
-          <p class="mt-1 text-xs text-slate-500">Introduce el precio efectivo por kWh que quieras usar para la estimación.</p>
+          <input id="ev-price" class="field" type="number" min="0" max="5" step="0.001" value="0.20" inputmode="decimal">
+          <p class="mt-1 text-xs text-slate-500">Pon el de tu contrato. Si tienes la tarifa regulada (PVPC), usa el de esta hora:</p>
+          <button type="button" id="ev-luz" class="mt-2 rounded-lg bg-slate-800 px-3 py-2 text-xs font-bold text-white hover:bg-slate-700">Precio de la luz ahora</button>
+          <p id="ev-luz-texto" role="status" class="mt-2 text-xs text-slate-700"></p>
         </div>
         <div class="sm:col-span-2">
           <div class="flex items-center justify-between gap-3">
@@ -370,6 +372,45 @@ __MENU_LATERAL__
     document.getElementById('ev-grid-energy').textContent = fmt(gridEnergy, 1) + ' kWh';
     document.getElementById('ev-cost').textContent = fmt(estimatedCost, 2) + ' €';
   }
+
+  // Tramo de horas seguidas más barato de lo que queda de día. `horas` es [{hora, precio}] por orden.
+  function tramoBarato(horas, cuantas) {
+    let mejor = null;
+    for (let i = 0; i + cuantas <= horas.length; i++) {
+      const media = horas.slice(i, i + cuantas).reduce((t, h) => t + h.precio, 0) / cuantas;
+      if (!mejor || media < mejor.media) mejor = { desde: horas[i].hora, hasta: horas[i + cuantas - 1].hora + 1, media };
+    }
+    return mejor;
+  }
+
+  // PVPC de hoy por horas, de la API pública de Red Eléctrica. Solo se pide al pulsar el botón.
+  async function precioLuzAhora() {
+    const texto = document.getElementById('ev-luz-texto');
+    texto.textContent = 'Preguntando a Red Eléctrica…';
+    try {
+      const partes = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' })
+        .formatToParts(new Date()).map(p => [p.type, p.value]));
+      const dia = partes.year + '-' + partes.month + '-' + partes.day;
+      const respuesta = await fetch('https://apidatos.ree.es/es/datos/mercados/precios-mercados-tiempo-real?start_date=' + dia + 'T00:00&end_date=' + dia + 'T23:59&time_trunc=hour');
+      if (!respuesta.ok) throw new Error('HTTP ' + respuesta.status);
+      const pvpc = ((await respuesta.json()).included || []).find(x => x.type === 'PVPC');
+      const horas = pvpc.attributes.values.map(v => ({ hora: Number(v.datetime.slice(11, 13)), precio: v.value / 1000 }))
+        .filter(h => Number.isFinite(h.precio) && h.precio >= -1 && h.precio <= 5 && h.hora >= Number(partes.hour));
+      if (!horas.length || horas[0].hora !== Number(partes.hour)) throw new Error('sin datos');
+      document.getElementById('ev-price').value = Math.max(0, horas[0].precio).toFixed(3);
+      calculateCharge();
+      const potencia = Math.min(number('ev-charger'), number('ev-car-limit'), number('ev-install-limit'));
+      const energia = number('ev-battery') * (number('ev-target') - number('ev-start')) / number('ev-efficiency');
+      const cuantas = Math.ceil(energia / potencia);
+      const mejor = cuantas > 0 ? tramoBarato(horas, cuantas) : null;
+      texto.textContent = 'De ' + horas[0].hora + ' a ' + (horas[0].hora + 1) + ' h: ' + fmt(horas[0].precio, 3) + ' €/kWh, sin impuestos. '
+        + (mejor ? 'Para esta carga, lo más barato que queda hoy es de ' + mejor.desde + ' a ' + mejor.hasta + ' h, a ' + fmt(mejor.media, 3) + ' €/kWh de media. ' : 'Esta carga no cabe en lo que queda de día. ')
+        + 'Fuente: Red Eléctrica, PVPC de la Península.';
+    } catch (error) {
+      texto.textContent = 'Red Eléctrica no responde ahora mismo. Escribe el precio a mano.';
+    }
+  }
+  document.getElementById('ev-luz').addEventListener('click', precioLuzAhora);
 
   function readConsent() {
     try {
