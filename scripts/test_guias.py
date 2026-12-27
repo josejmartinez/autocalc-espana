@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.join(BASE, "src"))
 
 from guias import GUIAS, ultimas  # noqa: E402
 from marca import GUIAS_POR_TEMA, MAX_MENU  # noqa: E402
-from recambios import familias_catalogo  # noqa: E402
+from recambios import familias_catalogo, precios_taller  # noqa: E402
 
 PUBLIC = os.path.join(BASE, "public")
 
@@ -51,6 +51,9 @@ def main() -> None:
         precios = open(os.path.join(PUBLIC, "guias", "cuanto-cuestan-recambios-coche.html"), encoding="utf-8").read()
         piezas = precios.count('aria-label="Ver ')
         assert piezas > 30, f"La guía promete precios de más de 30 piezas y solo salen {piezas}"
+        # Contaller abre la guía en la fila de la pieza: #filtro_aceite.
+        sin_fila = [c for c in precios_taller() if precios.count(f'<tr id="{c}">') != 1]
+        assert not sin_fila, f"Piezas de Contaller sin su fila en la guía: {sin_fila}"
     print(f"OK guías: {len(GUIAS)} publicadas con menú, sitemap y enlace a su calculadora")
 
 

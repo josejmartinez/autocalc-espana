@@ -60,11 +60,18 @@ def main() -> None:
     # Lo que lee Contaller: solo precios agregados, sin enlaces ni nombres de tienda.
     texto = (BASE / "public" / "datos" / "taller.json").read_text(encoding="utf-8")
     datos = json.loads(texto)
-    assert set(datos) == {"fecha", "neumaticos", "piezas"} and "http" not in texto
-    claves = {p.clave for p in __import__("recambios").PIEZAS}
-    assert set(datos["piezas"]) <= claves
+    assert set(datos) == {"fecha", "neumaticos", "rangos", "piezas"} and "http" not in texto
+    recambios = __import__("recambios")
+    comparador, diario = {p.clave for p in recambios.PIEZAS}, set(recambios.RECAMBIOS_TALLER)
+    assert not comparador & diario, "Una clave no puede ser dos piezas"
+    assert set(datos["piezas"]) <= comparador | diario
+    # Si AUTODOC cambia el nombre de una familia, deja de salir; si cambian muchas, hay que revisarlas.
+    con_precio = diario & set(datos["piezas"])
+    assert len(con_precio) > 0.8 * len(diario), sorted(diario - con_precio)
     assert all(0 < bajo <= medio <= alto for bajo, medio, alto in datos["piezas"].values())
     assert all(precio > 0 and len(m.split("-")) == 3 for m, precio in datos["neumaticos"].items())
+    assert set(datos["rangos"]) <= set(datos["neumaticos"])
+    assert all(datos["neumaticos"][m] <= bajo <= alto for m, (bajo, alto) in datos["rangos"].items())
     assert len(texto) < 60_000, "Se descarga al abrir un presupuesto: tiene que pesar poco"
     print(f"OK mi coche; para Contaller, {len(datos['neumaticos'])} medidas y {len(datos['piezas'])} piezas")
 

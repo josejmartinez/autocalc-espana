@@ -119,6 +119,10 @@ struct SizeSummary<'a> {
     label: &'a str,
     offer_count: usize,
     min_price_eur: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    p25_eur: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    p75_eur: Option<f64>,
     merchants: &'a BTreeSet<String>,
 }
 
@@ -204,6 +208,8 @@ fn run() -> Result<(), String> {
                 label: &v.label,
                 offer_count: v.offer_count,
                 min_price_eur: v.min_price_eur,
+                p25_eur: v.p25_eur,
+                p75_eur: v.p75_eur,
                 merchants: &v.merchants,
             };
             (k, s)

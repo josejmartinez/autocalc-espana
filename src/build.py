@@ -493,6 +493,23 @@ def medidas_en_venta():
     return medidas
 
 
+def rangos_neumaticos():
+    """{"205-55-16": [p25, p75]}: entre qué precios está la mitad central de las ofertas de cada medida.
+
+    El mínimo suele ser de una marca muy económica. Las medidas con pocas ofertas no lo llevan.
+    """
+    try:
+        with open(os.path.join(BASE_DIR, "data", "feeds", "neumaticos.json"), encoding="utf-8") as f:
+            datos = json.load(f).get("data") or {}
+    except (OSError, ValueError):
+        return {}
+    return {
+        clave: [m["p25_eur"], m["p75_eur"]]
+        for clave, m in datos.items()
+        if re.fullmatch(r"\d{3}-\d{2}-\d{2}", clave) and 0 < (m.get("p25_eur") or 0) <= (m.get("p75_eur") or 0)
+    }
+
+
 def candidatas_equivalentes(a_orig, p_orig, l_orig, en_venta, maximo=12):
     """Medidas a menos de un 3 % de diámetro. Con catálogo, solo las que se venden hoy.
 
@@ -2989,13 +3006,19 @@ def publicar_precios_taller():
     """Un solo archivo con los precios que lee Contaller (contaller.es) junto a cada línea del presupuesto.
 
     Va todo junto para que AutoCalc no sepa qué pieza ni qué medida mira cada taller. Precios con IVA.
-    Neumáticos: el más barato de la medida. Piezas: [cuarto más barato, mediana, cuarto más caro].
+    Neumáticos: el más barato de la medida; en «rangos», [cuarto más barato, cuarto más caro] de las que
+    tienen ofertas suficientes. Piezas: [cuarto más barato, mediana, cuarto más caro], las del comparador
+    y las de RECAMBIOS_TALLER.
     """
     dia, _ = recambios.datos_catalogo()
     datos = {
         "fecha": dia,
         "neumaticos": {"-".join(str(x) for x in medida): precio for medida, (precio, _) in medidas_en_venta().items()},
-        "piezas": {clave: [p["p25"], p["p50"], p["p75"]] for clave, p in recambios.precios_catalogo().items()},
+        "rangos": rangos_neumaticos(),
+        "piezas": {
+            **{clave: [p["p25"], p["p50"], p["p75"]] for clave, p in recambios.precios_catalogo().items()},
+            **recambios.precios_taller(),
+        },
     }
     destino = os.path.join(OUTPUT_DIR, "datos")
     os.makedirs(destino, exist_ok=True)

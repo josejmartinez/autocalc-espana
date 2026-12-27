@@ -451,6 +451,7 @@ h1{font-weight:900!important;letter-spacing:-.055em!important;line-height:1!impo
 .card,.note,details.card{border-radius:0!important;background:var(--ac-blanco)!important;border:1px solid var(--ac-tinta)!important;box-shadow:var(--ac-sombra)!important}
 .note{border-left:6px solid var(--ac-cielo)!important}
 .table-wrap{border-radius:0!important;border:1px solid var(--ac-tinta)}th{background:#e7e5dc!important}
+tr[id]{scroll-margin-top:140px}tr[id]:target td{background:#fef3c7}
 .cta,.button,a.btn{border-radius:0!important;background:var(--ac-tinta)!important;color:#fff!important;border:1px solid var(--ac-tinta)!important}
 .cta:hover,.button:hover{background:var(--ac-cielo-texto)!important}
 footer{background:var(--ac-tinta)!important}
