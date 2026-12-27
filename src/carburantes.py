@@ -534,8 +534,19 @@ _SCRIPT = r"""
             document.querySelectorAll('[data-unidad-larga]').forEach(n => { n.textContent = GAS_UNIDADES[de[n.dataset.unidadLarga]][0]; });
         }
 
+        // Consumo de ejemplo del combustible elegido, si no has escrito el tuyo. 740 km es el recorrido de ejemplo.
+        function gasEjemploViaje() {
+            const consumo = GAS_CONSUMOS[gas.viaje];
+            for (const [id, valor] of [['litros-100', consumo], ['real-litros', consumo * 7.4]]) {
+                const campo = document.getElementById(id);
+                const tuyo = campo.dataset.tocado || (id === 'real-litros' && document.getElementById('real-km').dataset.tocado);
+                if (consumo && !tuyo) campo.value = Number(valor.toFixed(1));
+            }
+        }
+
         function elegirCombustibleViaje() {
             gas.viaje = document.getElementById('comb-viaje').value;
+            gasEjemploViaje();
             if (GAS_COMBUSTIBLES[gas.viaje]) {
                 gas.combustible = gas.viaje;
                 document.getElementById('gas-combustible').value = gas.viaje;
@@ -590,6 +601,7 @@ _SCRIPT = r"""
             // AdBlue y gasóleo B se buscan, pero no mueven el coche del viaje.
             if ([...enViaje.options].some(o => o.value === gas.combustible)) {
                 enViaje.value = gas.viaje = gas.combustible;
+                gasEjemploViaje();
                 gasSoltar(['precio-litro', 'real-precio']);
             }
             gasGuardar();
@@ -702,7 +714,8 @@ _SCRIPT = r"""
             document.getElementById('gas-provincia').value = gas.provincia;
             document.getElementById('gas-combustible').value = gas.combustible;
             document.getElementById('comb-viaje').value = gas.viaje;
-            ['precio-litro', 'real-precio', 'prec-a', 'prec-b', 'cons-a', 'cons-b'].forEach(id => {
+            if (gas.viaje !== 'gasolina95') gasEjemploViaje();
+            ['precio-litro', 'real-precio', 'prec-a', 'prec-b', 'cons-a', 'cons-b', 'litros-100', 'real-litros', 'real-km'].forEach(id => {
                 document.getElementById(id).addEventListener('input', e => { e.target.dataset.tocado = '1'; });
             });
             document.getElementById('contenedor-gasolineras').addEventListener('click', e => {

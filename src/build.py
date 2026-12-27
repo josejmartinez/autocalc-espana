@@ -2252,7 +2252,7 @@ __SCRIPT_GASOLINERAS__
             const v = id => document.getElementById(id).value;
             const datos = {
                 itv: () => ({ a1: v('ancho1'), p1: v('perfil1'), l1: v('llanta1'), a2: v('ancho2'), p2: v('perfil2'), l2: v('llanta2') }),
-                consumo: () => ({ km: v('km-viaje'), l100: v('litros-100') }),
+                consumo: () => ({ km: v('km-viaje'), l100: v('litros-100'), comb: v('comb-viaje') }),
                 desguace: () => ({ pieza: v('rep-pieza') })
             }[tabActual];
             return `${location.origin}/?${new URLSearchParams({ tab: tabActual, ...(datos ? datos() : {}) })}`;
@@ -2273,8 +2273,13 @@ __SCRIPT_GASOLINERAS__
             for (const [clave, id] of Object.entries(camposNumericos)) {
                 const valor = params.get(clave);
                 const campo = document.getElementById(id);
-                if (campo && valor !== null && /^[0-9]+([.,][0-9]+)?$/.test(valor)) campo.value = valor.replace(',', '.');
+                if (campo && valor !== null && /^[0-9]+([.,][0-9]+)?$/.test(valor)) {
+                    campo.value = valor.replace(',', '.');
+                    campo.dataset.tocado = '1';
+                }
             }
+            const comb = params.get('comb');
+            if ([...document.getElementById('comb-viaje').options].some(o => o.value === comb)) gas.viaje = comb;
         }
 
         function calcularConsumo() {
