@@ -64,6 +64,17 @@ def seccion(url: str | None = None) -> str:
         </section>"""
 
 
+def acceso_guias(url: str | None = None) -> str:
+    """Al final de cada guía: lleva al formulario de la portada."""
+    if not (direccion() if url is None else url):
+        return ""
+    return (
+        '<h2>Te avisamos de tu ITV</h2><p>Un correo a la semana con la guía nueva y el neumático más barato de tu '
+        'medida. Y si nos dejas la fecha, un aviso un mes antes de tu ITV.</p>'
+        '<p><a class="cta" href="/#boletin">Apuntarme al boletín →</a></p>'
+    )
+
+
 def script(url: str | None = None) -> str:
     return _SCRIPT if (direccion() if url is None else url) else ""
 

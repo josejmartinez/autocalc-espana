@@ -223,6 +223,8 @@ def menu_lateral(pagina: str = "") -> str:
     """
     from html import escape
 
+    import boletin
+
     filas = [
         '<aside id="ac-menu" class="ac-menu no-print" aria-label="Menú de AutoCalc">',
         '  <details class="ac-grupo" open><summary>Calculadoras</summary>',
@@ -231,6 +233,11 @@ def menu_lateral(pagina: str = "") -> str:
         filas.append(
             f'    <a id="tab-{clave}" class="ac-nav" data-tab="{clave}" href="/?tab={clave}#sec-{clave}">'
             f'<span class="ac-icono" aria-hidden="true">{icono}</span><span class="ac-texto">{escape(texto)}</span></a>'
+        )
+    if boletin.direccion():
+        filas.append(
+            '    <a class="ac-nav" href="/#boletin"><span class="ac-icono" aria-hidden="true">✉</span>'
+            '<span class="ac-texto">Boletín y aviso de ITV</span></a>'
         )
     filas.append("  </details>")
 
@@ -301,7 +308,7 @@ ESTILO_APP = """
 --ac-cielo:#0ea5e9;--ac-cielo-texto:#0369a1;--ac-sombra:4px 4px 0 var(--ac-tinta);--ac-menu-ancho:248px}
 html,body{background:var(--ac-papel)!important}
 body{color:var(--ac-tinta)!important;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif!important}
-[id^="sec-"],[id^="zonas-"]{scroll-margin-top:74px}
+[id^="sec-"],[id^="zonas-"],#boletin{scroll-margin-top:74px}
 .ac-saltar{position:absolute;left:-999px;top:0;background:var(--ac-tinta);color:#fff;padding:8px 12px;z-index:100}
 .ac-saltar:focus{left:8px}
 .ac-topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;min-height:58px;padding:8px clamp(10px,2vw,22px);
@@ -421,6 +428,7 @@ SCRIPT_MENU = """
       cerrarMovil();
     });
   });
+  document.querySelectorAll('.ac-nav[href="/#boletin"]').forEach(function(a){a.addEventListener('click',cerrarMovil);});
   sync();
   // Compartir: el menú del móvil si existe; si no, se copia el enlace.
   var compartir=document.getElementById('btn-compartir');

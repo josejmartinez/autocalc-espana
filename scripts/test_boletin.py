@@ -95,6 +95,10 @@ def main() -> None:
     activo = bool(boletin.direccion())
     assert ('id="form-boletin"' in portada) == activo == ('id="boletin"' in privacidad)
     assert "sibforms.com" not in portada or activo
+    for pagina in ("index.html", "guias/caballos-fiscales.html", "carga-vehiculo-electrico.html"):
+        assert ('class="ac-nav" href="/#boletin"' in (BASE / "public" / pagina).read_text(encoding="utf-8")) == activo, pagina
+    for g in guias.GUIAS:
+        assert ('class="cta" href="/#boletin"' in (BASE / "public" / "guias" / f"{g.slug}.html").read_text(encoding="utf-8")) == activo
     for archivo, *_ in boletin.PAGINAS:
         assert (BASE / "public" / archivo).exists() == activo
         assert not activo or "noindex" in (BASE / "public" / archivo).read_text(encoding="utf-8")

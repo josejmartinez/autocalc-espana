@@ -12,6 +12,7 @@ from html import escape
 from urllib.parse import quote
 
 from catalogo import HITOS_MATRICULA
+import boletin
 from marca import GUIAS_POR_TEMA, aplicar_marca
 from medicion import BOTON_CONFIGURAR, aviso_consentimiento
 from recambios import (RECAMBIOS_TALLER, TARIFA_INDEPENDIENTE, TARIFA_OFICIAL, datos_catalogo, datos_piezas, familias_catalogo,
@@ -1264,6 +1265,7 @@ def _articulo(g: Guia, dominio: str, anuncio: str = "") -> str:
 <article class="wrap">
 {con_anuncios(g.cuerpo, anuncio)}
 <p><a class="cta" href="{enlace}">{escape(texto)} →</a></p>
+{boletin.acceso_guias()}
 <p class="fuentes">Fuentes: {escape(g.fuentes)}. Esta guía es informativa: la decisión final sobre un vehículo concreto corresponde a la estación ITV, la DGT o el ayuntamiento, según el caso.</p>
 </article>
 {ld}"""
