@@ -920,14 +920,18 @@ pub fn medias_carburante(filas: &[Vec<calamine::Data>]) -> Result<MediasCarburan
     let [cabecera, unidades, paises @ ..] = filas else {
         return Err("la hoja no tiene filas".to_string());
     };
-    let serie = unidades
+    // Según la semana, la fecha viene como fecha de Excel o como texto («2026-12-21»).
+    let fecha = unidades
         .first()
-        .and_then(|c| {
-            c.get_datetime()
+        .and_then(|c| match c.get_string() {
+            Some(t) => fecha_iso(t.trim()),
+            None => c
+                .get_datetime()
                 .map(|d| d.as_f64())
                 .or_else(|| c.get_float())
+                .filter(|d| (44_000.0..80_000.0).contains(d))
+                .map(|d| fecha_de_excel(d as i64)),
         })
-        .filter(|d| (44_000.0..80_000.0).contains(d))
         .ok_or_else(|| {
             let ver = |f: &[calamine::Data]| format!("{:?}", &f[..f.len().min(3)]);
             format!("no hay fecha en A2: {} / {}", ver(cabecera), ver(unidades))
@@ -958,10 +962,23 @@ pub fn medias_carburante(filas: &[Vec<calamine::Data>]) -> Result<MediasCarburan
             .ok_or_else(|| format!("precio de España no válido en «{titulo}»"))?;
         medias.insert(clave, precio);
     }
-    Ok(MediasCarburante {
-        fecha: fecha_de_excel(serie as i64),
-        medias,
-    })
+    Ok(MediasCarburante { fecha, medias })
+}
+
+/// El mismo texto si es AAAA-MM-DD.
+fn fecha_iso(texto: &str) -> Option<String> {
+    let partes: Vec<&str> = texto.split('-').collect();
+    let [anio, mes, dia] = partes.as_slice() else {
+        return None;
+    };
+    let numero = |t: &str, largo: usize| {
+        (t.len() == largo && t.bytes().all(|b| b.is_ascii_digit()))
+            .then(|| t.parse::<u32>().ok())?
+    };
+    let valida = (2020..=2100).contains(&numero(anio, 4)?)
+        && (1..=12).contains(&numero(mes, 2)?)
+        && (1..=31).contains(&numero(dia, 2)?);
+    valida.then(|| texto.to_string())
 }
 
 /// Número de día de Excel (desde el 30 de diciembre de 1899) a AAAA-MM-DD.
@@ -1367,6 +1384,11 @@ mod tests_programas {
         let m = medias_carburante(&filas).unwrap();
         assert_eq!(m.fecha, "2026-12-21");
         assert_eq!((m.medias["gasolina95"], m.medias["diesel"]), (1.428, 1.601));
+        filas[1][0] = t("2026-12-21");
+        assert_eq!(medias_carburante(&filas).unwrap(), m, "fecha como texto");
+        filas[1][0] = t("21/12/2026");
+        assert!(medias_carburante(&filas).is_err(), "otra forma de fecha");
+        filas[1][0] = Data::Float(46377.0);
         filas[1][2] = t("t");
         assert!(medias_carburante(&filas).is_err(), "otra unidad");
         filas.truncate(3);
