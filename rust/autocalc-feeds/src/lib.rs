@@ -898,6 +898,74 @@ pub fn build_ean_matches(offers: &[Offer], limit: usize) -> Vec<EanMatch> {
     matches
 }
 
+/// Carburantes de los que se publica la media: clave de la web y campo de la API del Ministerio.
+const CARBURANTES: [(&str, &str); 5] = [
+    ("gasolina95", "Precio Gasolina 95 E5"),
+    ("gasolina98", "Precio Gasolina 98 E5"),
+    ("diesel", "Precio Gasoleo A"),
+    ("dieselplus", "Precio Gasoleo Premium"),
+    ("glp", "Precio Gases licuados del petróleo"),
+];
+
+/// Media nacional de cada carburante en un día: el precio de partida de las calculadoras.
+#[derive(Debug, Serialize, PartialEq)]
+pub struct MediasCarburante {
+    /// Día de los datos, en AAAA-MM-DD.
+    pub fecha: String,
+    pub estaciones: usize,
+    pub medias: BTreeMap<&'static str, f64>,
+}
+
+/// Lee la respuesta completa del Ministerio. Con menos de `minimo` estaciones de venta al público
+/// da error: así una respuesta a medias no cambia los precios publicados.
+pub fn medias_carburante(json: &str, minimo: usize) -> Result<MediasCarburante, String> {
+    let datos: serde_json::Value =
+        serde_json::from_str(json).map_err(|e| format!("respuesta no válida: {e}"))?;
+    let fecha = datos["Fecha"].as_str().unwrap_or_default();
+    let dia: Vec<&str> = fecha
+        .split(' ')
+        .next()
+        .unwrap_or_default()
+        .split('/')
+        .collect();
+    let fecha = match dia.as_slice() {
+        [d, m, a] if a.len() == 4 && fecha.is_ascii() => format!("{a}-{m:0>2}-{d:0>2}"),
+        _ => return Err(format!("fecha no reconocida: «{fecha}»")),
+    };
+    let estaciones: Vec<&serde_json::Value> = datos["ListaEESSPrecio"]
+        .as_array()
+        .ok_or("falta la lista de estaciones")?
+        .iter()
+        .filter(|e| e["Tipo Venta"].as_str().unwrap_or("P") == "P")
+        .collect();
+    if estaciones.len() < minimo {
+        return Err(format!(
+            "solo hay {} estaciones y se esperaban al menos {minimo}",
+            estaciones.len()
+        ));
+    }
+    let mut medias = BTreeMap::new();
+    for (clave, campo) in CARBURANTES {
+        let precios: Vec<f64> = estaciones
+            .iter()
+            .filter_map(|e| e[campo].as_str()?.trim().replace(',', ".").parse().ok())
+            .filter(|p| (0.3..=10.0).contains(p))
+            .collect();
+        if !precios.is_empty() {
+            let media = precios.iter().sum::<f64>() / precios.len() as f64;
+            medias.insert(clave, (media * 1000.0).round() / 1000.0);
+        }
+    }
+    if !medias.contains_key("gasolina95") || !medias.contains_key("diesel") {
+        return Err("faltan los precios de gasolina 95 o de gasóleo A".to_string());
+    }
+    Ok(MediasCarburante {
+        fecha,
+        estaciones: estaciones.len(),
+        medias,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1265,5 +1333,21 @@ mod tests_programas {
     #[test]
     fn un_error_de_la_api_no_se_toma_como_lista_vacia() {
         assert!(programas_awin(r#"{"error":"unauthorized"}"#, 1).is_err());
+    }
+
+    #[test]
+    fn medias_de_carburante_solo_con_venta_al_publico() {
+        let json = r#"{"Fecha":"7/1/2027 5:30:12","ListaEESSPrecio":[
+            {"Tipo Venta":"P","Precio Gasolina 95 E5":"1,400","Precio Gasoleo A":"1,300"},
+            {"Tipo Venta":"P","Precio Gasolina 95 E5":"1,500","Precio Gasoleo A":""},
+            {"Tipo Venta":"R","Precio Gasolina 95 E5":"0,900","Precio Gasoleo A":"0,900"}]}"#;
+        let m = medias_carburante(json, 2).unwrap();
+        assert_eq!(m.fecha, "2027-01-07");
+        assert_eq!(m.estaciones, 2);
+        assert_eq!(m.medias["gasolina95"], 1.45);
+        assert_eq!(m.medias["diesel"], 1.3);
+        assert!(!m.medias.contains_key("glp"));
+        assert!(medias_carburante(json, 3).is_err(), "respuesta a medias");
+        assert!(medias_carburante("<html>", 1).is_err());
     }
 }

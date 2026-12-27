@@ -59,6 +59,9 @@ jobs:
       - name: Validate section 6 parts comparator
         run: python scripts/test_part_comparator.py
 
+      - name: Validate fuel stations, personal discounts and starting prices
+        run: python scripts/test_gasolineras.py
+
       - name: Validate catalog data
         run: python scripts/test_catalogue.py
 
@@ -206,7 +209,7 @@ jobs:
               print("Una página contiene un correo de contacto de ejemplo.")
               sys.exit(1)
 
-          for marker in ("Usar diésel", "Usar gasolina", "No estimable con estos datos", "umbral orientativo de 30 mm"):
+          for marker in ("Usar en mis cálculos", "Mis descuentos", "No estimable con estos datos", "umbral orientativo de 30 mm"):
               if marker not in index_html:
                   print(f"Falta una mejora esperada en la portada: {marker}")
                   sys.exit(1)

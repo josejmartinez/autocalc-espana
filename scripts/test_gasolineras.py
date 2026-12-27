@@ -1,0 +1,82 @@
+"""Gasolineras: descuentos, rótulos, lectura de la API, enlace con descuentos y precio de partida."""
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+BASE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BASE / "src"))
+import carburantes  # noqa: E402
+
+PRUEBA = r"""
+const assert = require('node:assert');
+const guardado = {};
+globalThis.localStorage = { getItem: k => guardado[k] ?? null, setItem: (k, v) => { guardado[k] = v; } };
+globalThis.num = (v, d) => Number(v).toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+__SCRIPT__
+// Descuentos: por palabra entera del rótulo, sumados, y nunca por debajo de cero.
+gas.descuentos = [
+  { marca: 'repsol', valor: 5, tipo: 'c' }, { marca: 'todas', valor: 1, tipo: 'p' },
+  { marca: 'bp', valor: 3, tipo: 'c' }, { marca: 'otra', valor: 10, tipo: 'c', rotulo: 'Súper Barato' }];
+assert.equal(gasMiPrecio(1.5, 'E.S. REPSOL ARANJUEZ'), 1.435);
+assert.equal(gasMiPrecio(1.5, 'PETRONOR'), 1.435);
+assert.equal(gasMiPrecio(1.5, 'BP LA RAYA'), 1.455);
+assert.equal(gasMiPrecio(1.5, 'ABPLUS'), 1.485, 'BP dentro de otra palabra no cuenta');
+assert.equal(gasMiPrecio(1.5, 'super barato S.L.'), 1.385);
+assert.equal(gasMiPrecio(0.02, 'REPSOL'), 0);
+// El enlace lleva los mismos descuentos y descarta lo que no tiene sentido.
+assert.deepEqual(gasDescuentosDeTexto(gasDescuentosATexto()), gas.descuentos);
+assert.deepEqual(gasDescuentosDeTexto('repsol~500c|nadie~5c|galp~5x|bp~40p|otra~5c|<b>~1c'), []);
+// Un guardado roto o manipulado no rompe la página.
+guardado.autocalc_carburante_v1 = '{"provincia":"99","combustible":"x","litros":-3,"descuentos":[{"marca":"bp"}],"favorita":{"id":"<b>"}}';
+assert.deepEqual(gasLeer(), { provincia: '', municipio: '', combustible: 'gasolina95', litros: 50, favorita: null, descuentos: [] });
+guardado.autocalc_carburante_v1 = 'no es json';
+assert.equal(gasLeer().provincia, '');
+// Respuesta del Ministerio: comas decimales, huecos vacíos y venta restringida.
+const lista = gasEstaciones({ ListaEESSPrecio: [
+  { IDEESS: '1', 'Rótulo': 'REPSOL', 'Tipo Venta': 'P', 'Precio Gasolina 95 E5': '1,459', 'Precio Gasoleo A': '', Latitud: '40,031', 'Longitud (WGS84)': '-3,603', IDProvincia: '28', IDMunicipio: '4281', Municipio: 'Aranjuez' },
+  { IDEESS: '2', 'Rótulo': 'COOPERATIVA', 'Tipo Venta': 'R', 'Precio Gasoleo A': '0,900' }] });
+assert.equal(lista.length, 1);
+assert.deepEqual(lista[0].precios, { gasolina95: 1.459 });
+assert.deepEqual([lista[0].lat, lista[0].lon], [40.031, -3.603]);
+// Junto a un límite de provincia se piden las dos.
+assert.deepEqual(gasProvinciasCerca(40.03, -3.60).slice(0, 2).sort(), ['28', '45']);
+for (const [lugar, lat, lon, provincia] of [['Miranda de Ebro', 42.69, -2.95, '09'], ['La Línea', 36.17, -5.35, '11'], ['Fraga', 41.52, 0.35, '22'],
+  ['Siruela', 38.98, -5.05, '06'], ['Ademuz', 40.06, -1.29, '46'], ['Ponferrada', 42.55, -6.6, '24'], ['Tortosa', 40.81, 0.52, '43'], ['Maó', 39.89, 4.26, '07']])
+  assert.ok(gasProvinciasCerca(lat, lon).includes(provincia), lugar);
+assert.ok(gasProvinciasCerca(28.1, -15.4).every(p => ['35', '38'].includes(p)));
+assert.equal(GAS_PROVINCIAS.length, 52);
+console.log('ok');
+"""
+
+
+def main() -> None:
+    assert sorted(p[0] for p in carburantes.PROVINCIAS) == [f"{i:02d}" for i in range(1, 53)], "Provincias del INE"
+    with tempfile.TemporaryDirectory() as carpeta:
+        js = Path(carpeta) / "gasolineras.js"
+        js.write_text(PRUEBA.replace("__SCRIPT__", carburantes.script()), encoding="utf-8")
+        r = subprocess.run(["node", str(js)], capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr[-1500:]
+        # Precio de partida: la media del día si es buena; si no, la de catalogo.py.
+        ruta = Path(carpeta) / "medias.json"
+        ruta.write_text(json.dumps({"fecha": "2027-01-07", "medias": {"gasolina95": 1.451, "diesel": 1.602}}), encoding="utf-8")
+        assert carburantes.precios_partida(str(ruta)) == (1.451, 1.602, "7 de enero de 2027")
+        for malo in ("{", '{"fecha": "2027-01-07", "medias": {"gasolina95": 0, "diesel": 1.6}}', '{"medias": {}}'):
+            ruta.write_text(malo, encoding="utf-8")
+            assert carburantes.precios_partida(str(ruta))[2] == carburantes.FECHA_PRECIOS_CARBURANTE, malo
+
+    portada = (BASE / "public" / "index.html").read_text(encoding="utf-8")
+    gasolina, gasoleo, fecha = carburantes.precios_partida()
+    for campo, precio in (("precio-litro", gasolina), ("real-precio", gasolina), ("prec-a", gasolina), ("prec-b", gasoleo)):
+        assert re.search(rf'id="{campo}" value="{precio:.2f}"', portada), f"{campo} no parte de la media nacional"
+    assert portada.count(f"media nacional del {fecha}") == 2, "Falta decir de qué día es el precio de partida"
+    privacidad = (BASE / "public" / "privacidad-cookies.html").read_text(encoding="utf-8")
+    assert "autocalc_carburante_v1" in privacidad and "apidatos" in (BASE / "public" / "carga-vehiculo-electrico.html").read_text(encoding="utf-8")
+    assert "Red Eléctrica" in privacidad, "La privacidad debe decir a quién se pide el precio de la luz"
+    print(f"OK gasolineras: descuentos, 52 provincias y precio de partida del {fecha}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,63 @@
+name: Media nacional de carburantes (diario)
+
+# Precio de partida de las calculadoras. Los precios de cada gasolinera no pasan por aquí: los pide
+# el navegador al Ministerio en el momento. En un PR que toque esto se ejecuta sin publicar nada.
+
+on:
+  schedule:
+    - cron: "43 5 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/carburantes.yml"
+      - "rust/autocalc-feeds/src/bin/autocalc-carburantes.rs"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: feeds
+  cancel-in-progress: false
+
+jobs:
+  carburantes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Descargar los precios del Ministerio
+        run: |
+          for base in https://sedeaplicaciones.minetur.gob.es https://energia.serviciosmin.gob.es; do
+            if curl -fsS --compressed --max-time 120 --retry 2 --retry-delay 20 --retry-all-errors \
+                -H "Accept: application/json" -o "$RUNNER_TEMP/carburantes.json" \
+                "$base/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/"; then
+              echo "Descargado de $base"
+              exit 0
+            fi
+          done
+          echo "::error::El Ministerio no responde desde GitHub; se conserva la media anterior."
+          exit 1
+
+      - name: Calcular la media
+        working-directory: rust
+        run: |
+          cargo run --release --locked -p autocalc-feeds --bin autocalc-carburantes -- \
+            "$RUNNER_TEMP/carburantes.json" ../data/feeds/carburantes.json
+
+      - name: Publicar si hay cambios
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "autocalc-feeds"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/feeds/carburantes.json
+          if git diff --cached --quiet; then
+            echo "Sin cambios."
+          else
+            git commit -m "Actualizar la media de carburantes ($(date -u +%F))"
+            git pull --rebase origin main
+            git push
+          fi
