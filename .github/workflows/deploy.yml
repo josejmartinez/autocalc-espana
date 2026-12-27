@@ -62,6 +62,9 @@ jobs:
       - name: Validate fuel stations, personal discounts and starting prices
         run: python scripts/test_gasolineras.py
 
+      - name: Validate the saved car and the prices Contaller reads
+        run: python scripts/test_mi_coche.py
+
       - name: Validate catalog data
         run: python scripts/test_catalogue.py
 

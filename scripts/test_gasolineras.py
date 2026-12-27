@@ -9,6 +9,7 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE / "src"))
 import carburantes  # noqa: E402
+import mi_coche  # noqa: E402
 
 PRUEBA = r"""
 const assert = require('node:assert');
@@ -32,7 +33,7 @@ assert.deepEqual(gasDescuentosDeTexto(gasDescuentosATexto()), gas.descuentos);
 assert.deepEqual(gasDescuentosDeTexto('repsol~500c|nadie~5c|galp~5x|bp~40p|otra~5c|<b>~1c'), []);
 // Un guardado roto o manipulado no rompe la página.
 guardado.autocalc_carburante_v1 = '{"provincia":"99","combustible":"x","litros":-3,"descuentos":[{"marca":"bp"}],"favorita":{"id":"<b>"}}';
-assert.deepEqual(gasLeer(), { provincia: '', municipio: '', combustible: 'gasolina95', viaje: 'gasolina95', litros: 50, kilos: 5, favorita: null, descuentos: [] });
+assert.deepEqual(gasLeer(), { provincia: '', municipio: '', combustible: 'gasolina95', viaje: 'gasolina95', litros: 50, kilos: 5, abiertas: false, favorita: null, descuentos: [] });
 guardado.autocalc_carburante_v1 = 'no es json';
 assert.equal(gasLeer().provincia, '');
 // Respuesta del Ministerio: comas decimales, huecos vacíos y venta restringida.
@@ -47,6 +48,22 @@ const todos = Object.fromEntries(Object.values(GAS_COMBUSTIBLES).map(c => [c.cam
 assert.deepEqual(Object.keys(gasEstaciones({ ListaEESSPrecio: [todos] })[0].precios), Object.keys(GAS_COMBUSTIBLES));
 assert.deepEqual(gasEstaciones({ ListaEESSPrecio: [{ 'Precio Gasóleo A': '1,5', 'Precio Hidrógeno': '14,25' }] })[0].precios, { diesel: 1.5, hidrogeno: 14.25 });
 assert.deepEqual(gasEstaciones({ ListaEESSPrecio: [{ PrecioProducto: '1,821', IDProvincia: '8' }] }, 'gnc')[0].precios, { gnc: 1.821 });
+// Horarios: varios días, partidos, de madrugada, 24 horas y lo que no se entiende. 0 = lunes.
+const en = (h, dia, hora) => { const [a, b] = hora.split(':'); return gasEstado(h, [dia, a * 60 + +b]); };
+assert.deepEqual(en('L-D: 24H', 6, '03:00'), { abierta: true, texto: 'Abierta ahora' });
+assert.deepEqual(en('L-V: 06:00-22:00; S: 08:00-14:00', 0, '06:00'), { abierta: true, texto: 'Abierta ahora, hasta las 22:00' });
+assert.deepEqual(en('L-V: 06:00-22:00; S: 08:00-14:00', 4, '22:00'), { abierta: false, texto: 'Cerrada ahora, abre mañana a las 08:00' });
+assert.deepEqual(en('L-V: 06:00-22:00; S: 08:00-14:00', 5, '15:00'), { abierta: false, texto: 'Cerrada ahora' });
+assert.deepEqual(en('L-S: 08:00-14:00 y 16:00-20:30', 2, '15:10'), { abierta: false, texto: 'Cerrada ahora, abre a las 16:00' });
+assert.equal(en('L-S: 08:00-14:00 y 16:00-20:30', 2, '20:29').texto, 'Abierta ahora, hasta las 20:30');
+assert.deepEqual(en('V-S: 20:00-02:00', 6, '01:59'), { abierta: true, texto: 'Abierta ahora, hasta las 02:00' });
+assert.equal(en('V-S: 20:00-02:00', 6, '02:00').abierta, false);
+assert.equal(en('D: 20:00-02:00', 0, '01:00').abierta, true, 'la madrugada del lunes es del domingo');
+assert.equal(en('L-D: 00:00-00:00', 3, '12:00').texto, 'Abierta ahora');
+assert.equal(en('L,X,V: 09:00-13:00', 2, '10:00').abierta, true);
+assert.equal(en('L,X,V: 09:00-13:00', 1, '10:00').abierta, false);
+for (const raro of ['', 'Consultar', 'L-V: cerrado', 'L-V: 09:00-13:00; festivos: no', 'L: 25:00-26:00']) assert.equal(en(raro, 0, '10:00').abierta, null, raro);
+assert.deepEqual([gasAhora(false, new Date('2026-12-27T23:30:00Z')), gasAhora(true, new Date('2026-12-27T23:30:00Z'))], [[0, 30], [6, 1410]], 'en Canarias aún es domingo');
 // Junto a un límite de provincia se piden las dos.
 assert.deepEqual(gasProvinciasCerca(40.03, -3.60).slice(0, 2).sort(), ['28', '45']);
 for (const [lugar, lat, lon, provincia] of [['Miranda de Ebro', 42.69, -2.95, '09'], ['La Línea', 36.17, -5.35, '11'], ['Fraga', 41.52, 0.35, '22'],
@@ -78,7 +95,7 @@ def main() -> None:
     assert sorted(p[0] for p in carburantes.PROVINCIAS) == [f"{i:02d}" for i in range(1, 53)], "Provincias del INE"
     with tempfile.TemporaryDirectory() as carpeta:
         js = Path(carpeta) / "gasolineras.js"
-        js.write_text(PRUEBA.replace("__SCRIPT__", carburantes.script()), encoding="utf-8")
+        js.write_text(PRUEBA.replace("__SCRIPT__", carburantes.script() + mi_coche.script()), encoding="utf-8")
         r = subprocess.run(["node", str(js)], capture_output=True, text=True)
         assert r.returncode == 0, r.stderr[-1500:]
         # Precio de partida: la media del día si es buena; si no, la de catalogo.py.

@@ -24,6 +24,8 @@ from catalogo import (
 )
 from carga_electrica import render_charge_page
 import carburantes
+import mi_coche
+import recambios
 from guias import bloque_novedades, fechas_guias, publicar_guias, publicar_pagina_texto
 from recambios import AHORRO_MINIMO, TARIFA_INDEPENDIENTE, TARIFA_OFICIAL, datos_piezas, opciones_piezas
 from patrocinadores import ESTILO_TIENDAS, SECCIONES as SECCIONES_TIENDAS, activos as patrocinadores_activos, bloque_seccion
@@ -770,6 +772,8 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
             <p class="text-sm text-slate-600 mt-1">__HERO_SUBTITLE__</p>
         </div>
 
+        <!-- «Mi coche»: datos guardados en el navegador (src/mi_coche.py) -->
+__SECCION_MI_COCHE__
         <!-- ==================== SECCIÓN 1: NEUMÁTICOS, EQUIVALENCIAS ITV Y OFFSET ET ==================== -->
         <section id="sec-itv" class="space-y-6">
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
@@ -1722,6 +1726,7 @@ __OPCIONES_PIEZAS__
         }
 
 __SCRIPT_GASOLINERAS__
+__SCRIPT_MI_COCHE__
         // 4A. Datador de matrículas españolas (BBB = Sep 2000 hasta hoy)
         function calcularMatricula() {
             const inputLetras = document.getElementById('mat-letras');
@@ -2661,6 +2666,8 @@ __SCRIPT_GASOLINERAS__
 
         window.addEventListener('DOMContentLoaded', () => {
             leerParametrosURL();
+            mcPintar();
+            mcAplicar();
             cambiarTab(tabDesdeHash() || TAB_INICIAL);
             calcularITV();
             calcularET();
@@ -2862,6 +2869,8 @@ def render_page(
         "__IEDMT_TIPO_ALTO_JSON__": json.dumps({clave: tipo for clave, _, tipo in IEDMT_TIPO_ALTO_AUTONOMICO}),
         "__SECCION_GASOLINERAS__": carburantes.seccion(),
         "__SCRIPT_GASOLINERAS__": carburantes.script(),
+        "__SECCION_MI_COCHE__": mi_coche.seccion(),
+        "__SCRIPT_MI_COCHE__": mi_coche.script(),
         "__NOTA_PRECIO_VIAJE__": carburantes.nota_precio("precio-litro") + carburantes.enlace_gasolineras(),
         "__NOTA_PRECIO_COMPARADOR__": carburantes.nota_precio("prec-a", "Vehículo A") + carburantes.nota_precio("prec-b", "Vehículo B")
         + carburantes.enlace_gasolineras(),
@@ -2974,6 +2983,24 @@ def publicar_indice_medidas():
     with open(os.path.join(destino, "medidas.json"), "w", encoding="utf-8") as f:
         json.dump(indice, f, separators=(",", ":"))
     return len(indice)
+
+
+def publicar_precios_taller():
+    """Un solo archivo con los precios que lee Contaller (contaller.es) junto a cada línea del presupuesto.
+
+    Va todo junto para que AutoCalc no sepa qué pieza ni qué medida mira cada taller. Precios con IVA.
+    Neumáticos: el más barato de la medida. Piezas: [cuarto más barato, mediana, cuarto más caro].
+    """
+    dia, _ = recambios.datos_catalogo()
+    datos = {
+        "fecha": dia,
+        "neumaticos": {"-".join(str(x) for x in medida): precio for medida, (precio, _) in medidas_en_venta().items()},
+        "piezas": {clave: [p["p25"], p["p50"], p["p75"]] for clave, p in recambios.precios_catalogo().items()},
+    }
+    destino = os.path.join(OUTPUT_DIR, "datos")
+    os.makedirs(destino, exist_ok=True)
+    with open(os.path.join(destino, "taller.json"), "w", encoding="utf-8") as f:
+        json.dump(datos, f, separators=(",", ":"))
 
 
 def main():
@@ -3121,6 +3148,7 @@ def main():
             <tr><th>Nombre</th><th>De quién</th><th>Para qué</th><th>Duración</th></tr>
             <tr><td><code>autocalc_privacidad_v2</code></td><td>Propia, necesaria</td><td>Recordar si aceptas o rechazas la analítica</td><td>180 días</td></tr>
             <tr><td><code>ac-menu-recogido</code></td><td>Propia, necesaria</td><td>Recordar si has plegado el menú</td><td>Hasta que borres los datos del navegador</td></tr>
+            <tr><td><code>autocalc_mi_coche_v1</code></td><td>Propia, necesaria</td><td>Recordar los datos que guardas en «Mi coche»: combustible, consumo, kilómetros, neumático y fecha de la ITV; no se envían a ningún sitio</td><td>Hasta que lo borres ahí mismo o en los datos del navegador</td></tr>
             <tr><td><code>autocalc_carburante_v1</code></td><td>Propia, necesaria</td><td>Recordar tu zona, tu combustible, tu gasolinera y tus descuentos; no se envían a ningún sitio</td><td>Hasta que borres los datos del navegador</td></tr>
             <tr><td><code>autocalc-…</code> (copia de páginas)</td><td>Propia, necesaria</td><td>Abrir sin conexión lo último que has visto</td><td>Hasta la siguiente versión de la web</td></tr>
             <tr><td><code>_ga</code> y <code>_ga_*</code></td><td>Google Analytics, solo si aceptas</td><td>Distinguir visitas para medir el uso del sitio</td><td>Hasta 2 años</td></tr>
@@ -3296,6 +3324,7 @@ select.addEventListener("change",()=>loadManufacturer(select.value));query.addEv
 
     publicar_precios_neumaticos()
     publicar_indice_medidas()
+    publicar_precios_taller()
 
     with open(os.path.join(OUTPUT_DIR, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write(xml)
