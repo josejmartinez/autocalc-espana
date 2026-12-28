@@ -8,6 +8,9 @@ import tempfile
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(BASE, "src"))
 
+from datetime import date, timedelta  # noqa: E402
+
+from ofertas import CAMPANAS, bloque_ofertas, hoy_en_espana  # noqa: E402
 from patrocinadores import PATROCINADORES, SECCIONES, activos, bloque_seccion  # noqa: E402
 
 
@@ -49,6 +52,24 @@ def main() -> None:
     for p in PATROCINADORES:
         if p not in activos(config):
             assert f'data-patrocinador="{p.clave}"' not in html, f"{p.nombre} sale sin estar aprobado"
+    # Ofertas: solo dentro de sus fechas, con enlace de afiliado, fecha de fin y aviso.
+    secciones = {o.seccion for c in CAMPANAS for o in c.ofertas}
+    assert secciones <= set(SECCIONES)
+    ids = [o.clave for c in CAMPANAS for o in c.ofertas]
+    assert len(ids) == len(set(ids)), "Claves de oferta repetidas"
+    c = CAMPANAS[0]
+    ultimo = bloque_ofertas("itv", "3126791", c.hasta)
+    assert "hasta el 28 de febrero" in ultimo and 'data-hasta="2027-02-28"' in ultimo
+    assert "awinmid=11552&amp;awinaffid=3126791" in ultimo and 'rel="nofollow sponsored noopener"' in ultimo
+    assert "Enlaces de afiliado" in ultimo and "Hasta −" in ultimo
+    assert bloque_ofertas("itv", "3126791", c.hasta + timedelta(days=1)) == "", "Sale una oferta caducada"
+    assert bloque_ofertas("itv", "3126791", c.desde - timedelta(days=1)) == "", "Sale una oferta que no ha empezado"
+    assert bloque_ofertas("itv", "", date(2027, 1, 1)) == ""
+    for c in CAMPANAS:
+        vigente = c.desde <= hoy_en_espana() <= c.hasta
+        for o in c.ofertas:
+            assert (f'id="oferta-{o.clave}"' in html) == vigente, f"Oferta {o.clave}: no coincide con su fecha"
+
     print(f"OK patrocinadores: {len(PATROCINADORES)} registrados, {len(activos(config))} activos en la web")
 
 
