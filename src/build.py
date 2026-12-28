@@ -27,6 +27,7 @@ from carga_electrica import render_charge_page
 import carburantes
 import boletin
 import calculadoras
+import gasolineras
 import mi_coche
 import recambios
 from guias import GUIAS, bloque_novedades, fechas_guias, publicar_guias, publicar_pagina_texto
@@ -3355,6 +3356,9 @@ def main():
         OUTPUT_DIR, DOMINIO, GOOGLE_SITE_VERIFICATION, script_anuncios=SCRIPT_ADSENSE, anuncio=render_ad_slot("guia")
     ):
         sitemap_urls.append((archivo, url_guia, titulo_guia))
+    sitemap_urls.extend(gasolineras.publicar(
+        OUTPUT_DIR, DOMINIO, GOOGLE_SITE_VERIFICATION, script_anuncios=SCRIPT_ADSENSE, anuncio=render_ad_slot("guia")
+    ))
     sitemap_urls.append(("quienes-somos.html", f"{DOMINIO}/quienes-somos.html", "Quiénes somos: el equipo y la forma de trabajar de AutoCalc España"))
 
     # Las páginas legales aportan transparencia y deben poder descubrirse en buscadores.
@@ -3461,7 +3465,7 @@ select.addEventListener("change",()=>loadManufacturer(select.value));query.addEv
 
     # Solo las guías llevan lastmod: son las únicas con una fecha de contenido apuntada a mano.
     # Poner la del despliegue en las demás diría que cambian cuando no lo hacen.
-    fechas = fechas_guias()
+    fechas = fechas_guias() | gasolineras.fechas()
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     for archivo, full_url, _ in sitemap_urls:
         lastmod = f"\n    <lastmod>{fechas[archivo]}</lastmod>" if archivo in fechas else ""

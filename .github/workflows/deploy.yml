@@ -101,6 +101,9 @@ jobs:
       - name: Comprobar las páginas de cada calculadora
         run: python scripts/test_calculadoras.py
 
+      - name: Comprobar las gasolineras por provincia
+        run: python scripts/test_gasolineras_provincias.py
+
       - name: Validate affiliate disclosures and tracking links
         run: python scripts/test_affiliate_monetization.py
 

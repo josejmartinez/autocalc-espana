@@ -10,7 +10,6 @@ Para añadir una: márcala en la plantilla y apúntala en PAGINAS. El menú y la
 
 from __future__ import annotations
 
-
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -209,8 +208,11 @@ def _consumo(d: Datos) -> str:
 
 
 def _gasolineras(d: Datos) -> str:
+    import gasolineras  # aquí dentro: guias.py y marca.py ya importan este módulo
+
     return (
-        _h2("De dónde salen los precios")
+        gasolineras.bloque_nacional()
+        + _h2("De dónde salen los precios")
         + "<p>Los publica el Ministerio para la Transición Ecológica con lo que declara cada estación, y los renueva cada media hora. Tu navegador los pide en el momento: no son una copia de ayer. "
         "No salen las gasolineras de venta restringida, como cooperativas o flotas.</p>"
         + _h2("Por qué ordenar con tus descuentos")

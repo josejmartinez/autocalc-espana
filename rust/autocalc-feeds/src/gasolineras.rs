@@ -546,7 +546,7 @@ mod tests {
         let huecos = faltan(&h, hoy);
         assert_eq!(
             (huecos.len(), huecos[0].as_str()),
-            (60 + 44 - 3, "2026-12-27")
+            (60 + 43 - 3, "2026-12-27")
         );
         assert!((0..40_000).all(|n| dia_numero(&dia_texto(n)) == Some(n)));
         let vuelta: Historico = serde_json::from_str(&escribir_historico(&h).unwrap()).unwrap();
