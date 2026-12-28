@@ -139,6 +139,20 @@ pub fn direccion(texto: &str) -> String {
         "de", "del", "la", "las", "el", "los", "y", "a", "en", "con", "por", "km", "km.", "s/n",
         "esq.", "i", "da", "do", "dos", "nº",
     ];
+    // «CALLE CONSTITUCION (DE LA), 100» → «CALLE DE LA CONSTITUCION, 100».
+    let mut texto = texto.trim().to_string();
+    if let Some((antes, resto)) = texto.split_once(" (") {
+        if let Some((dentro, cola)) = resto.split_once(')') {
+            let articulos = dentro.split_whitespace().all(|p| {
+                ["de", "del", "la", "las", "el", "los"].contains(&p.to_lowercase().as_str())
+            });
+            if let (true, Some((via, nombre))) =
+                (articulos && !dentro.is_empty(), antes.split_once(' '))
+            {
+                texto = format!("{via} {dentro} {nombre}{cola}");
+            }
+        }
+    }
     texto
         .split_whitespace()
         .enumerate()
@@ -519,6 +533,14 @@ mod tests {
         assert_eq!(municipio("Madrid"), "Madrid");
         assert_eq!(direccion("CALLE DE LA MAR, S/N"), "Calle de la Mar, s/n");
         assert_eq!(direccion("CARRETERA A-4 KM. 47"), "Carretera A-4 km. 47");
+        assert_eq!(
+            direccion("CALLE CONSTITUCION (DE LA), 100"),
+            "Calle de la Constitucion, 100"
+        );
+        assert_eq!(
+            direccion("CALLE MAYOR (ESQUINA), 1"),
+            "Calle Mayor (Esquina), 1"
+        );
         assert_eq!(marca("CEPSA-MOEVE"), Some("Moeve y Cepsa"));
         assert_eq!(marca("BPX"), None);
     }

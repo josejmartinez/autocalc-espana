@@ -27,7 +27,7 @@ PRINCIPALES = (("gasolina95", "Gasolina 95", "gasolina 95"), ("diesel", "Diésel
 OTROS = (("gasolina98", "Gasolina 98"), ("dieselplus", "Diésel prémium"), ("dieselrenovable", "Diésel renovable"), ("glp", "GLP"))
 COLOR = {"gasolina95": "#0284c7", "diesel": "#b45309"}
 DEPOSITO = 50
-# Sin IVA y con otro impuesto a los carburantes: sus precios no se comparan sin más con el resto.
+# Sin IVA y con otros impuestos a los carburantes: sus precios no se comparan sin más con el resto.
 APARTE = {"35": "Canarias", "38": "Canarias", "51": "Ceuta", "52": "Melilla"}
 
 # Mapa de mosaico: código, letras de la antigua matrícula, columna y fila.
@@ -287,7 +287,7 @@ def _comparacion(zona: dict, espana: dict, nombre: str, puesto: int | None, codi
     if puesto:
         s += f" Entre las 48 provincias de la península y Baleares, es la {puesto}.ª más barata en gasolina 95." if puesto > 1 else " Es la provincia más barata de la península y Baleares en gasolina 95."
     if codigo in APARTE:
-        s += f" En {APARTE[codigo]} los carburantes pagan menos impuestos, y por eso la diferencia es tan grande."
+        s += f" En {APARTE[codigo]} los carburantes llevan otros impuestos, así que el precio no se compara sin más con el de la península."
     municipios = [m for m in zona["municipios"] if "gasolina95" in m["medias"]]
     if len(municipios) >= 4:
         barato, caro = min(municipios, key=lambda m: m["medias"]["gasolina95"]), max(municipios, key=lambda m: m["medias"]["gasolina95"])
@@ -376,7 +376,7 @@ def bloque_nacional() -> str:
     return (
         f"<style>{ESTILO}</style>"
         f'<h2 id="mapa" class="text-base font-bold text-slate-900 mt-6">Precio de la gasolina por provincia</h2>'
-        f"<p>Media de España: {' y '.join(cambios)}. Sin contar Canarias, Ceuta y Melilla, que pagan menos impuestos, la gasolina más barata está en "
+        f"<p>Media de España: {' y '.join(cambios)}. Sin contar Canarias, Ceuta y Melilla, que tienen otros impuestos, la gasolina más barata está en "
         f'<a class="underline" href="{ruta(barata)}">{escape(NOMBRES[barata])}</a> ({media(barata)} €) y la más cara, en <a class="underline" href="{ruta(cara)}">{escape(NOMBRES[cara])}</a> ({media(cara)} €).</p>'
         + mosaico(resumen)
         + f'<p class="text-xs text-slate-500">Gasolina 95, media de cada provincia el {_cuando(resumen["fecha"])}. Pulsa una para ver sus gasolineras más baratas, sus municipios y sus marcas.</p>'
