@@ -9,6 +9,8 @@
 //! El crate no descarga nada ni conoce claves de API: el workflow descarga los ficheros
 //! y se los pasa al binario.
 
+pub mod gasolineras;
+
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
 use std::fs::File;
