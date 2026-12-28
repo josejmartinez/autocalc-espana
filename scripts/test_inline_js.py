@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "public"
 SCRIPT_RE = re.compile(r"<script\b([^>]*)>(.*?)</script\s*>", re.IGNORECASE | re.DOTALL)
 SRC_RE = re.compile(r"\bsrc\s*=", re.IGNORECASE)
-TYPE_JSON_RE = re.compile(r"""type\s*=\s*["']application/ld\+json["']""", re.IGNORECASE)
+TYPE_JSON_RE = re.compile(r"""type\s*=\s*["']application/(?:ld\+)?json["']""", re.IGNORECASE)
 
 
 def main() -> int:
