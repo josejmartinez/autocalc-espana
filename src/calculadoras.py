@@ -15,6 +15,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from html import escape
 
+import itp
+
 
 @dataclass(frozen=True)
 class Pagina:
@@ -222,6 +224,10 @@ def _gasolineras(d: Datos) -> str:
         + f"<p>Ahorrar 5 céntimos en 50 litros son 2,50 €. Con un coche que gasta 6 L/100 km y la gasolina a {_n(d.gasolina, 2)} €, cada kilómetro de desvío cuesta unos {_n(6 / 100 * d.gasolina * 100, 0)} céntimos de combustible: "
         f"a partir de unos {_n(2.5 / (0.06 * d.gasolina) / 2, 0)} km de ida ya no ganas nada.</p>"
     )
+
+
+def _itp(d: Datos) -> str:
+    return itp.texto(_tabla, _h2, _lista)
 
 
 def _motor(d: Datos) -> str:
@@ -462,6 +468,15 @@ PAGINAS: tuple[Pagina, ...] = (
             ("¿Dónde pago el impuesto de circulación?", "En el ayuntamiento donde esté domiciliado el vehículo según el permiso de circulación, una vez al año."),
         ),
         ("caballos-fiscales", "vehiculos-historicos"),
+    ),
+    Pagina(
+        "itp", "calculadora-itp-coche-segunda-mano.html", "dgt", (), "Matrícula e impuestos", "€", "Impuesto de un usado (ITP)",
+        "Calculadora de ITP y valor venal de un coche usado, 2026",
+        "Cuánto se paga de impuesto de transmisiones (ITP) al comprar un coche de segunda mano en tu comunidad, y su valor fiscal según las tablas de Hacienda.",
+        "Calculadora de ITP y valor fiscal de un coche usado",
+        "El impuesto que paga quien compra a un particular, con el valor de las tablas de Hacienda y las reglas de tu comunidad.",
+        "Lo que pagas al comprar a un particular", _itp, itp.PREGUNTAS,
+        ("ano-matricula-coche", "vehiculos-historicos"),
     ),
     Pagina(
         "obd", "codigos-averia-obd2.html", "preitv", ("obd",), "Averías y recambios", "⚠", "Códigos OBD2",
