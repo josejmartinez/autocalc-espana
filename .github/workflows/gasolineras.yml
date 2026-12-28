@@ -31,7 +31,10 @@ jobs:
   gasolineras:
     runs-on: ubuntu-latest
     steps:
+      # La última versión de la rama, no la de cuando se pidió: puede haber esperado a otra tarea.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:

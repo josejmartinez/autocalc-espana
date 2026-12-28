@@ -153,8 +153,13 @@ pub fn direccion(texto: &str) -> String {
             }
         }
     }
-    texto
-        .split_whitespace()
+    // «AVENIDA AVENIDA DE LAS MORCILLERAS»: el tipo de vía llega a veces repetido.
+    let mut palabras: Vec<&str> = texto.split_whitespace().collect();
+    if palabras.len() > 2 && palabras[0].eq_ignore_ascii_case(palabras[1]) {
+        palabras.remove(0);
+    }
+    palabras
+        .into_iter()
         .enumerate()
         .map(|(i, palabra)| {
             let baja = palabra.to_lowercase();
@@ -536,6 +541,10 @@ mod tests {
         assert_eq!(
             direccion("CALLE CONSTITUCION (DE LA), 100"),
             "Calle de la Constitucion, 100"
+        );
+        assert_eq!(
+            direccion("AVENIDA AVENIDA DEL SUR, 1"),
+            "Avenida del Sur, 1"
         );
         assert_eq!(
             direccion("CALLE MAYOR (ESQUINA), 1"),
