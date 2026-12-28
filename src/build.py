@@ -3365,7 +3365,8 @@ def main():
     ):
         sitemap_urls.append((archivo, url_guia, titulo_guia))
     sitemap_urls.extend(precio_neumaticos.publicar(
-        OUTPUT_DIR, DOMINIO, GOOGLE_SITE_VERIFICATION, script_anuncios=SCRIPT_ADSENSE, anuncio=render_ad_slot("guia")
+        OUTPUT_DIR, DOMINIO, GOOGLE_SITE_VERIFICATION, script_anuncios=SCRIPT_ADSENSE, anuncio=render_ad_slot("guia"),
+        aviso=aviso_afiliacion_texto(),
     ))
     sitemap_urls.extend(gasolineras.publicar(
         OUTPUT_DIR, DOMINIO, GOOGLE_SITE_VERIFICATION, script_anuncios=SCRIPT_ADSENSE, anuncio=render_ad_slot("guia")

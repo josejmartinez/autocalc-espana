@@ -61,7 +61,7 @@ def por_llanta(medidas: list[dict]) -> list[tuple[int, float, int]]:
     return [(l, sum(v) / len(v), len(v)) for l, v in sorted(grupos.items()) if len(v) >= 3]
 
 
-def publicar(output_dir: str, dominio: str, verificacion: str = "", script_anuncios: str = "", anuncio: str = "") -> list[tuple[str, str, str]]:
+def publicar(output_dir: str, dominio: str, verificacion: str = "", script_anuncios: str = "", anuncio: str = "", aviso: str = "") -> list[tuple[str, str, str]]:
     fecha, medidas = cargar()
     if len(medidas) < 10:
         return []
@@ -118,6 +118,7 @@ def publicar(output_dir: str, dominio: str, verificacion: str = "", script_anunc
 </ul>
 {boletin.acceso_guias()}
 <p class="fuentes">Fuente: catálogos de Norauto y Neumaticos.es del {fecha_larga(fecha)}, medidas con {MIN_OFERTAS} ofertas o más. Son tiendas con las que tenemos acuerdo de afiliación: si compras desde nuestros enlaces podemos ganar una comisión, sin coste para ti. Puedes citar estos datos enlazando a esta página.</p>
+{aviso}
 </article>
 <style>{ESTILO}</style>
 <script type="application/ld+json">{json.dumps(migas, ensure_ascii=False)}</script>"""
