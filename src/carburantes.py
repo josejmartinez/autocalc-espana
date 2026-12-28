@@ -199,7 +199,7 @@ def nota_precio(campo: str, nombre: str = "") -> str:
 
 
 def enlace_gasolineras() -> str:
-    return ('<p class="mt-2 text-xs text-slate-500"><a class="ac-enlace" href="/?tab=consumo#gasolineras" onclick="return irAGasolineras()">'
+    return ('<p class="mt-2 text-xs text-slate-500"><a class="ac-enlace" href="/gasolineras/" onclick="return irAGasolineras()">'
             "Usa el precio de tu gasolinera, con tus descuentos</a>.</p>")
 
 
@@ -423,12 +423,13 @@ _SCRIPT = r"""
 
         async function actualizarGasolineras(forzar) {
             const caja = document.getElementById('contenedor-gasolineras');
-            if (!caja) return;
             const turno = ++gasTurno;
             const zona = gasZona();
             const pedir = [...new Set([...zona, ...(gas.favorita ? [gas.favorita.provincia] : [])])];
             gasPintarUnidades();
-            if (!zona.length) {
+            if (!caja) {
+                // Página sin la lista: solo hace falta el precio para el cálculo.
+            } else if (!zona.length) {
                 gasPintarMunicipios([]);
                 caja.innerHTML = `<p class="p-4 bg-slate-50 border border-slate-200 rounded-xl">${gas.provincia === 'ES'
                     ? `${escaparHTML(GAS_COMBUSTIBLES[gas.combustible].nombre)} se vende en miles de gasolineras: elige una provincia o pulsa «Cerca de mí». «Toda España» sirve para los que se venden en pocas, como el gas, el hidrógeno o los renovables.`
@@ -438,7 +439,7 @@ _SCRIPT = r"""
             }
             const respuestas = await Promise.allSettled(pedir.map(id => gasPedir(id, forzar === true)));
             if (turno !== gasTurno) return;
-            if (zona.length) gasPintar(zona, respuestas.slice(0, zona.length).some(r => r.status === 'rejected'));
+            if (caja && zona.length) gasPintar(zona, respuestas.slice(0, zona.length).some(r => r.status === 'rejected'));
             gasAplicarPrecios();
             // Lo elegido en las calculadoras que no se vende en la zona: su media de toda España.
             const faltan = gasFaltan(zona);
@@ -522,6 +523,7 @@ _SCRIPT = r"""
 
         function gasPintarMunicipios(todas) {
             const sel = document.getElementById('gas-municipio');
+            if (!sel) return;
             sel.disabled = Boolean(gasPosicion) || !todas.length || gas.provincia === 'ES';
             if (gasPosicion || gas.provincia === 'ES') { sel.innerHTML = `<option value="">${gasPosicion ? 'Cerca de mí' : 'Toda España'}</option>`; return; }
             const municipios = [...new Map(todas.map(e => [e.idMunicipio, e.municipio]))].sort((a, b) => a[1].localeCompare(b[1], 'es'));
@@ -535,7 +537,7 @@ _SCRIPT = r"""
 
         function gasFaltan(zona) {
             const enZona = gasDeZona(zona);
-            return [...new Set(GAS_CAMPOS.map(([, de]) => gasElegido(de)))]
+            return [...new Set(GAS_CAMPOS.filter(([id]) => hay(id)).map(([, de]) => gasElegido(de)))]
                 .filter(c => GAS_COMBUSTIBLES[c]?.producto && !enZona.some(e => e.precios[c])).map(c => 'ES-' + c);
         }
 
@@ -581,7 +583,7 @@ _SCRIPT = r"""
         function gasPintarUnidades() {
             const de = { surtidor: gasUnidad(gas.combustible), viaje: gasUnidad(gas.viaje), a: gasUnidad(gasElegido('comb-a')), b: gasUnidad(gasElegido('comb-b')) };
             const cantidad = document.getElementById('gas-litros');
-            if (cantidad !== document.activeElement) cantidad.value = gas[gasCantidad()];
+            if (cantidad && cantidad !== document.activeElement) cantidad.value = gas[gasCantidad()];
             document.querySelectorAll('[data-unidad]').forEach(n => { n.textContent = de[n.dataset.unidad]; });
             document.querySelectorAll('[data-unidad-larga]').forEach(n => { n.textContent = GAS_UNIDADES[de[n.dataset.unidadLarga]][0]; });
         }
@@ -591,17 +593,18 @@ _SCRIPT = r"""
             const consumo = mcConsumo(gas.viaje);
             for (const [id, valor] of [['litros-100', consumo], ['real-litros', consumo * 7.4]]) {
                 const campo = document.getElementById(id);
-                const tuyo = campo.dataset.tocado || (id === 'real-litros' && document.getElementById('real-km').dataset.tocado);
+                if (!campo) continue;
+                const tuyo = campo.dataset.tocado || (id === 'real-litros' && document.getElementById('real-km')?.dataset.tocado);
                 if (consumo && !tuyo) campo.value = Number(valor.toFixed(1));
             }
         }
 
         function elegirCombustibleViaje() {
-            gas.viaje = document.getElementById('comb-viaje').value;
+            if (hay('comb-viaje')) gas.viaje = document.getElementById('comb-viaje').value;
             gasEjemploViaje();
             if (GAS_COMBUSTIBLES[gas.viaje]) {
                 gas.combustible = gas.viaje;
-                document.getElementById('gas-combustible').value = gas.viaje;
+                if (hay('gas-combustible')) document.getElementById('gas-combustible').value = gas.viaje;
             }
             gasSoltar(['precio-litro', 'real-precio']);
             gasGuardar();
@@ -651,8 +654,9 @@ _SCRIPT = r"""
             gas.combustible = document.getElementById('gas-combustible').value;
             const enViaje = document.getElementById('comb-viaje');
             // AdBlue y gasóleo B se buscan, pero no mueven el coche del viaje.
-            if ([...enViaje.options].some(o => o.value === gas.combustible)) {
-                enViaje.value = gas.viaje = gas.combustible;
+            if (GAS_CONSUMOS[gas.combustible]) {
+                gas.viaje = gas.combustible;
+                if (enViaje) enViaje.value = gas.viaje;
                 gasEjemploViaje();
                 gasSoltar(['precio-litro', 'real-precio']);
             }
@@ -745,7 +749,7 @@ _SCRIPT = r"""
             }).filter(gasDescuentoValido);
         }
         async function copiarDescuentos() {
-            const enlace = `${location.origin}/?tab=consumo#${new URLSearchParams({ descuentos: gasDescuentosATexto() })}`;
+            const enlace = `${location.origin}/gasolineras/#${new URLSearchParams({ descuentos: gasDescuentosATexto() })}`;
             try {
                 await navigator.clipboard.writeText(enlace);
                 gasAvisoDescuento('Enlace copiado. Ábrelo en el otro dispositivo y se cargarán solos.');
@@ -761,6 +765,7 @@ _SCRIPT = r"""
         }
 
         function irAGasolineras() {
+            if (!hay('gasolineras')) return true;
             cambiarTab('consumo');
             document.getElementById('gasolineras').scrollIntoView();
             return false;
@@ -770,15 +775,18 @@ _SCRIPT = r"""
         function iniciarGasolineras() {
             if (gasIniciada) return;
             gasIniciada = true;
-            document.getElementById('gas-provincia').value = gas.provincia;
-            document.getElementById('gas-combustible').value = gas.combustible;
-            document.getElementById('gas-abiertas').checked = gas.abiertas;
-            document.getElementById('comb-viaje').value = gas.viaje;
+            const listado = hay('gasolineras');
+            if (listado) {
+                document.getElementById('gas-provincia').value = gas.provincia;
+                document.getElementById('gas-combustible').value = gas.combustible;
+                document.getElementById('gas-abiertas').checked = gas.abiertas;
+            }
+            if (hay('comb-viaje')) document.getElementById('comb-viaje').value = gas.viaje;
             if (gas.viaje !== 'gasolina95' || miCoche.consumo) gasEjemploViaje();
             ['precio-litro', 'real-precio', 'prec-a', 'prec-b', 'cons-a', 'cons-b', 'litros-100', 'real-litros', 'real-km'].forEach(id => {
-                document.getElementById(id).addEventListener('input', e => { e.target.dataset.tocado = '1'; });
+                document.getElementById(id)?.addEventListener('input', e => { e.target.dataset.tocado = '1'; });
             });
-            document.getElementById('contenedor-gasolineras').addEventListener('click', e => {
+            document.getElementById('contenedor-gasolineras')?.addEventListener('click', e => {
                 const usar = e.target.closest('[data-gas-usar]');
                 if (usar) gasUsar(usar.dataset.gasUsar);
                 else if (e.target.closest('[data-gas-espana]')) {
@@ -787,7 +795,7 @@ _SCRIPT = r"""
                 }
                 else if (e.target.closest('[data-gas-mas]')) { gasVisibles += 20; actualizarGasolineras(); }
             });
-            document.getElementById('desc-lista').addEventListener('click', e => {
+            document.getElementById('desc-lista')?.addEventListener('click', e => {
                 const quitar = e.target.closest('[data-gas-quitar]');
                 if (!quitar) return;
                 gas.descuentos.splice(Number(quitar.dataset.gasQuitar), 1);
@@ -802,9 +810,11 @@ _SCRIPT = r"""
             };
             document.addEventListener('visibilitychange', refrescar);
             setInterval(refrescar, 60000);
-            pintarDescuentos();
-            gasLeerEnlace();
-            window.addEventListener('hashchange', gasLeerEnlace);
+            if (listado) {
+                pintarDescuentos();
+                gasLeerEnlace();
+                window.addEventListener('hashchange', gasLeerEnlace);
+            }
             actualizarGasolineras();
         }
 """

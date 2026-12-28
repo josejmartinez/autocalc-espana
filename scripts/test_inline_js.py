@@ -20,7 +20,7 @@ def main() -> int:
     if not node:
         raise RuntimeError("Node.js no está disponible para verificar la sintaxis del JavaScript generado.")
 
-    pages = sorted(PUBLIC.glob("*.html"))
+    pages = sorted(PUBLIC.rglob("*.html"))
     if not pages:
         raise AssertionError("No hay páginas HTML generadas.")
 
@@ -32,7 +32,7 @@ def main() -> int:
             for index, (attrs, code) in enumerate(SCRIPT_RE.findall(html)):
                 if not code.strip() or SRC_RE.search(attrs) or TYPE_JSON_RE.search(attrs):
                     continue
-                script_path = temp_dir / f"{page.stem}-{index}.js"
+                script_path = temp_dir / f"{checked}.js"
                 script_path.write_text(code, encoding="utf-8")
                 result = subprocess.run(
                     [node, "--check", str(script_path)],
@@ -47,6 +47,8 @@ def main() -> int:
                     )
                 checked += 1
 
+    for fichero in PUBLIC.glob("app/*.js"):
+        subprocess.run([node, "--check", str(fichero)], check=True)
     print(f"[OK] Sintaxis JavaScript válida en {checked} scripts inline de {len(pages)} páginas.")
     return 0
 

@@ -98,6 +98,9 @@ jobs:
       - name: Validate generated JavaScript syntax
         run: python scripts/test_inline_js.py
 
+      - name: Comprobar las páginas de cada calculadora
+        run: python scripts/test_calculadoras.py
+
       - name: Validate affiliate disclosures and tracking links
         run: python scripts/test_affiliate_monetization.py
 
@@ -138,6 +141,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           import json
+          import re
           import sys
 
           output = Path("public")
@@ -171,6 +175,10 @@ jobs:
               # Las páginas informativas no cargan analítica y no necesitan el aviso de consentimiento.
               if "gtag" not in html and "page_view" not in html:
                   continue
+              # Las páginas de una calculadora llevan el JavaScript en un fichero común.
+              comun = re.search(r'src="/(app/[^"]+)"', html)
+              if comun:
+                  html += (output / comun[1]).read_text(encoding="utf-8")
               for marker in ("autocalc_privacidad_v2", "Rechazar analítica", "Aceptar analítica", "Configurar cookies"):
                   if marker not in html:
                       print(f"Falta el control de privacidad {marker!r} en {page}")

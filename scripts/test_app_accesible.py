@@ -41,7 +41,7 @@ def comprobar_instalable() -> None:
 def comprobar_paginas() -> None:
     for nombre in ("index.html", "carga-vehiculo-electrico.html", "guias/index.html", "guias/caballos-fiscales.html", *LEGALES):
         html = leer(nombre)
-        for marca in ('rel="manifest"', 'property="og:image" content="https://', 'id="btn-compartir"', 'class="ac-tira no-print"'):
+        for marca in ('rel="manifest"', 'property="og:image" content="https://', 'id="btn-compartir"', '<nav class="ac-tira '):
             assert marca in html, f"{nombre}: falta {marca}"
         sin_foco = re.findall(r'<div class="[^"]*(?:overflow-x-auto|table-wrap)[^"]*"(?![^>]*tabindex)[^>]*>', html)
         assert not sin_foco, f"{nombre}: tabla sin acceso por teclado {sin_foco[:1]}"

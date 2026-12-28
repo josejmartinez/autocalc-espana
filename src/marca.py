@@ -8,6 +8,8 @@ en cualquier navegador aunque no tenga esa tipografía.
 import os
 import shutil
 
+import calculadoras
+
 AZUL_CIELO = "#0ea5e9"
 TINTA = "#202a31"
 
@@ -146,7 +148,7 @@ def publicar_app(output_dir: str) -> None:
             for lado in (192, 512) for uso in ("any", "maskable")
         ],
         "shortcuts": [
-            {"name": texto, "url": f"/?tab={clave}#sec-{clave}"} for clave, texto, _ in CALCULADORAS[:4]
+            {"name": p.menu, "url": p.ruta} for p in calculadoras.PAGINAS if p.clave in ("equivalencia", "gasolineras", "matricula", "obd")
         ],
     }
     with open(os.path.join(output_dir, "manifest.webmanifest"), "w", encoding="utf-8") as f:
@@ -218,8 +220,7 @@ GRUPOS_EXTRA = (
 def menu_lateral(pagina: str = "") -> str:
     """HTML del menú lateral. `pagina` es el archivo actual (para marcarlo activo).
 
-    Las calculadoras enlazan a `/?tab=…#sec-…`; en la propia calculadora el script
-    del menú cambia de pestaña sin recargar.
+    Las calculadoras van plegadas por tema, cada una con enlace a su página (src/calculadoras.py).
     """
     from html import escape
 
@@ -229,11 +230,19 @@ def menu_lateral(pagina: str = "") -> str:
         '<aside id="ac-menu" class="ac-menu no-print" aria-label="Menú de AutoCalc">',
         '  <details class="ac-grupo" open><summary>Calculadoras</summary>',
     ]
-    for clave, texto, icono in CALCULADORAS:
+    for grupo, paginas in calculadoras.grupos():
+        abierto = " open" if any(p.archivo == pagina for p in paginas) else ""
         filas.append(
-            f'    <a id="tab-{clave}" class="ac-nav" data-tab="{clave}" href="/?tab={clave}#sec-{clave}">'
-            f'<span class="ac-icono" aria-hidden="true">{icono}</span><span class="ac-texto">{escape(texto)}</span></a>'
+            f'    <details class="ac-tema" name="ac-calc"{abierto}><summary>{escape(grupo)}'
+            f' <span class="ac-cuenta">{len(paginas)}</span></summary>'
         )
+        for p in paginas:
+            actual = ' aria-current="page"' if p.archivo == pagina else ""
+            filas.append(
+                f'    <a class="ac-nav" href="{p.ruta}"{actual}><span class="ac-icono" aria-hidden="true">{p.icono}</span>'
+                f'<span class="ac-texto">{escape(p.menu)}</span></a>'
+            )
+        filas.append("    </details>")
     if boletin.direccion():
         filas.append(
             '    <a class="ac-nav" href="/#boletin"><span class="ac-icono" aria-hidden="true">✉</span>'
@@ -273,15 +282,26 @@ def menu_lateral(pagina: str = "") -> str:
     return "\n".join(filas)
 
 
-def tira_calculadoras() -> str:
-    """Accesos a las seis calculadoras bajo la cabecera, solo en el móvil: allí el menú va escondido."""
+def tira_calculadoras(pagina: str = "") -> str:
+    """Accesos rápidos bajo la cabecera.
+
+    En la portada son las pestañas de las seis calculadoras y se ven siempre. En las demás páginas son
+    enlaces a la página de cada calculadora, y solo salen en el móvil: allí el menú va escondido.
+    """
     from html import escape
 
+    if pagina != "index.html":
+        enlaces = "".join(
+            f'<a href="{p.ruta}"' + (' aria-current="page"' if p.archivo == pagina else "")
+            + f'><span aria-hidden="true">{p.icono}</span> {escape(p.menu)}</a>'
+            for p in calculadoras.PAGINAS
+        )
+        return f'<nav class="ac-tira no-print" aria-label="Calculadoras">{enlaces}</nav>'
     enlaces = "".join(
-        f'<a data-tab="{clave}" href="/?tab={clave}#sec-{clave}"><span aria-hidden="true">{icono}</span> {escape(texto)}</a>'
+        f'<a id="tab-{clave}" data-tab="{clave}" href="/?tab={clave}#sec-{clave}"><span aria-hidden="true">{icono}</span> {escape(texto)}</a>'
         for clave, texto, icono in TIRA
     )
-    return f'<nav class="ac-tira no-print" aria-label="Calculadoras">{enlaces}</nav>'
+    return f'<nav class="ac-tira ac-pestanas no-print" aria-label="Calculadoras">{enlaces}</nav>'
 
 
 TIRA = (
@@ -349,6 +369,9 @@ font-size:13px;font-weight:700;line-height:1.2;text-decoration:none}
 .ac-instalar[hidden]{display:none}.ac-shell.recogido .ac-instalar{display:none}
 .ac-instalar:not([hidden])+.ac-menu-pie{margin-top:0}
 .ac-tira{display:none}
+@media (min-width:901px){.ac-pestanas{display:flex;gap:6px;padding:8px clamp(10px,2vw,22px);background:#e7e5dc;border-bottom:2px solid var(--ac-tinta)}
+.ac-pestanas a{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 13px;border:1px solid #b7b4aa;background:var(--ac-blanco);color:var(--ac-tinta);font-size:13px;font-weight:700;text-decoration:none}
+.ac-pestanas a:hover{border-color:var(--ac-tinta)}.ac-pestanas a[aria-current="page"]{background:var(--ac-tinta);border-color:var(--ac-tinta);color:#fff}}
 .ac-menu-pie{margin-top:auto;padding:12px 8px 0;border-top:1px solid #b7b4aa;font-size:11px;line-height:1.4;color:var(--ac-gris)}
 .ac-shell.recogido .ac-menu{padding:12px 6px}
 .ac-shell.recogido .ac-texto,.ac-shell.recogido .ac-menu-pie,.ac-shell.recogido .ac-grupo>summary{display:none}
@@ -428,6 +451,8 @@ SCRIPT_MENU = """
       cerrarMovil();
     });
   });
+  var actual=document.querySelector('.ac-tira a[aria-current="page"]');
+  if(actual)actual.parentNode.scrollLeft=Math.max(0,actual.offsetLeft-actual.parentNode.offsetLeft-12);
   document.querySelectorAll('.ac-nav[href="/#boletin"]').forEach(function(a){a.addEventListener('click',cerrarMovil);});
   sync();
   // Compartir: el menú del móvil si existe; si no, se copia el enlace.

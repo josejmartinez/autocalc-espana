@@ -222,7 +222,7 @@ GUIAS: tuple[Guia, ...] = (
             "neumático nuevo sea equivalente al que figura en la ficha técnica. Aquí tienes las condiciones, "
             "cómo se calcula el diámetro y cuándo hace falta legalizar el cambio como reforma."
         ),
-        calculadora=("Calcular la equivalencia de mis neumáticos", "/?tab=itv#sec-itv"),
+        calculadora=("Calcular la equivalencia de mis neumáticos", "/calculadora-equivalencia-neumaticos.html"),
         cuerpo=f"""
 <h2>Qué se considera un neumático equivalente</h2>
 <p>La referencia es siempre la medida que aparece en la ficha técnica (tarjeta ITV) o en el certificado de conformidad del vehículo. El Reglamento General de Vehículos admite montar otra medida sin tramitar una reforma cuando el nuevo neumático cumple a la vez tres condiciones:</p>
@@ -275,7 +275,7 @@ GUIAS: tuple[Guia, ...] = (
             "Los caballos fiscales aparecen en la ficha técnica y deciden cuánto pagas de impuesto de "
             "circulación, pero no miden la fuerza del motor. Te explicamos de dónde salen y cómo calcularlos."
         ),
-        calculadora=("Calcular los caballos fiscales de un coche", "/?tab=dgt#sec-dgt"),
+        calculadora=("Calcular los caballos fiscales de un coche", "/calculadora-caballos-fiscales.html"),
         cuerpo="""
 <h2>Qué son los caballos fiscales</h2>
 <p>La potencia fiscal, expresada en caballos de vapor fiscales (CVF), es un valor de cálculo que fija el Anexo V del Reglamento General de Vehículos (Real Decreto 2822/1998). No es la potencia real en kW o CV que da el motor: es una cifra pensada para clasificar los vehículos a efectos de impuestos. Figura en la ficha técnica con el nombre de potencia fiscal.</p>
@@ -320,7 +320,7 @@ GUIAS: tuple[Guia, ...] = (
             "El coste en combustible de un viaje se calcula con tres datos: kilómetros, consumo y precio del "
             "litro. El que más se suele equivocar es el consumo; aquí te explicamos cómo medir el tuyo."
         ),
-        calculadora=("Calcular el coste de mi viaje", "/?tab=consumo#sec-consumo"),
+        calculadora=("Calcular el coste de mi viaje", "/calculadora-coste-viaje.html"),
         cuerpo="""
 <h2>La fórmula</h2>
 <p class="formula">Litros = kilómetros × consumo (l/100 km) ÷ 100</p>
@@ -368,7 +368,7 @@ GUIAS: tuple[Guia, ...] = (
             "No hay un motor mejor para todo el mundo. Lo que decide es cuántos kilómetros haces, por dónde "
             "y cuánto más cuesta el coche al comprarlo. Así puedes calcular cuándo se recupera la diferencia."
         ),
-        calculadora=("Comparar diésel, híbrido y GLP con mis datos", "/?tab=amortizacion#sec-amortizacion"),
+        calculadora=("Comparar diésel, híbrido y GLP con mis datos", "/comparador-gasolina-diesel-hibrido-electrico.html"),
         cuerpo="""
 <h2>Lo que más pesa en la decisión</h2>
 <ul class="check">
@@ -421,7 +421,7 @@ GUIAS: tuple[Guia, ...] = (
             "minutos y solo emite agua, pero en España choca con un problema muy concreto: casi no hay "
             "dónde repostar. Repasamos la tecnología, las ayudas y lo que está haciendo la industria."
         ),
-        calculadora=("Comparar el coste por kilómetro de cada motor", "/?tab=amortizacion#sec-amortizacion"),
+        calculadora=("Comparar el coste por kilómetro de cada motor", "/comparador-gasolina-diesel-hibrido-electrico.html"),
         cuerpo="""
 <h2>Cómo funciona</h2>
 <p>Un coche de hidrógeno de pila de combustible (en inglés, FCEV) lleva depósitos de hidrógeno a alta presión y una pila que combina ese hidrógeno con el oxígeno del aire. La reacción produce electricidad, que mueve un motor eléctrico, y agua, que es lo único que sale por el escape. Lleva además una batería pequeña que guarda la energía de las frenadas.</p>
@@ -478,7 +478,7 @@ GUIAS: tuple[Guia, ...] = (
             "mismo depósito que los de siempre. Te explicamos de dónde salen, qué ventajas tienen y qué papel "
             "les da Europa en el futuro del motor de combustión."
         ),
-        calculadora=("Calcular cuánto me cuesta un viaje", "/?tab=consumo#sec-consumo"),
+        calculadora=("Calcular cuánto me cuesta un viaje", "/calculadora-coste-viaje.html"),
         cuerpo="""
 <h2>Tipos de combustibles renovables</h2>
 <ul class="check">
@@ -533,7 +533,7 @@ GUIAS: tuple[Guia, ...] = (
             "y cambia la ITV de los coches y motos clásicos. Te explicamos quién puede pasar su vehículo a "
             "histórico, qué ventajas tiene y qué limitaciones de uso implica."
         ),
-        calculadora=("Consultar la antigüedad de una matrícula", "/?tab=dgt#sec-dgt"),
+        calculadora=("Consultar la antigüedad de una matrícula", "/calculadora-fecha-matricula.html"),
         cuerpo="""
 <h2>La norma</h2>
 <p>El Reglamento de Vehículos Históricos aprobado por el Real Decreto 892/2024 está en vigor desde el 1 de octubre de 2024 y sustituye al de 1995. Reconoce estos vehículos como parte del patrimonio, simplifica su clasificación y fija cómo pueden circular.</p>
@@ -613,7 +613,7 @@ GUIAS: tuple[Guia, ...] = (
             "en el depósito, porque un juez lo decomisa o porque su titular muere sin herederos. Te explicamos "
             "qué dice la ley en cada caso, qué hace después la Administración y cómo se compran estos vehículos."
         ),
-        calculadora=("Comparar una pieza de desguace con una nueva", "/?tab=desguace#sec-desguace"),
+        calculadora=("Comparar una pieza de desguace con una nueva", "/pieza-desguace-o-nueva.html"),
         cuerpo="""
 <h2>Las cuatro vías</h2>
 <div class="table-wrap"><table>
@@ -685,7 +685,7 @@ GUIAS: tuple[Guia, ...] = (
             "estimar cuándo se asignó la placa. Aquí tienes la tabla año por año y los casos en los que esa "
             "estimación no sirve."
         ),
-        calculadora=("Calcular la fecha de mi matrícula", "/?tab=dgt#sec-dgt"),
+        calculadora=("Calcular la fecha de mi matrícula", "/calculadora-fecha-matricula.html"),
         fuentes=(
             "Reglamento General de Vehículos (Real Decreto 2822/1998), anexo XVIII sobre placas de matrícula, y "
             "series de matriculación publicadas; las fechas de la tabla son estimaciones de AutoCalc"
@@ -730,7 +730,7 @@ GUIAS: tuple[Guia, ...] = (
             "para las medidas más montadas en España, las alternativas cuyo diámetro se separa menos de un "
             "1,5 %, la mitad del margen que se admite."
         ),
-        calculadora=("Comprobar mi medida en la calculadora", "/?tab=itv#sec-itv"),
+        calculadora=("Comprobar mi medida en la calculadora", "/calculadora-equivalencia-neumaticos.html"),
         cuerpo=f"""
 <h2>Cómo leer la tabla</h2>
 <p>Para cada medida de la ficha técnica calculamos su diámetro exterior (llanta más dos veces la altura del flanco) y buscamos medidas con anchos cercanos, perfiles habituales y llantas de una pulgada menos, igual o una más. Solo mostramos las que se separan <strong>menos de un 1,5 %</strong>: dejan margen frente al límite del ±3 % y el velocímetro apenas varía.</p>
@@ -763,7 +763,7 @@ GUIAS: tuple[Guia, ...] = (
             "coche cumple ciertas normas de emisiones, permite pasar de la etiqueta C a la ECO. Pero no vale "
             "cualquier coche ni cualquier taller, y la inversión solo se recupera con kilómetros."
         ),
-        calculadora=("Calcular si me compensa el GLP", "/?tab=amortizacion#sec-amortizacion"),
+        calculadora=("Calcular si me compensa el GLP", "/comparador-gasolina-diesel-hibrido-electrico.html"),
         fuentes=(
             "Reglamento CEPE/ONU n.º 115 (sistemas de adaptación a GLP y GNC), Reglamentos CEPE/ONU n.º 67 y "
             "n.º 110 (componentes), Manual de Reformas de Vehículos del Ministerio de Industria y clasificación "
@@ -808,7 +808,7 @@ GUIAS: tuple[Guia, ...] = (
 <tr><td>Diésel Euro 6 (etiqueta C)</td><td>Puede pasar a ECO</td></tr>
 <tr><td>Gasolina anterior a Euro 4 (etiqueta B o sin etiqueta)</td><td>Se puede transformar, pero no gana la etiqueta ECO</td></tr>
 </table></div>
-<p>La etiqueta se consulta por matrícula en la web de la DGT una vez anotada la reforma. Si el motivo de la transformación es entrar en una zona de bajas emisiones, comprueba primero que tu coche cumple la norma Euro necesaria: lo verás en la ficha técnica o en el certificado de conformidad. Lo explicamos en la calculadora de <a href="/?tab=dgt#sec-dgt">matrículas, CVF y DGT</a>.</p>
+<p>La etiqueta se consulta por matrícula en la web de la DGT una vez anotada la reforma. Si el motivo de la transformación es entrar en una zona de bajas emisiones, comprueba primero que tu coche cumple la norma Euro necesaria: lo verás en la ficha técnica o en el certificado de conformidad. Lo explicamos en la calculadora de <a href="/calculadora-caballos-fiscales.html">etiqueta y caballos fiscales</a>.</p>
 
 <h2>Cuándo compensa: la cuenta de los kilómetros</h2>
 <p>La transformación se paga una vez; el ahorro llega con cada kilómetro. Para saber cuándo se recupera:</p>
@@ -851,7 +851,7 @@ GUIAS: tuple[Guia, ...] = (
             "anterior la cambiara. Te explicamos dónde encontrarla, qué significa cada número y qué tienes que "
             "respetar al comprar neumáticos nuevos."
         ),
-        calculadora=("Comprobar si otra medida es equivalente", "/?tab=itv#sec-itv"),
+        calculadora=("Comprobar si otra medida es equivalente", "/calculadora-equivalencia-neumaticos.html"),
         fuentes=(
             "Real Decreto 750/2010 y apéndice de la DGT sobre los códigos de la ficha técnica (L.2, dimensiones de los "
             "neumáticos); Real Decreto 920/2017, anexo I, apartado 5.2.3 (neumáticos en la ITV); Reglamento CEPE/ONU "
@@ -914,7 +914,7 @@ GUIAS: tuple[Guia, ...] = (
 </ul>
 
 <h2>¿Y si el coche lleva otra medida?</h2>
-<p>Si acabas de comprar un coche usado y el flanco no coincide con la ficha, no tiene por qué ser ilegal. Compara las dos medidas en la <a href="/?tab=itv#sec-itv">calculadora de equivalencias</a>: si el diámetro se separa menos de un 3 % y los índices son iguales o superiores, puede ser un neumático equivalente. Tienes los requisitos completos en la guía de <a href="/guias/neumaticos-equivalentes-itv.html">neumáticos equivalentes en la ITV</a> y ejemplos ya calculados en la <a href="/guias/tabla-equivalencias-neumaticos.html">tabla de equivalencias</a>.</p>
+<p>Si acabas de comprar un coche usado y el flanco no coincide con la ficha, no tiene por qué ser ilegal. Compara las dos medidas en la <a href="/calculadora-equivalencia-neumaticos.html">calculadora de equivalencias</a>: si el diámetro se separa menos de un 3 % y los índices son iguales o superiores, puede ser un neumático equivalente. Tienes los requisitos completos en la guía de <a href="/guias/neumaticos-equivalentes-itv.html">neumáticos equivalentes en la ITV</a> y ejemplos ya calculados en la <a href="/guias/tabla-equivalencias-neumaticos.html">tabla de equivalencias</a>.</p>
 
 <h2>La presión correcta</h2>
 <p>Usa la de la pegatina o el manual, no la cifra «MAX» del flanco: esa es el límite del neumático, no la recomendada para tu coche. Mídela en frío, al menos una vez al mes y antes de un viaje con carga.</p>
@@ -942,7 +942,7 @@ GUIAS: tuple[Guia, ...] = (
             "ha registrado la centralita antes de ir al taller. El código no te dice qué pieza cambiar, pero sí "
             "por dónde empezar a mirar."
         ),
-        calculadora=("Consultar un código frecuente", "/?tab=preitv#sec-preitv"),
+        calculadora=("Consultar un código frecuente", "/codigos-averia-obd2.html"),
         fuentes=(
             "Directiva 98/69/CE (diagnóstico a bordo en turismos); normas ISO 15031-6 y SAE J2012 (estructura de los "
             "códigos de avería); Real Decreto 920/2017, anexo I, apartado 8.2 (lectura del diagnóstico a bordo en la "
@@ -996,11 +996,11 @@ GUIAS: tuple[Guia, ...] = (
 </table></div>
 
 <h2>El error más caro: cambiar la pieza que nombra el código</h2>
-<p>La centralita detecta un valor fuera de rango, no una pieza rota. Un código de la sonda lambda puede venir de la sonda, de su cableado o de una fuga de escape que altera la lectura. Antes de comprar nada, busca el síntoma, revisa conectores y manguitos, y pide un diagnóstico si no lo ves claro. Mira <a href="/guias/cuanto-cuestan-recambios-coche.html">cuánto cuesta cada recambio</a> y, si al final toca cambiar una pieza cara, compara en la calculadora de <a href="/?tab=desguace#sec-desguace">desguace o recambio nuevo</a>.</p>
+<p>La centralita detecta un valor fuera de rango, no una pieza rota. Un código de la sonda lambda puede venir de la sonda, de su cableado o de una fuga de escape que altera la lectura. Antes de comprar nada, busca el síntoma, revisa conectores y manguitos, y pide un diagnóstico si no lo ves claro. Mira <a href="/guias/cuanto-cuestan-recambios-coche.html">cuánto cuesta cada recambio</a> y, si al final toca cambiar una pieza cara, compara en la calculadora de <a href="/pieza-desguace-o-nueva.html">desguace o recambio nuevo</a>.</p>
 
 <h2>Borrar códigos y pasar la ITV</h2>
 <p>En los turismos <strong>Euro 5 y Euro 6</strong>, la estación también lee el sistema de diagnóstico a bordo. Una avería en el control de emisiones puede suponer un defecto grave y una inspección desfavorable.</p>
-<p>Borrar los códigos la víspera no arregla nada. El fallo vuelve si la causa sigue ahí y, además, el borrado reinicia los autodiagnósticos del coche, que necesitan varios trayectos para completarse; el lector de la estación puede verlo. Lo sensato es reparar, borrar, circular unos días con normalidad y volver a leer. Repasa el resto de puntos en la <a href="/?tab=preitv#sec-preitv">lista pre-ITV</a>.</p>
+<p>Borrar los códigos la víspera no arregla nada. El fallo vuelve si la causa sigue ahí y, además, el borrado reinicia los autodiagnósticos del coche, que necesitan varios trayectos para completarse; el lector de la estación puede verlo. Lo sensato es reparar, borrar, circular unos días con normalidad y volver a leer. Repasa el resto de puntos en la <a href="/revision-pre-itv.html">lista pre-ITV</a>.</p>
 
 <h2>Qué lector necesitas</h2>
 <ul class="check">
@@ -1034,7 +1034,7 @@ GUIAS: tuple[Guia, ...] = (
             "obra. Aquí tienes lo que cuesta cada recambio en una tienda, cuánto sube al montarlo y qué te tiene que "
             "poner por escrito el taller."
         ),
-        calculadora=("Comparar una pieza nueva con una de desguace", "/?tab=desguace#sec-desguace"),
+        calculadora=("Comparar una pieza nueva con una de desguace", "/pieza-desguace-o-nueva.html"),
         fuentes=(
             "Catálogo de AUTODOC España, tratado a diario por AutoCalc; estudio de GiPA para Ganvam sobre el precio de la "
             "mano de obra (junio de 2026); OCU, encuesta de talleres (28 de abril de 2026); Real Decreto 1457/1986, "
@@ -1167,7 +1167,7 @@ GUIAS: tuple[Guia, ...] = (
 <h3>¿Pierdo la garantía del coche si no voy al taller oficial?</h3>
 <p>No por ese motivo. El Reglamento (UE) 461/2010, en vigor hasta mayo de 2028, permite hacer el mantenimiento en un taller independiente si se sigue el plan de la marca y se usan piezas de calidad equivalente. Guarda las facturas. Según la OCU, una revisión cuesta de media 249 € en un taller oficial y unos 200 € en uno multimarca.</p>
 <h3>¿Compensa una pieza de desguace?</h3>
-<p>En faros, retrovisores, puertas o alternadores, muchas veces sí. Compara las dos opciones, con su montaje, en la calculadora de <a href="/?tab=desguace#sec-desguace">desguace o recambio nuevo</a>.</p>
+<p>En faros, retrovisores, puertas o alternadores, muchas veces sí. Compara las dos opciones, con su montaje, en la calculadora de <a href="/pieza-desguace-o-nueva.html">desguace o recambio nuevo</a>.</p>
 """,
     ),
 )
