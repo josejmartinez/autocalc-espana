@@ -382,8 +382,8 @@ def bloque_nacional() -> str:
         + f'<p class="text-xs text-slate-500">Gasolina 95, media de cada provincia el {_cuando(resumen["fecha"])}. Pulsa una para ver sus gasolineras más baratas, sus municipios y sus marcas.</p>'
         + f'<details><summary class="font-bold">Lista de provincias</summary><ul class="gas-lista">{lista}</ul></details>'
         + (f'<h2 id="evolucion" class="text-base font-bold text-slate-900 mt-6">Cómo ha cambiado el precio en un año</h2>{evolucion}<script>{SCRIPT}</script>' if evolucion else "")
-        + f'<h2 id="marcas" class="text-base font-bold text-slate-900 mt-6">Qué marcas son más baratas</h2>{_tabla_grupos(espana["marcas"], "Marca")}'
-        '<p class="text-xs text-slate-500">Precio del panel, sin tarjetas ni descuentos, en toda España.</p>'
+        + f'<h2 id="marcas" class="text-base font-bold text-slate-900 mt-6">Qué marcas son más baratas</h2>{_tabla_grupos(sorted(espana["marcas"], key=lambda m: m["medias"]["gasolina95"]), "Marca")}'
+        '<p class="text-xs text-slate-500">Precio del panel, sin tarjetas ni descuentos, en toda España y de más barata a más cara. Marcas con 40 gasolineras o más.</p>'
         '<h2 id="datos" class="text-base font-bold text-slate-900 mt-6">Datos abiertos</h2>'
         '<p>Puedes usar estas medias en tu web, tu trabajo o tu noticia citando a AutoCalc España y al Ministerio: '
         '<a class="underline" href="/datos/gasolineras.csv">precio de hoy por provincia (CSV)</a> y <a class="underline" href="/datos/gasolineras-historico.csv">evolución del último año (CSV)</a>.</p>'
