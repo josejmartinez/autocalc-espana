@@ -30,6 +30,7 @@ import calculadoras
 import gasolineras
 import itp
 import mi_coche
+import precio_neumaticos
 import recambios
 from guias import GUIAS, bloque_novedades, fechas_guias, publicar_guias, publicar_pagina_texto
 from recambios import AHORRO_MINIMO, TARIFA_INDEPENDIENTE, TARIFA_OFICIAL, datos_piezas, opciones_piezas
@@ -3363,6 +3364,9 @@ def main():
         OUTPUT_DIR, DOMINIO, GOOGLE_SITE_VERIFICATION, script_anuncios=SCRIPT_ADSENSE, anuncio=render_ad_slot("guia")
     ):
         sitemap_urls.append((archivo, url_guia, titulo_guia))
+    sitemap_urls.extend(precio_neumaticos.publicar(
+        OUTPUT_DIR, DOMINIO, GOOGLE_SITE_VERIFICATION, script_anuncios=SCRIPT_ADSENSE, anuncio=render_ad_slot("guia")
+    ))
     sitemap_urls.extend(gasolineras.publicar(
         OUTPUT_DIR, DOMINIO, GOOGLE_SITE_VERIFICATION, script_anuncios=SCRIPT_ADSENSE, anuncio=render_ad_slot("guia")
     ))

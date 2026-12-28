@@ -101,6 +101,9 @@ jobs:
       - name: Comprobar las páginas de cada calculadora
         run: python scripts/test_calculadoras.py
 
+      - name: Comprobar los precios de neumáticos por medida
+        run: python scripts/test_precio_neumaticos.py
+
       - name: Comprobar el impuesto de transmisiones
         run: python scripts/test_itp.py
 

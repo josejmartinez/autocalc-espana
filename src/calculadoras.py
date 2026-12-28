@@ -554,10 +554,28 @@ def recortar(plantilla: str, pagina: Pagina | None) -> str:
     return re.sub(r"(<h2 [^>]*>)\d[A-C]?\. ", r"\1", html)
 
 
-def grupos() -> list[tuple[str, list[Pagina]]]:
-    """Las páginas agrupadas por tema, en el orden de PAGINAS."""
-    salida: dict[str, list[Pagina]] = {}
-    for p in PAGINAS:
+@dataclass(frozen=True)
+class PaginaDatos:
+    """Una página de datos que va en el menú con las calculadoras de su tema."""
+
+    archivo: str
+    grupo: str
+    icono: str
+    menu: str
+    resumen: str
+
+    @property
+    def ruta(self) -> str:
+        return "/" + self.archivo
+
+
+DE_DATOS = (PaginaDatos("precio-neumaticos.html", "Neumáticos", "≡", "Precio por medida", "Lo más barato de cada medida, por tienda"),)
+
+
+def grupos() -> list[tuple[str, list[Pagina | PaginaDatos]]]:
+    """Las páginas agrupadas por tema, en el orden de PAGINAS, y al final las de datos."""
+    salida: dict[str, list[Pagina | PaginaDatos]] = {}
+    for p in (*PAGINAS, *DE_DATOS):
         salida.setdefault(p.grupo, []).append(p)
     return list(salida.items())
 
@@ -577,6 +595,7 @@ def relacionadas(pagina: Pagina, titulos_guias: dict[str, str]) -> str:
     """Guías del tema y calculadoras del mismo grupo: es lo que une las páginas entre sí."""
     enlaces = [(f"/guias/{g}.html", titulos_guias[g]) for g in pagina.guias]
     enlaces += [(p.ruta, p.h1) for p in PAGINAS if p.grupo == pagina.grupo and p is not pagina]
+    enlaces += [(p.ruta, f"{p.menu}: {p.resumen[0].lower()}{p.resumen[1:]}") for p in DE_DATOS if p.grupo == pagina.grupo]
     return _h2("Sigue por aquí") + _lista(*(f'<a class="underline" href="{u}">{escape(t)}</a>' for u, t in enlaces))
 
 
