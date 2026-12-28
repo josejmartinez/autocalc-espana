@@ -2,7 +2,8 @@
 
 Los datos los prepara dos veces al día `.github/workflows/gasolineras.yml` con la lista del Ministerio
 (rust/autocalc-feeds/src/gasolineras.rs). El buscador en directo, con descuentos y horarios, sigue en
-/gasolineras/ (src/carburantes.py). Sin datos, o con datos viejos, estas páginas no se publican.
+/gasolineras/ (src/carburantes.py). Sin datos, estas páginas no se publican. Cada una
+dice la hora de sus precios: si un día falla la descarga, se queda la anterior con su fecha.
 """
 
 import csv
