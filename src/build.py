@@ -28,7 +28,9 @@ import carburantes
 import boletin
 import calculadoras
 import gasolineras
+import itp
 import mi_coche
+import precio_neumaticos
 import recambios
 from guias import GUIAS, bloque_novedades, fechas_guias, publicar_guias, publicar_pagina_texto
 from recambios import AHORRO_MINIMO, TARIFA_INDEPENDIENTE, TARIFA_OFICIAL, datos_piezas, opciones_piezas
@@ -1214,6 +1216,7 @@ __OPCIONES_IEDMT__
                 <p class="mt-3 text-xs leading-relaxed text-slate-500">Orientativo, no una liquidación oficial. La etiqueta DGT no se confirma solo con año y combustible. Consulta el distintivo por matrícula en <a href="https://www.dgt.es/nuestros-servicios/tu-vehiculo/tus-vehiculos/distintivo-ambiental/" target="_blank" rel="noopener noreferrer" class="underline font-semibold">la web oficial de la DGT</a>. El CVF térmico usa la fórmula convencional de cuatro tiempos; para BEV debe introducirse la potencia efectiva oficial homologada (no necesariamente la potencia comercial). Para PHEV no inferimos el CVF con datos parciales. El IEDMT usa tipos generales del territorio elegido y no contempla incrementos autonómicos, epígrafes especiales ni exenciones: confirma el supuesto en la <a href="https://sede.agenciatributaria.gob.es/Sede/vehiculos-embarcaciones/primera-matriculacion-medios-transporte/son-tipos-impuesto-aplicar-caso/tipos-impositivos.html" target="_blank" rel="noopener noreferrer" class="underline font-semibold">Agencia Tributaria</a>. El IVTM final depende de la ordenanza y bonificaciones municipales.</p>
             </div>
             <!--/calc:cvf-->
+            __BLOQUE_ITP__
             __TIENDAS_DGT__
         </section>
 
@@ -2476,6 +2479,7 @@ __SCRIPT_MI_COCHE__
         }
 
         // 4B. Caballos fiscales (fórmula del Anexo V del RGV) + orientación DGT + impuestos.
+__SCRIPT_ITP__
         function calcularDGT() {
             const elMotor = document.getElementById('dgt-motor');
             if (!elMotor) return;
@@ -2735,6 +2739,7 @@ __SCRIPT_MI_COCHE__
             calcularAmortizacion();
             calcularMatricula();
             calcularDGT();
+            calcularITP();
             mostrarFalloOBD();
             evaluarChecklist();
             cargarPieza();
@@ -2932,6 +2937,8 @@ def render_page(
             if pagina else ""
         ),
         "__INDICE_CALCULADORAS__": "" if pagina else calculadoras.lista_portada(),
+        # Solo en su página: la portada enlaza a ella, pero no carga con otra calculadora más.
+        "__BLOQUE_ITP__": itp.bloque() if pagina and pagina.clave == "itp" else "",
         "__PAGINA_UNICA__": "true" if pagina else "false",
         "__SITE_NAME__": SITE_NAME,
         "__HOJA_ESTILOS__": enlace_estilos(),
@@ -2973,6 +2980,7 @@ def render_page(
         ),
         "__IEDMT_TIPO_ALTO_JSON__": json.dumps({clave: tipo for clave, _, tipo in IEDMT_TIPO_ALTO_AUTONOMICO}),
         "__SECCION_GASOLINERAS__": carburantes.seccion(),
+        "__SCRIPT_ITP__": itp.script(),
         "__SCRIPT_GASOLINERAS__": carburantes.script(),
         "__SECCION_MI_COCHE__": mi_coche.seccion(),
         "__SCRIPT_MI_COCHE__": mi_coche.script() + boletin.script(),
@@ -3356,6 +3364,10 @@ def main():
         OUTPUT_DIR, DOMINIO, GOOGLE_SITE_VERIFICATION, script_anuncios=SCRIPT_ADSENSE, anuncio=render_ad_slot("guia")
     ):
         sitemap_urls.append((archivo, url_guia, titulo_guia))
+    sitemap_urls.extend(precio_neumaticos.publicar(
+        OUTPUT_DIR, DOMINIO, GOOGLE_SITE_VERIFICATION, script_anuncios=SCRIPT_ADSENSE, anuncio=render_ad_slot("guia"),
+        aviso=aviso_afiliacion_texto(),
+    ))
     sitemap_urls.extend(gasolineras.publicar(
         OUTPUT_DIR, DOMINIO, GOOGLE_SITE_VERIFICATION, script_anuncios=SCRIPT_ADSENSE, anuncio=render_ad_slot("guia")
     ))

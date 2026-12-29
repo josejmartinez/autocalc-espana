@@ -15,6 +15,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from html import escape
 
+import itp
+
 
 @dataclass(frozen=True)
 class Pagina:
@@ -222,6 +224,10 @@ def _gasolineras(d: Datos) -> str:
         + f"<p>Ahorrar 5 céntimos en 50 litros son 2,50 €. Con un coche que gasta 6 L/100 km y la gasolina a {_n(d.gasolina, 2)} €, cada kilómetro de desvío cuesta unos {_n(6 / 100 * d.gasolina * 100, 0)} céntimos de combustible: "
         f"a partir de unos {_n(2.5 / (0.06 * d.gasolina) / 2, 0)} km de ida ya no ganas nada.</p>"
     )
+
+
+def _itp(d: Datos) -> str:
+    return itp.texto(_tabla, _h2, _lista)
 
 
 def _motor(d: Datos) -> str:
@@ -464,6 +470,15 @@ PAGINAS: tuple[Pagina, ...] = (
         ("caballos-fiscales", "vehiculos-historicos"),
     ),
     Pagina(
+        "itp", "calculadora-itp-coche-segunda-mano.html", "dgt", (), "Matrícula e impuestos", "€", "Impuesto de un usado (ITP)",
+        "Calculadora de ITP y valor venal de un coche usado, 2026",
+        "Cuánto se paga de impuesto de transmisiones (ITP) al comprar un coche de segunda mano en tu comunidad, y su valor fiscal según las tablas de Hacienda.",
+        "Calculadora de ITP y valor fiscal de un coche usado",
+        "El impuesto que paga quien compra a un particular, con el valor de las tablas de Hacienda y las reglas de tu comunidad.",
+        "Lo que pagas al comprar a un particular", _itp, itp.PREGUNTAS,
+        ("ano-matricula-coche", "vehiculos-historicos"),
+    ),
+    Pagina(
         "obd", "codigos-averia-obd2.html", "preitv", ("obd",), "Averías y recambios", "⚠", "Códigos OBD2",
         "Códigos de avería OBD2: qué significan y por dónde empezar",
         "Consulta los códigos OBD2 más frecuentes (P0401, P0420, P2002, P0299…): qué detectan, causas posibles, qué revisar primero y si afectan a la ITV.",
@@ -539,10 +554,28 @@ def recortar(plantilla: str, pagina: Pagina | None) -> str:
     return re.sub(r"(<h2 [^>]*>)\d[A-C]?\. ", r"\1", html)
 
 
-def grupos() -> list[tuple[str, list[Pagina]]]:
-    """Las páginas agrupadas por tema, en el orden de PAGINAS."""
-    salida: dict[str, list[Pagina]] = {}
-    for p in PAGINAS:
+@dataclass(frozen=True)
+class PaginaDatos:
+    """Una página de datos que va en el menú con las calculadoras de su tema."""
+
+    archivo: str
+    grupo: str
+    icono: str
+    menu: str
+    resumen: str
+
+    @property
+    def ruta(self) -> str:
+        return "/" + self.archivo
+
+
+DE_DATOS = (PaginaDatos("precio-neumaticos.html", "Neumáticos", "≡", "Precio por medida", "Lo más barato de cada medida, por tienda"),)
+
+
+def grupos() -> list[tuple[str, list[Pagina | PaginaDatos]]]:
+    """Las páginas agrupadas por tema, en el orden de PAGINAS, y al final las de datos."""
+    salida: dict[str, list[Pagina | PaginaDatos]] = {}
+    for p in (*PAGINAS, *DE_DATOS):
         salida.setdefault(p.grupo, []).append(p)
     return list(salida.items())
 
@@ -562,6 +595,7 @@ def relacionadas(pagina: Pagina, titulos_guias: dict[str, str]) -> str:
     """Guías del tema y calculadoras del mismo grupo: es lo que une las páginas entre sí."""
     enlaces = [(f"/guias/{g}.html", titulos_guias[g]) for g in pagina.guias]
     enlaces += [(p.ruta, p.h1) for p in PAGINAS if p.grupo == pagina.grupo and p is not pagina]
+    enlaces += [(p.ruta, f"{p.menu}: {p.resumen[0].lower()}{p.resumen[1:]}") for p in DE_DATOS if p.grupo == pagina.grupo]
     return _h2("Sigue por aquí") + _lista(*(f'<a class="underline" href="{u}">{escape(t)}</a>' for u, t in enlaces))
 
 
