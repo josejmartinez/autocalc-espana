@@ -184,6 +184,7 @@ GUIAS_POR_TEMA = (
         ("que-neumaticos-lleva-mi-coche", "Qué medida lleva mi coche", "◎"),
         ("neumaticos-equivalentes-itv", "Equivalentes en la ITV", "◎"),
         ("tabla-equivalencias-neumaticos", "Tabla de equivalencias", "◎"),
+        ("neumaticos-invierno-all-season-cadenas", "Invierno, all season o cadenas", "❄"),
     )),
     ("averias", "Averías y recambios", (
         ("cuanto-cuestan-recambios-coche", "Qué cuesta cada recambio", "€"),

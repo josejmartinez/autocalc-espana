@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from html import escape
 from urllib.parse import quote
 
-from catalogo import HITOS_MATRICULA
+from catalogo import HITOS_MATRICULA, MEDIDAS_ESPANA
 import boletin
 from marca import GUIAS_POR_TEMA, aplicar_marca
 from medicion import BOTON_CONFIGURAR, aviso_consentimiento
@@ -208,6 +208,104 @@ def _tabla_montaje(*claves: str) -> str:
             f"<th>A {TARIFA_INDEPENDIENTE} €/h</th><th>A {TARIFA_OFICIAL} €/h</th></tr>" + "".join(filas) + "</table></div>")
 
 
+# ---- Precio del neumático de verano y del all season, del catálogo que se renueva cada noche ----
+
+_KMH = {"N": 140, "P": 150, "Q": 160, "R": 170, "S": 180, "T": 190, "U": 200, "H": 210, "V": 240, "W": 270, "Y": 300}
+MIN_FILAS_TEMPORADA = 5
+
+
+def _minimos_por_temporada(ofertas: list[dict]) -> dict[str, dict]:
+    """La oferta más barata de cada temporada, solo si es seguro que no hay otra más barata.
+
+    El fichero de una medida guarda 12 ofertas: la primera de cada tienda, las que suben de índice y el resto
+    por precio. Hasta el precio de la última de ese resto están todas; por encima puede faltar alguna."""
+    tiendas: set[str] = set()
+    indices: dict[str, list[tuple[int, int]]] = {}
+    tope = 0.0
+    for o in ofertas:
+        forzada = o["merchant"] not in tiendas
+        tiendas.add(o["merchant"])
+        carga, velocidad = o.get("load_index"), _KMH.get(o.get("speed_rating") or "")
+        if carga and velocidad:
+            previas = indices.setdefault(o["merchant"], [])
+            if not any(c >= carga and v >= velocidad for c, v in previas):
+                previas.append((carga, velocidad))
+                forzada = True
+        if not forzada:
+            tope = o["price_eur"]
+    minimos: dict[str, dict] = {}
+    for o in ofertas:
+        if o.get("season") and o["price_eur"] <= tope:
+            minimos.setdefault(o["season"], o)
+    return minimos
+
+
+def _filas_temporada(maximo: int = 10) -> list[tuple[tuple[int, int, int], str, dict, dict]]:
+    """(medida, coches, oferta de verano, oferta all season) de las medidas de turismo con más ofertas."""
+    import json
+    import os
+
+    carpeta = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feeds", "neumaticos")
+    coches: dict[tuple[int, int, int], str] = {}
+    for a, p, l, *_, texto in MEDIDAS_ESPANA:
+        coches.setdefault((a, p, l), texto)
+    filas = []
+    for (a, p, l), texto in coches.items():
+        try:
+            with open(os.path.join(carpeta, f"{a}-{p}-{l}.json"), encoding="utf-8") as f:
+                datos = json.load(f)["data"]
+        except OSError:
+            continue
+        m = _minimos_por_temporada(datos["offers"])
+        if "verano" in m and "todo_el_ano" in m:
+            filas.append((datos["offer_count"], (a, p, l), texto, m["verano"], m["todo_el_ano"]))
+    filas.sort(key=lambda f: -f[0])
+    return sorted((f[1:] for f in filas[:maximo]), key=lambda f: (f[0][2], f[0][0], f[0][1]))
+
+
+def _euros(x: float) -> str:
+    return f"{x:.2f}".replace(".", ",") + "\u00a0€"
+
+
+def _comparativa_temporada() -> str:
+    """Frase con el resultado de hoy y tabla. Las cifras y la frase salen de los datos, sea cual sea el signo."""
+    import json
+    import os
+    from datetime import datetime, timezone
+
+    filas = _filas_temporada()
+    if len(filas) < MIN_FILAS_TEMPORADA:
+        return "<p>Hoy no tenemos precios suficientes para compararlos. Vuelve a mirar mañana.</p>"
+    ruta = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "feeds", "neumaticos.json")
+    with open(ruta, encoding="utf-8") as f:
+        fecha = datetime.fromtimestamp(json.load(f)["generated_at_unix"], timezone.utc).date().isoformat()
+    difs = [t["price_eur"] - v["price_eur"] for _, _, v, t in filas]
+    baratas = sum(d <= 0 for d in difs)
+    mayor = max(difs)
+    resumen = f"En <strong>{baratas} de estas {len(filas)} medidas</strong>, el all season más barato cuesta lo mismo o menos que el de verano más barato."
+    if mayor > 0:
+        resumen += f" Donde más sube, son {_euros(mayor)} más por rueda."
+
+    def oferta(o: dict) -> str:
+        indice = f"{o['load_index']}{o['speed_rating']}" if o.get("load_index") and o.get("speed_rating") else ""
+        return f"<strong>{_euros(o['price_eur'])}</strong>" + (f"<br><small>{indice}</small>" if indice else "")
+
+    html = []
+    for (a, p, l), coches, verano, todo in filas:
+        nombre = f"{a}/{p} R{l}"
+        enlace = _enlace_tienda("norauto", f"https://www.norauto.es/t/neumatico/w-{a}-h-{p}-r-{l}.html", nombre)
+        modelos = ", ".join(coches.split(", ")[:2])
+        dif = f"{todo['price_eur'] - verano['price_eur']:+.2f}".replace(".", ",").replace("-", "−") + "\u00a0€"
+        html.append(f"<tr><td>{enlace}<br><small>{escape(modelos)}</small></td><td>{oferta(verano)}</td>"
+                    f"<td>{oferta(todo)}</td><td>{dif}</td></tr>")
+    return (f"<p>{resumen}</p>"
+            '<div class="table-wrap"><table><tr><th>Medida</th><th>Verano, desde</th><th>All season, desde</th>'
+            "<th>Cambio</th></tr>" + "".join(html) + "</table></div>"
+            f"<p><small>Precio por neumático, sin montaje, del {fecha_larga(fecha)}. Catálogos de Norauto y Neumaticos.es; "
+            "solo ofertas en las que la tienda indica la temporada. Debajo del precio, el índice de carga y el código de "
+            "velocidad. Cada medida enlaza a Norauto. Los enlaces son de afiliado: si compras, podemos ganar una comisión, sin coste para ti.</small></p>")
+
+
 GUIAS: tuple[Guia, ...] = (
     Guia(
         slug="neumaticos-equivalentes-itv",
@@ -255,7 +353,7 @@ GUIAS: tuple[Guia, ...] = (
 <h3>¿Puedo montar un índice de carga mayor?</h3>
 <p>Sí. Igual o superior está permitido; lo que no se admite es uno menor que el de la ficha técnica.</p>
 <h3>¿Y un código de velocidad inferior en neumáticos de invierno?</h3>
-<p>La regla general es igual o superior. Hay casos particulares para neumáticos de invierno: consúltalos en tu estación ITV antes de montarlos.</p>
+<p>Sí, si llevan las marcas M+S y 3PMSF. No puede bajar de 160 km/h (letra Q) si el coche corre más que eso, y tienes que llevar dentro, a la vista, un aviso con la velocidad máxima del neumático. Lo contamos en <a href="/guias/neumaticos-invierno-all-season-cadenas.html">neumáticos de invierno, all season o cadenas</a>.</p>
 <h3>¿Quién decide si es equivalente?</h3>
 <p>La estación ITV en la inspección. Las calculadoras, también la nuestra, son una comprobación previa orientativa.</p>
 <h3>¿Qué más miran en la ITV de los neumáticos?</h3>
@@ -1168,6 +1266,99 @@ GUIAS: tuple[Guia, ...] = (
 <p>No por ese motivo. El Reglamento (UE) 461/2010, en vigor hasta mayo de 2028, permite hacer el mantenimiento en un taller independiente si se sigue el plan de la marca y se usan piezas de calidad equivalente. Guarda las facturas. Según la OCU, una revisión cuesta de media 249 € en un taller oficial y unos 200 € en uno multimarca.</p>
 <h3>¿Compensa una pieza de desguace?</h3>
 <p>En faros, retrovisores, puertas o alternadores, muchas veces sí. Compara las dos opciones, con su montaje, en la calculadora de <a href="/pieza-desguace-o-nueva.html">desguace o recambio nuevo</a>.</p>
+""",
+    ),
+    Guia(
+        slug="neumaticos-invierno-all-season-cadenas",
+        publicada="2026-12-29",
+        titulo="Neumáticos de invierno, all season o cadenas: qué vale ahora en la nieve y qué compensa",
+        descripcion=(
+            "Qué cambió en 2026: el M+S ya no basta, hace falta el 3PMSF, y en varios tramos de autovía no valen "
+            "las cadenas en rojo. Con precios diarios de verano y all season por medida."
+        ),
+        entradilla=(
+            "Para la nieve cuentan los neumáticos con el símbolo 3PMSF, una montaña de tres picos con un copo. Los hay de "
+            "invierno y all season. Las cadenas siguen siendo útiles, pero este invierno hay tramos de autovía donde no "
+            "te dejan pasar con ellas en estado rojo."
+        ),
+        calculadora=("Ver precios de mi medida", "/calculadora-equivalencia-neumaticos.html"),
+        fuentes=(
+            "Orden PJC/528/2026, de 26 de mayo (BOE del 29 de mayo de 2026), que modifica el anexo VII del Reglamento "
+            "General de Vehículos; nota de la DGT y el Ministerio del Interior sobre los estados de vialidad (19 de "
+            "noviembre de 2026); revista Tráfico y Seguridad Vial "
+            "de la DGT (diciembre de 2022 y de 2024); catálogos de Norauto y Neumaticos.es, tratados a diario por AutoCalc"
+        ),
+        cuerpo=f"""
+<h2>Qué te conviene, en una tabla</h2>
+<div class="table-wrap"><table>
+<tr><th>Si tú…</th><th>Mira primero</th><th>Por qué</th></tr>
+<tr><td>Casi nunca ves nieve</td><td>Los neumáticos que llevas y unas cadenas en el maletero</td><td>Es lo que menos cuesta. A cambio, tienes que saber montarlas y no sirven en todos los tramos</td></tr>
+<tr><td>Subes a la montaña unas cuantas veces al año</td><td>All season con 3PMSF</td><td>Un solo juego para todo el año y cumples sin parar a poner cadenas</td></tr>
+<tr><td>Vives o trabajas donde nieva y hiela a menudo</td><td>Invierno con 3PMSF</td><td>Es el que mejor agarra con frío y nieve. Necesitas otro juego para el verano</td></tr>
+</table></div>
+<p>Ir con neumáticos de invierno no es obligatorio en toda España ni durante todo el invierno. Lo que hay son restricciones en carreteras y días concretos, y ahí es donde tienes que cumplir.</p>
+
+<h2>El M+S ya no basta: busca la montaña con el copo</h2>
+<p>La Orden PJC/528/2026, en vigor desde el 30 de mayo de 2026, define qué es un neumático especial para la nieve. Tiene que llevar en el flanco <strong>las dos marcas</strong>:</p>
+<ul class="check">
+<li><strong>M+S</strong> (también M&amp;S o M.S). La pone el fabricante por su cuenta.</li>
+<li><strong>3PMSF</strong>, el dibujo de una montaña de tres picos con un copo dentro. Indica que el neumático ha superado una prueba de agarre en nieve.</li>
+</ul>
+<p>En un coche, una furgoneta o una camper de hasta 3.500 kg tienen que llevarlo <strong>las cuatro ruedas</strong> para cumplir con las restricciones por nieve. Poner dos solo en el eje que tira no vale. Fuera de las zonas y los días con restricciones, la orden sí permite tipos distintos en cada eje.</p>
+<p><strong>«All season» en el nombre no garantiza nada.</strong> Unos llevan el 3PMSF y otros no. Antes de pagar, búscalo en la ficha del modelo o pregúntalo en la tienda. Si ya los tienes puestos, mira el flanco.</p>
+
+<h2>Los colores de la carretera han cambiado</h2>
+<p>El «nivel verde» ya no existe. Desde noviembre de 2026 la DGT usa los mismos colores que los avisos de la AEMET:</p>
+<div class="table-wrap"><table>
+<tr><th>Estado</th><th>Qué significa</th></tr>
+<tr><td><strong>Amarillo</strong> (afectado)</td><td>La circulación empieza a verse afectada</td></tr>
+<tr><td><strong>Naranja</strong> (dificultado)</td><td>Hay restricciones y limitaciones</td></tr>
+<tr><td><strong>Rojo</strong> (adverso)</td><td>Restricciones más duras que en naranja</td></tr>
+<tr><td><strong>Negro</strong> (intransitable)</td><td>Carretera cortada para todos</td></tr>
+</table></div>
+<p>Lo que puedes hacer en cada momento lo dicen los paneles y las señales. Si la nieve dificulta la circulación en una autopista o autovía, circula por el carril derecho y no adelantes: el izquierdo tiene que quedar libre para las quitanieves y las emergencias.</p>
+
+<h2>Dónde no te sirven las cadenas</h2>
+<p>En estos tramos, que encadenan varios túneles, con estado rojo <strong>solo pasan los vehículos con neumáticos de invierno</strong>. Las cadenas están prohibidas:</p>
+<div class="table-wrap"><table>
+<tr><th>Autovía</th><th>Provincia</th><th>Kilómetros</th></tr>
+<tr><td>A-6</td><td>Lugo</td><td>406,3 a 455</td></tr>
+<tr><td>A-23</td><td>Huesca</td><td>374,5 a 395,1</td></tr>
+<tr><td>A-67</td><td>Cantabria</td><td>135,4 a 175,2</td></tr>
+</table></div>
+<p>Es la lista de la nota oficial del 19 de noviembre y puede haber cambiado. Antes de salir, mira el mapa de tráfico de la DGT (eTraffic) o llama al 011.</p>
+
+<h2>Cuánto más cuesta un all season</h2>
+{_comparativa_temporada()}
+<p>Dos avisos para leer bien la tabla. Son las ofertas más baratas, casi siempre de marcas económicas, y no comparan el mismo modelo. Y las tiendas no nos dicen en sus datos si cada neumático lleva el 3PMSF: compruébalo en su ficha. Si no ves tu medida es porque hoy no podemos asegurar cuál es la más barata de cada tipo; búscala en la <a href="/calculadora-equivalencia-neumaticos.html">calculadora de neumáticos</a> o en los <a href="/precio-neumaticos.html">precios por medida</a>.</p>
+{_tienda("neumaticoses", "https://www.neumaticos.es/neumaticos/coche/neumaticos-4-estaciones", "Ver neumáticos all season en Neumaticos.es")}
+
+<h2>Y el juego de invierno</h2>
+<p>Con dos juegos, cada uno se gasta solo la parte del año que lo usas, así que no pagas el doble de goma. Lo que sí añades es desmontar y montar dos veces al año y un sitio donde guardar cuatro ruedas. Pide ese precio en tu taller antes de decidir: es lo que inclina la balanza.</p>
+<p>Los de verano pierden agarre por debajo de 7 °C, según la asociación del sector que cita la revista de la DGT (Afane). Por eso el de invierno también ayuda con asfalto frío y mojado, no solo con nieve. En los meses de calor, vuelve a los de verano.</p>
+{_tienda("neumaticoses", "https://www.neumaticos.es/neumaticos/coche/neumaticos-invierno", "Ver neumáticos de invierno en Neumaticos.es")}
+
+<h2>Si eliges cadenas</h2>
+<ol class="check">
+<li><strong>Mira el manual del coche.</strong> Dice en qué eje van y si caben. Con algunas llantas no hay hueco para cadenas metálicas y necesitas otro tipo.</li>
+<li><strong>Cómpralas para tu medida exacta,</strong> la que pone el flanco. Si no la tienes clara, te explicamos <a href="/guias/que-neumaticos-lleva-mi-coche.html">cómo leerla</a>.</li>
+<li><strong>Móntalas una vez en casa,</strong> en seco y con luz. En el arcén, de noche y nevando, no es el momento de aprender.</li>
+<li><strong>Quítalas en cuanto no haya nieve.</strong> Sobre asfalto limpio están prohibidas, y además se rompen.</li>
+</ol>
+<p>Lleva en la misma bolsa unos guantes, una linterna y el chaleco. Para montarlas, para donde no estorbes a las quitanieves.</p>
+{_amazon("cadenas+nieve+coche", "Ver cadenas de nieve en Amazon")}
+
+<h2>Preguntas frecuentes</h2>
+<h3>¿Con neumáticos de invierno tengo que llevar cadenas?</h3>
+<p>No para cumplir: con 3PMSF en las cuatro ruedas puedes seguir donde se pidan cadenas. Con la carretera en negro no pasa nadie, lleves lo que lleves.</p>
+<h3>¿Un 4x4 se libra?</h3>
+<p>No. La orden habla de los neumáticos, no de la tracción. Un 4x4 arranca mejor en la nieve, pero no frena mejor.</p>
+<h3>¿Puedo montar un código de velocidad más bajo?</h3>
+<p>En un neumático de nieve con las dos marcas, sí, con dos condiciones: que no baje de 160 km/h (letra Q), si tu coche corre más que eso, y que lleves a la vista, dentro del coche, un aviso con la velocidad máxima del neumático. El índice de carga no se puede rebajar.</p>
+<h3>¿Y si en la ficha técnica no pone nada de invierno?</h3>
+<p>No hace falta. Lo que tiene que coincidir es la medida o ser <a href="/guias/neumaticos-equivalentes-itv.html">equivalente</a>.</p>
+<h3>¿Cuánto dibujo tienen que tener?</h3>
+<p>El mínimo legal en un coche es de 1,6 mm, también en los de nieve. Con tan poco dibujo apenas agarran en ella, así que no apures.</p>
 """,
     ),
 )

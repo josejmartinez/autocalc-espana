@@ -48,7 +48,6 @@ El orden es orientativo: manda la época del año.
 
 | Tema | Cuándo | Lo que aportamos | Tiendas |
 | --- | --- | --- | --- |
-| Neumáticos de invierno, all season o cadenas: qué exige la DGT y qué compensa | Enero | Precio por temporada de cada medida en `neumaticos/` | Neumaticos.es, Norauto, Amazon (cadenas) |
 | La batería no arranca con frío: cómo saber si es la batería, el alternador o el consumo en reposo | Enero | Tabla de tensiones y precio del alternador | Amazon (cargador, arrancador), AUTODOC |
 | Baliza V16 conectada: qué comprobar antes de comprarla y qué hacer si ya tienes una | Enero | Comprobación con la lista de la DGT | Amazon |
 | Cuánto cuesta cambiar los cuatro neumáticos según la medida | Febrero | Precios diarios de las medidas más vendidas | Neumaticos.es, Norauto |
@@ -61,6 +60,8 @@ El orden es orientativo: manda la época del año.
 | Cargar el eléctrico en casa: cuánto cuesta el punto de carga y cuánto ahorra | Cualquiera | Calculadora de carga | EVDANCE (solo desde la guía de cargadores) |
 | Comprar un coche de segunda mano: qué mirar, qué pedir y qué cuesta lo que está gastado | Cualquiera | Precios propios y año por matrícula | Amazon (lector OBD2), AUTODOC |
 | Correa o cadena de distribución: cuándo toca y qué pasa si se rompe | Cualquiera | Precio del kit y cuenta de taller | AUTODOC |
+| Luces antiniebla, de cruce y de carretera: cuándo van y qué bombilla lleva cada una | Otoño | Precio de bombillas y faros antiniebla | AUTODOC, Amazon |
+| Neumáticos de furgoneta y camper: la letra C, la carga y las normas nuevas de la nieve | Otoño | Precio por medida C y tabla de índices de carga | Neumaticos.es, Norauto |
 | Neumáticos de moto: medidas, equivalencias e ITV | Primavera | Diferencias con el coche | Motoblouz |
 
 ## Publicados
@@ -68,3 +69,4 @@ El orden es orientativo: manda la época del año.
 | Fecha | Artículo |
 | --- | --- |
 | 25-12-2026 | Cuánto cuestan los recambios del coche (`cuanto-cuestan-recambios-coche`) |
+| 29-12-2026 | Neumáticos de invierno, all season o cadenas (`neumaticos-invierno-all-season-cadenas`) |
