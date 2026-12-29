@@ -129,7 +129,7 @@ def main() -> int:
     # Ningún enlace de las páginas publicadas puede ir a una tienda sin afiliación:
     # solo redes de afiliación, Amazon con etiqueta, sitios oficiales y los propios.
     permitidos = ("awin1.com", "track.effiliation.com", "effi.click", "amazon.es",
-                  "autocalc.es", "josejm.es", "dgt.es", "gob.es", "boe.es", "aepd.es")
+                  "autocalc.es", "josejm.es", "dgt.es", "gob.es", "boe.es", "aepd.es", "geoportalgasolineras.es")
     for page in PUBLIC.rglob("*.html"):
         html = page.read_text(encoding="utf-8")
         for host, url in [(m.group(2), m.group(1)) for m in re.finditer(r'<a\b[^>]*href="(https?://(?:www\.)?([^/"]+)[^"]*)"', html)]:

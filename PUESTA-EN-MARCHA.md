@@ -88,6 +88,10 @@ El precio de partida de los carburantes ya no se toca a mano: `carburantes.yml` 
 Comisión Europea y lo deja en `data/feeds/carburantes.json`. El de cada gasolinera lo pide el navegador al Ministerio
 en el momento (`src/carburantes.py`); los servidores de GitHub no pueden pedirlo, porque el Ministerio no les responde.
 
+Las páginas de cada provincia (`/gasolineras/madrid.html`…) se renuevan dos veces al día con `gasolineras.yml`. El Ministerio
+no contesta a GitHub, así que la lista pasa por un puente en Cloudflare, el Worker `autocalc-carburantes`
+(`workers/carburantes/`). Si deja de funcionar, las páginas siguen en pie con la fecha de los últimos precios.
+
 ## 3 ter. Velocidad y accesibilidad
 
 Medido el 23 de diciembre en local, móvil simulado y mediana de cinco pasadas de Lighthouse: 97/100 en rendimiento y 65 KB en total. axe no encuentra fallos en ninguna de las 26 vistas. `scripts/test_app_accesible.py` vigila lo básico.

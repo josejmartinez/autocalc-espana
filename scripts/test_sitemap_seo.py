@@ -21,9 +21,9 @@ for url in urls:
     parsed = urlsplit(url)
     assert parsed.scheme == "https" and parsed.netloc == urlsplit(base).netloc, f"Non-canonical URL in sitemap: {url}"
     assert not parsed.query and not parsed.fragment, f"URL with query/fragment in sitemap: {url}"
-    # Solo las guías tienen una fecha de contenido real (publicada o revisada, en src/guias.py).
+    # Solo tienen fecha real las guías (publicada o revisada) y las gasolineras (la de sus precios).
     lastmod = entries[urls.index(url)].findtext("sm:lastmod", namespaces=NS)
-    if "/guias/" in url:
+    if "/guias/" in url or "/gasolineras/" in url:
         assert date.fromisoformat(lastmod) <= date.today() + timedelta(days=1), f"Fecha futura en {url}: {lastmod}"
     else:
         assert lastmod is None, f"Unreliable lastmod emitted for {url}"
@@ -40,4 +40,4 @@ for filename in expected:
     assert canonical in urls, f"Priority URL missing from sitemap: {canonical}"
     assert (PUBLIC / filename).is_file(), f"Sitemap priority page not generated: {filename}"
 
-print(f"[OK] Sitemap SEO: {len(urls)} URLs únicas en dominio canónico; lastmod solo en las guías; páginas prioritarias presentes.")
+print(f"[OK] Sitemap SEO: {len(urls)} URLs únicas en dominio canónico; lastmod solo en guías y gasolineras; páginas prioritarias presentes.")

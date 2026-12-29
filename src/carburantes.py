@@ -776,6 +776,13 @@ _SCRIPT = r"""
             if (gasIniciada) return;
             gasIniciada = true;
             const listado = hay('gasolineras');
+            // Desde la página de una provincia: /gasolineras/?provincia=28&combustible=diesel
+            const pedido = new URLSearchParams(location.search), zona = pedido.get('provincia');
+            if (listado && GAS_PROVINCIAS.some(p => p[0] === zona)) {
+                if (gas.provincia !== zona) gas.municipio = '';
+                gas.provincia = zona;
+                if (GAS_COMBUSTIBLES[pedido.get('combustible')]) gas.combustible = pedido.get('combustible');
+            }
             if (listado) {
                 document.getElementById('gas-provincia').value = gas.provincia;
                 document.getElementById('gas-combustible').value = gas.combustible;

@@ -1,0 +1,76 @@
+name: Gasolineras por provincia (dos veces al día)
+
+# Precio medio, las más baratas y la evolución de cada provincia, para /gasolineras/<provincia>.html.
+# El Ministerio no contesta a los servidores de GitHub: la lista pasa por workers/carburantes, en Cloudflare.
+# Los precios que ve quien busca su gasolinera no salen de aquí: los pide su navegador en el momento.
+# En un PR que toque esto se ejecuta sin publicar.
+
+on:
+  schedule:
+    - cron: "23 6,14 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/gasolineras.yml"
+      - "rust/autocalc-feeds/src/gasolineras.rs"
+      - "rust/autocalc-feeds/src/bin/autocalc-gasolineras.rs"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: feeds
+  cancel-in-progress: false
+
+env:
+  PUENTE: https://autocalc-carburantes.javierprimero.workers.dev
+
+jobs:
+  gasolineras:
+    runs-on: ubuntu-latest
+    steps:
+      # La última versión de la rama, no la de cuando se pidió: puede haber esperado a otra tarea.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Compilar
+        working-directory: rust
+        run: cargo build --release --locked -p autocalc-feeds --bin autocalc-gasolineras
+
+      - name: Precios de hoy
+        run: |
+          curl -fsS --compressed --max-time 180 --retry 4 --retry-delay 30 --retry-all-errors -o "$RUNNER_TEMP/hoy.json" "$PUENTE/hoy.json"
+          rust/target/release/autocalc-gasolineras hoy "$RUNNER_TEMP/hoy.json" data/feeds
+
+      # Si un día falló la descarga, se recupera en la siguiente. La primera vez carga el año entero.
+      - name: Días que falten en el histórico
+        run: |
+          rust/target/release/autocalc-gasolineras faltan data/feeds | head -n 120 | while read -r dia; do
+            [ -n "$dia" ] || continue
+            if curl -fsS --compressed --max-time 120 --retry 1 --retry-delay 10 -o "$RUNNER_TEMP/dia.json" "$PUENTE/dia/$dia.json"; then
+              rust/target/release/autocalc-gasolineras dia "$RUNNER_TEMP/dia.json" "$dia" data/feeds || echo "::warning::$dia no se pudo leer"
+            else
+              echo "::warning::$dia no se pudo descargar"
+            fi
+            sleep 1
+          done
+          ls -la data/feeds/gasolineras*
+
+      - name: Publicar si hay cambios
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "autocalc-feeds"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/feeds/gasolineras.json data/feeds/gasolineras-historico.json
+          if git diff --cached --quiet; then
+            echo "Sin cambios."
+          else
+            git commit -m "Actualizar las gasolineras por provincia ($(date -u +%F))"
+            git pull --rebase origin "$GITHUB_REF_NAME"
+            git push
+          fi
