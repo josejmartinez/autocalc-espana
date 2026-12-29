@@ -10,8 +10,8 @@ use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use autocalc_feeds::gasolineras::{
-    dia_numero, escribir_historico, faltan, medias_del_dia, podar, resumir, Dia, Historico,
-    Respuesta,
+    comprobar_reciente, dia_numero, escribir_historico, faltan, medias_del_dia, podar, resumir,
+    Dia, Historico, Respuesta,
 };
 
 const HISTORICO: &str = "gasolineras-historico.json";
@@ -39,11 +39,17 @@ fn anotar(carpeta: &str, fecha: &str, dia: Dia) -> Result<usize, String> {
     Ok(h.len())
 }
 
+fn ahora() -> Result<u64, String> {
+    let t = SystemTime::now().duration_since(UNIX_EPOCH);
+    Ok(t.map_err(|e| e.to_string())?.as_secs())
+}
+
 fn ejecutar(args: &[&str]) -> Result<String, String> {
     match args {
         ["hoy", lista, carpeta] => {
             let r = leer(lista)?;
             let resumen = resumir(&r)?;
+            comprobar_reciente(&resumen.fecha, ahora()?)?;
             let texto = serde_json::to_string(&resumen).map_err(|e| e.to_string())?;
             fs::write(Path::new(carpeta).join("gasolineras.json"), texto + "\n")
                 .map_err(|e| e.to_string())?;
@@ -58,10 +64,7 @@ fn ejecutar(args: &[&str]) -> Result<String, String> {
             Ok(format!("{fecha}: {dias} días guardados"))
         }
         ["faltan", carpeta] => {
-            let ahora = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map_err(|e| e.to_string())?;
-            let hoy = (ahora.as_secs() / 86_400) as i64;
+            let hoy = (ahora()? / 86_400) as i64;
             Ok(faltan(&historico(carpeta)?, hoy).join("\n"))
         }
         _ => Err("uso: autocalc-gasolineras hoy LISTA CARPETA | dia LISTA FECHA CARPETA | faltan CARPETA".into()),
