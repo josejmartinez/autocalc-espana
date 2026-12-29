@@ -687,10 +687,22 @@
         aviso('ruta-aviso', '');
         repasar(nuevo);
         pintarViaje();
-        const provincias = provinciasDeRuta(ruta, PROVINCIAS), cola = [() => fichero('camaras').espera, () => fichero('radares').espera, () => fichero('lugares').espera,
-            ...provincias.map(p => () => fichero('cargadores-' + p).espera), ...(GAS_COMBUSTIBLES[nuevo.comb] ? (esRaro() ? ['ES-' + nuevo.comb] : provincias).map(p => () => gasPedir(p)) : [])];
-        const uno = async () => { while (cola.length && viaje === nuevo) { try { await cola.shift()(); } catch (e) { nuevo.fallo = true; } } };
-        await Promise.all([uno(), uno(), uno(), uno()]);
+        const provincias = provinciasDeRuta(ruta, PROVINCIAS), conPrecio = Boolean(GAS_COMBUSTIBLES[nuevo.comb]);
+        const medias = PROVINCIAS.filter(p => provincias.includes(p.codigo)).map(p => p.medias[nuevo.comb]).filter(Boolean);
+        nuevo.mediaZona = gasMedia(medias);
+        const traer = async cola => {
+            const uno = async () => { while (cola.length && viaje === nuevo) { try { await cola.shift()(); } catch (e) { nuevo.fallo = true; } } };
+            await Promise.all([uno(), uno(), uno(), uno()]);
+        };
+        // Los precios van aparte: si el Ministerio tarda, lo demás ya se está viendo.
+        const precios = conPrecio ? traer((esRaro() ? ['ES-' + nuevo.comb] : provincias).map(p => () => gasPedir(p))) : null;
+        await traer([() => fichero('camaras').espera, () => fichero('radares').espera, () => fichero('lugares').espera, ...provincias.map(p => () => fichero('cargadores-' + p).espera)]);
+        if (viaje !== nuevo) return;
+        repasar(nuevo);
+        nuevo.camaras = true;
+        pintarViaje();
+        pintar();
+        await precios;
         if (viaje !== nuevo) return;
         nuevo.cargando = false;
         repasar(nuevo);
@@ -724,7 +736,7 @@
     function pintarViaje() {
         const v = viaje;
         if (!v) return;
-        const precioLuz = numero('ruta-precio-luz', 0.01, 5, 0.2), precio = v.comb === 'electricidad' ? precioLuz : v.media;
+        const precioLuz = numero('ruta-precio-luz', 0.01, 5, 0.2), precio = v.comb === 'electricidad' ? precioLuz : v.media || v.mediaZona;
         const coste = precio ? v.cantidad * precio : null, mejor = v.paradas[0];
         const dato = (titulo, valor, nota = '') => `<div><dt>${titulo}</dt><dd>${valor}${nota ? `<small>${nota}</small>` : ''}</dd></div>`;
         const fila = (km, fuerte, texto, extra, sitio) => `<li><button type="button" data-ir="${sitio.lat},${sitio.lon}"><span class="ruta-km">km ${num(km)}</span><span><strong>${fuerte}</strong> ${texto}</span></button>${extra}</li>`;
@@ -737,9 +749,9 @@
         for (const c of rapidos) { const t = Math.floor(c.km / tramo); if (!porTramo.has(t) || porTramo.get(t).dato[6] < c.dato[6]) porTramo.set(t, c); }
         el('ruta-resultado').innerHTML = `
             <dl class="ruta-datos">${dato('Distancia', `${num(v.km * v.veces)} km`, v.veces === 2 ? 'ida y vuelta' : '')}${dato('Tiempo', duracion(v.minutos * v.veces), 'sin paradas ni tráfico')}
-            ${dato(v.comb === 'electricidad' ? 'Energía' : 'Combustible', `${num(v.cantidad, 1)} ${v.unidad}`, `a ${num(v.consumo, 1)} cada 100 km`)}${dato('Coste', coste !== null ? `${num(coste, 2)} €` : v.cargando ? '…' : '—', coste !== null ? v.comb === 'electricidad' ? `a ${num(precioLuz, 2)} €/kWh` : `a ${num(v.media, 3)} €, la media del camino` : '')}</dl>
-            ${v.cargando ? '<p role="status">Mirando qué hay en el camino…</p>' : ''}
-            ${v.fallo && !v.cargando ? '<p class="mapa-nota" role="alert">Alguna fuente no ha contestado: puede faltar algo del camino.</p>' : ''}
+            ${dato(v.comb === 'electricidad' ? 'Energía' : 'Combustible', `${num(v.cantidad, 1)} ${v.unidad}`, `a ${num(v.consumo, 1)} cada 100 km`)}${dato('Coste', coste !== null ? `${num(coste, 2)} €` : v.cargando ? '…' : '—', coste !== null ? v.comb === 'electricidad' ? `a ${num(precioLuz, 2)} €/kWh` : `a ${num(precio, 3)} €, la media ${v.media ? 'del camino' : 'de las provincias por las que pasas'}` : '')}</dl>
+            ${v.cargando ? `<p role="status">${v.camaras ? 'Pidiendo los precios al Ministerio…' : 'Mirando qué hay en el camino…'}</p>` : ''}
+            ${v.fallo && !v.cargando ? `<p class="mapa-nota" role="alert">${GAS_COMBUSTIBLES[v.comb] && !v.paradas.length ? 'El Ministerio no contesta ahora, así que no podemos decirte dónde repostar. Vuelve a pulsar «Ver mi ruta» en un rato.' : 'Alguna fuente no ha contestado: puede faltar algo del camino.'}</p>` : ''}
             ${mejor && !v.cargando ? `<section class="ruta-mejor"><h3>Dónde repostar</h3><p><strong>${escaparHTML(mejor.dato.rotulo)}</strong>, ${escaparHTML(mejor.dato.municipio)}, en el km ${num(mejor.km)}: <strong>${gasEuros(mejor.mio, v.unidad)}</strong>.
                 ${ahorro >= 0.3 ? `Echando ${num(v.repostaje, 0)} ${v.unidad} ahorras ${num(ahorro, 2)} € frente a la media del camino${mejor.desvio ? `, ya descontado el desvío de unos ${num(mejor.desvio, 1)} km` : ''}.` : ''}</p>
                 <p><a class="mapa-boton mapa-boton-fuerte" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${v.de.lat},${v.de.lon}&destination=${v.a.lat},${v.a.lon}${parada}">Abrir la ruta en Google Maps, con esta parada</a></p></section>` :
@@ -752,7 +764,8 @@
             </div>
             <p class="mapa-nota">${v.capas.radares.length ? `${num(v.capas.radares.length)} radares fijos o de tramo del inventario de la DGT junto al camino. ` : ''}${v.capas.parados.length ? `${num(v.capas.parados.length)} vehículos parados ahora mismo. ` : ''}Los avisos y las cámaras pueden ser del sentido contrario. Ruta de CartoCiudad (IGN), sin contar el tráfico ni los peajes.</p>
             <p class="ruta-acciones"><a class="mapa-boton" href="/calculadora-coste-viaje.html?km=${Math.round(v.km * v.veces)}">Añadir peajes, desgaste y ocupantes</a> <button type="button" class="mapa-boton" id="ruta-copiar">Copiar enlace</button> <button type="button" class="mapa-boton" id="ruta-cerrar">Quitar la ruta</button></p>`;
-        if (!v.cargando) pintarTira('Tu viaje, cámara a cámara', v.capas.camaras.map(c => ({ camara: c.dato, texto: `km ${num(c.km)} del viaje · ${via(c.dato[3], c.dato[4])}` })));
+        // Una vez basta: repintarla la devolvería al principio mientras alguien la recorre.
+        if (v.camaras && !v.tira) v.tira = true, tiraVistas = 12, pintarTira('Tu viaje, cámara a cámara', v.capas.camaras.map(c => ({ camara: c.dato, texto: `km ${num(c.km)} del viaje · ${via(c.dato[3], c.dato[4])}` })));
     }
 
     // ---- Botones ----
