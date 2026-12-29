@@ -228,6 +228,7 @@
     const capaMarcas = L.layerGroup().addTo(mapa), capaPuntos = L.layerGroup().addTo(mapa), capaRuta = L.layerGroup().addTo(mapa);
     const visibles = new Map();
     let trafico = null, falloTrafico = false, viaje = null, turno = 0;
+    let viaVista = '';  // la carretera pedida: sus cámaras se ven también de lejos
 
     // Ficheros propios: se piden una vez y solo si hacen falta. Si uno falla, se puede volver a pedir.
     const ficheros = new Map();
@@ -284,7 +285,7 @@
         },
         camaras: {
             zoom: 8, ancho: 34, alto: 30, icono: [30, 24],
-            cosas: () => camarasCargadas().map(c => ({ lat: c[1], lon: c[2], id: c[0], dato: c })),
+            cosas: (z = 18) => camarasCargadas().filter(c => z >= 8 || c[3] === viaVista).map(c => ({ lat: c[1], lon: c[2], id: c[0], dato: c })),
             html: g => `<span class="mp mp-camara">${ICONO.camara}${g.todos.length > 1 ? `<b>${g.todos.length}</b>` : ''}</span>`,
             titulo: g => `Cámara ${via(g.jefe.dato[3], g.jefe.dato[4], g.jefe.dato[5])}`, ficha: g => fichaCamara(g.jefe.dato)
         },
@@ -420,7 +421,7 @@
         const cuentas = {}, enVista = {};
         for (const capa of CAPAS) {
             const p = PINTAR[capa];
-            if (!activas.has(capa) || !p || (z < (capa === 'gasolina' && esRaro() ? 0 : p.zoom) && !viaje)) continue;
+            if (!activas.has(capa) || !p || (z < ((capa === 'gasolina' && esRaro()) || (capa === 'camaras' && viaVista) ? 0 : p.zoom) && !viaje)) continue;
             const todas = (viaje ? viaje.capas[capa] || [] : p.cosas(z)).filter(c => zona.contains([c.lat, c.lon]));
             cuentas[capa] = todas.length;
             enVista[capa] = todas;
@@ -473,7 +474,7 @@
         const avisos = [];
         if (!viaje && z < ZOOM_CERCA && ((activas.has('gasolina') && !esRaro()) || activas.has('cargadores'))) avisos.push('Precio medio por provincia. Acércate o pulsa una para ver cada gasolinera y cada punto de recarga.');
         else if (activas.has('gasolina') && el('mapa-caja').getAttribute('aria-busy') === 'true' && !cuentas.gasolina) avisos.push('Pidiendo los precios al Ministerio…');
-        if (activas.has('camaras') && z < 8 && !viaje) avisos.push('Las cámaras salen al acercarte.');
+        if (activas.has('camaras') && z < 8 && !viaje && !viaVista) avisos.push('Las cámaras salen al acercarte.');
         if (falloTrafico && (activas.has('incidencias') || activas.has('parados'))) avisos.push('La DGT no contesta ahora mismo: volvemos a intentarlo en un par de minutos.');
         if (fallos) avisos.push('Alguna fuente no ha contestado. Mueve el mapa para volver a pedirla.');
         const hora = trafico && Date.parse(trafico.fecha) ? new Date(trafico.fecha).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' }) : '';
@@ -499,7 +500,9 @@
 
     // ---- Incidencias en directo ----
 
-    async function pedirTrafico() {
+    let traficoEnCamino = null;
+    const pedirTrafico = () => traficoEnCamino ||= leerTrafico().finally(() => { traficoEnCamino = null; });
+    async function leerTrafico() {
         const corte = new AbortController(), reloj = setTimeout(() => corte.abort(), 25000);
         try {
             const r = await fetch(DATOS.puente + '/incidencias.xml', { signal: corte.signal });
@@ -586,6 +589,7 @@
         lista.addEventListener('mousedown', e => { e.preventDefault(); const li = e.target.closest('[data-i]'); if (li) elegir(+li.dataset.i).catch(() => {}); });
         // Sin elegir de la lista, vale la primera coincidencia.
         estado.resolver = async () => {
+            pedido++; clearTimeout(reloj); cerrar();
             const texto = caja.value.trim();
             if (estado.elegido) return estado.elegido;
             if (!texto) return null;
@@ -623,14 +627,16 @@
     }
 
     async function verCarretera(nombre) {
-        await Promise.allSettled([fichero('camaras').espera, fichero('radares').espera]);
+        aviso('mapa-aviso', `Buscando la ${nombre}…`);
+        await Promise.allSettled([fichero('camaras').espera, fichero('radares').espera, trafico || pedirTrafico()]);
         const lista = deLaVia(nombre), radares = (listo('radares')?.fijos || []).filter(r => r[2] === nombre), avisos = (trafico?.incidencias || []).filter(i => i.via === nombre);
         const puntos = [...lista.map(c => [c[1], c[2]]), ...radares.map(r => [r[0], r[1]]), ...avisos.map(i => [i.lat, i.lon])];
         if (!puntos.length) return aviso('mapa-aviso', `No tenemos cámaras ni avisos de la ${nombre}. La DGT no publica los de Cataluña y el País Vasco.`);
         cerrarViaje();
+        viaVista = nombre;
         activas.add('camaras').add('incidencias'); pintarBotones();
         mapa.fitBounds(puntos, { padding: [30, 30], maxZoom: 13 });
-        aviso('mapa-aviso', `${nombre}: ${num(lista.length)} cámaras, ${num(radares.length)} radares fijos y ${num(avisos.length)} incidencias ahora.`);
+        aviso('mapa-aviso', `${nombre}: ${num(lista.length)} cámaras, ${num(radares.length)} radares fijos${trafico ? ` y ${num(avisos.length)} incidencias ahora` : ''}.`);
         tiraVistas = 12;
         pintarTira(`Cámaras de la ${nombre}`, lista.map(c => ({ camara: c, texto: `km ${num(c[4] ?? 0, 1)}${c[5] ? ` · hacia ${c[5]}` : ''}` })));
         actualizar();
@@ -673,6 +679,7 @@
         const km = Number(datos.distance) / 1000, minutos = Number(datos.time) / 60000;
         const ruta = prepararRuta(descodificar(datos.geom), km);
         cerrarViaje();
+        viaVista = '';
         const nuevo = viaje = { de, a, km, minutos, ruta, capas: {}, paradas: [], comb: el('ruta-combustible').value, cargando: true, repasar: () => repasar(nuevo) };
         if (GAS_COMBUSTIBLES[nuevo.comb]) { gas.combustible = nuevo.comb; el('mapa-combustible').value = nuevo.comb; gasGuardar(); activas.add('gasolina'); } else activas.add('cargadores');
         activas.add('camaras').add('incidencias');
@@ -808,6 +815,7 @@
     const buscador = conSugerencias(el('mapa-buscar'), s => irASitio(s));
     function irASitio(s) {
         cerrarViaje();
+        viaVista = '';
         ponerAqui(s);
         mapa.setView([s.lat, s.lon], s.tipo === 'portal' || s.tipo === 'callejero' ? 15 : 12);
         aviso('mapa-aviso', '');
