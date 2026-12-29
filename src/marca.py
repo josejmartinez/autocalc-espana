@@ -300,7 +300,7 @@ def tira_calculadoras(pagina: str = "") -> str:
         enlaces = "".join(
             f'<a href="{p.ruta}"' + (' aria-current="page"' if p.archivo == pagina else "")
             + f'><span aria-hidden="true">{p.icono}</span> {escape(p.menu)}</a>'
-            for p in calculadoras.PAGINAS
+            for p in (calculadoras.DE_DATOS[0], *calculadoras.PAGINAS)
         )
         return f'<nav class="ac-tira no-print" aria-label="Calculadoras">{enlaces}</nav>'
     enlaces = "".join(

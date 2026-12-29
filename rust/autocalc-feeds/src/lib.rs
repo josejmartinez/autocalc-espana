@@ -10,6 +10,7 @@
 //! y se los pasa al binario.
 
 pub mod gasolineras;
+pub mod mapa;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;

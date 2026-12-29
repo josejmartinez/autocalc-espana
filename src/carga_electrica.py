@@ -172,6 +172,8 @@ __MENU_LATERAL__
       </div>
       <div class="ac-nota no-print"><p><strong>¿Te falta el cargador?</strong> Elígelo por lo que admiten tu coche y tu instalación.</p>
         <div><a href="/guia-cargadores-electricos.html">Qué cargador elegir →</a></div></div>
+      <div class="ac-nota no-print"><p><strong>¿Cargas en la calle?</strong> Mira qué puntos hay cerca o en tu ruta, con su potencia y sus conectores.</p>
+        <div><a href="/mapa-trafico.html">Puntos de recarga en el mapa →</a></div></div>
     </aside>
   </section>
 

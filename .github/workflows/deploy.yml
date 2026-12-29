@@ -110,6 +110,9 @@ jobs:
       - name: Comprobar las gasolineras por provincia
         run: python scripts/test_gasolineras_provincias.py
 
+      - name: Comprobar el mapa de tráfico
+        run: python scripts/test_mapa.py
+
       - name: Validate affiliate disclosures and tracking links
         run: python scripts/test_affiliate_monetization.py
 

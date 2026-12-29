@@ -28,6 +28,7 @@ import carburantes
 import boletin
 import calculadoras
 import gasolineras
+import mapa
 import itp
 import mi_coche
 import precio_neumaticos
@@ -999,6 +1000,7 @@ __SECCION_MI_COCHE__
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                 <h2 class="text-lg font-bold mb-1 text-slate-900">2A. Calculadora de coste de viaje, peajes, desgaste y tiempo</h2>
                 <p class="text-xs text-slate-500 mb-4">Estima combustible, peajes, tiempo teórico y un coste adicional editable por kilómetro para desgaste y mantenimiento. La cifra por kilómetro es una hipótesis que puedes ajustar, no una tarifa universal ni una factura.</p>
+                <p class="text-sm text-slate-700 mb-4"><a class="ac-enlace" href="/mapa-trafico.html#ruta">Calcula la ruta en el mapa</a>: pon origen y destino y te damos los kilómetros, dónde repostar y qué hay en el camino.</p>
                 <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
                     <div>
                         <label for="km-viaje" class="block text-xs font-medium text-slate-600 mb-1">Distancia (km)</label>
@@ -3287,6 +3289,7 @@ def main():
             <li><strong>Cloudflare, Inc.</strong> (Estados Unidos) aloja la web como encargado del tratamiento.</li>
             <li><strong>Google Ireland Limited</strong> presta Google Analytics, solo si aceptas la analítica. Puede tratar datos en Estados Unidos.</li>
             <li><strong>Ministerio (Geoportal de Gasolineras):</strong> al elegir tu zona o un combustible que se vende en pocas gasolineras, o si ya lo elegiste, al abrir una calculadora que usa el precio del combustible, tu navegador le pide directamente los precios de la provincia o de ese combustible, así que recibe tu dirección IP. Si pulsas «Cerca de mí», tu posición se usa en tu navegador para medir distancias: ni la guardamos ni la enviamos, aunque las provincias que se piden dan una idea de la zona.</li>
+            <li><strong>Mapa de tráfico:</strong> al abrirlo, tu navegador pide el dibujo del mapa al Instituto Geográfico Nacional (IGN), los precios al Ministerio y, si abres una cámara, su imagen a la DGT, así que reciben tu dirección IP. Lo que escribes en el buscador y en «Mi ruta» se envía al buscador CartoCiudad del IGN para encontrar el sitio. Para calcular la ruta, el origen y el destino, redondeados a unos diez metros, pasan por nuestro alojamiento en Cloudflare camino del IGN, sin tu dirección IP; no guardamos quién la pide. Si pulsas «Cerca de mí», tu posición solo coloca el mapa; si pulsas «Salgo de aquí», es el origen de la ruta.</li>
             <li><strong>Red Eléctrica (REE):</strong> solo si pulsas «Precio de la luz ahora» en la calculadora de carga; recibe tu dirección IP.</li>
             <li><strong>Tiendas y redes de afiliación:</strong> solo si pulsas uno de sus enlaces. Lo explicamos en el punto 5.</li>
         </ul>
@@ -3297,6 +3300,7 @@ def main():
             <tr><td><code>autocalc_privacidad_v2</code></td><td>Propia, necesaria</td><td>Recordar si aceptas o rechazas la analítica</td><td>180 días</td></tr>
             <tr><td><code>ac-menu-recogido</code></td><td>Propia, necesaria</td><td>Recordar si has plegado el menú</td><td>Hasta que borres los datos del navegador</td></tr>
             <tr><td><code>autocalc_mi_coche_v1</code></td><td>Propia, necesaria</td><td>Recordar los datos que guardas en «Mi coche»: combustible, consumo, kilómetros, neumático y fecha de la ITV; no se envían a ningún sitio</td><td>Hasta que lo borres ahí mismo o en los datos del navegador</td></tr>
+            <tr><td><code>autocalc_mapa_v1</code></td><td>Propia, necesaria</td><td>Recordar qué has elegido ver en el mapa de tráfico; no se envía a ningún sitio</td><td>Hasta que borres los datos del navegador</td></tr>
             <tr><td><code>autocalc_carburante_v1</code></td><td>Propia, necesaria</td><td>Recordar tu zona, tu combustible, tu gasolinera y tus descuentos; no se envían a ningún sitio</td><td>Hasta que borres los datos del navegador</td></tr>
             <tr><td><code>autocalc-…</code> (copia de páginas)</td><td>Propia, necesaria</td><td>Abrir sin conexión lo último que has visto</td><td>Hasta la siguiente versión de la web</td></tr>
             <tr><td><code>_ga</code> y <code>_ga_*</code></td><td>Google Analytics, solo si aceptas</td><td>Distinguir visitas para medir el uso del sitio</td><td>Hasta 2 años</td></tr>
@@ -3370,6 +3374,11 @@ def main():
     ))
     sitemap_urls.extend(gasolineras.publicar(
         OUTPUT_DIR, DOMINIO, GOOGLE_SITE_VERIFICATION, script_anuncios=SCRIPT_ADSENSE, anuncio=render_ad_slot("guia")
+    ))
+    sitemap_urls.extend(mapa.publicar(
+        OUTPUT_DIR, DOMINIO, GOOGLE_SITE_VERIFICATION, script_anuncios=SCRIPT_ADSENSE, anuncio=render_ad_slot("guia"),
+        norauto=build_affiliate_url("norauto", "https://www.norauto.es/e/cita-taller.html"),
+        tiendas=bloque_seccion("consumo", PATROCINADORES_ACTIVOS, AWIN_PUBLISHER_ID), aviso=aviso_afiliacion_texto(),
     ))
     sitemap_urls.append(("quienes-somos.html", f"{DOMINIO}/quienes-somos.html", "Quiénes somos: el equipo y la forma de trabajar de AutoCalc España"))
 
@@ -3477,7 +3486,7 @@ select.addEventListener("change",()=>loadManufacturer(select.value));query.addEv
 
     # Solo las guías llevan lastmod: son las únicas con una fecha de contenido apuntada a mano.
     # Poner la del despliegue en las demás diría que cambian cuando no lo hacen.
-    fechas = fechas_guias() | gasolineras.fechas()
+    fechas = fechas_guias() | gasolineras.fechas() | mapa.fechas()
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     for archivo, full_url, _ in sitemap_urls:
         lastmod = f"\n    <lastmod>{fechas[archivo]}</lastmod>" if archivo in fechas else ""

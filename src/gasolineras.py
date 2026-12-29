@@ -89,9 +89,13 @@ document.querySelectorAll('.gas-grafico').forEach(function(caja){
 NOMBRES = {p[0]: p[1] for p in PROVINCIAS}
 
 
-def slug(codigo: str) -> str:
-    plano = unicodedata.normalize("NFD", NOMBRES[codigo].split("/")[0]).encode("ascii", "ignore").decode().lower()
+def slug_nombre(nombre: str) -> str:
+    plano = unicodedata.normalize("NFD", nombre.split("/")[0]).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", "-", plano).strip("-")
+
+
+def slug(codigo: str) -> str:
+    return slug_nombre(NOMBRES[codigo])
 
 
 def ruta(codigo: str) -> str:
@@ -327,7 +331,7 @@ def _provincia(codigo: str, resumen: dict, historico: dict, dominio: str, anunci
         _comparacion(zona, resumen["espana"], nombre, _puestos(resumen).get(codigo), codigo),
         f'<h2 id="gasolina">Gasolina 95 más barata en {escape(nombre)}</h2>', _tabla_baratas(zona, "gasolina95"),
         f'<h2 id="diesel">Diésel más barato en {escape(nombre)}</h2>', _tabla_baratas(zona, "diesel"),
-        f'<p>¿Tienes tarjeta o aplicación de alguna marca? <a href="{buscador}">Pon tus descuentos</a> y la lista se ordena por lo que pagas tú.</p>',
+        f'<p>¿Tienes tarjeta o aplicación de alguna marca? <a href="{buscador}">Pon tus descuentos</a> y la lista se ordena por lo que pagas tú. También puedes <a href="/mapa-trafico.html#provincia={codigo}">verlas en el mapa</a>, con los cortes y las cámaras de la DGT.</p>',
         anuncio,
         f"<h2 id=\"evolucion\">Cómo ha cambiado el precio en un año</h2>{evolucion}" if evolucion else "",
         f'<h2 id="municipios">Precio por municipio</h2>{_tabla_grupos(zona["municipios"], "Municipio")}<p>Municipios con tres gasolineras o más, de más a menos gasolineras.</p>' if zona["municipios"] else "",
@@ -381,6 +385,7 @@ def bloque_nacional() -> str:
         f'<a class="underline" href="{ruta(barata)}">{escape(NOMBRES[barata])}</a> ({media(barata)} €) y la más cara, en <a class="underline" href="{ruta(cara)}">{escape(NOMBRES[cara])}</a> ({media(cara)} €).</p>'
         + mosaico(resumen)
         + f'<p class="text-xs text-slate-500">Gasolina 95, media de cada provincia el {_cuando(resumen["fecha"])}. Pulsa una para ver sus gasolineras más baratas, sus municipios y sus marcas.</p>'
+        '<p><a class="underline" href="/mapa-trafico.html">Ver todas las gasolineras en el mapa</a>, con cargadores, cortes y cámaras de la DGT, y calcular dónde repostar en tu ruta.</p>'
         + f'<details><summary class="font-bold">Lista de provincias</summary><ul class="gas-lista">{lista}</ul></details>'
         + (f'<h2 id="evolucion" class="text-base font-bold text-slate-900 mt-6">Cómo ha cambiado el precio en un año</h2>{evolucion}<script>{SCRIPT}</script>' if evolucion else "")
         + f'<h2 id="marcas" class="text-base font-bold text-slate-900 mt-6">Qué marcas son más baratas</h2>{_tabla_grupos(sorted(espana["marcas"], key=lambda m: m["medias"]["gasolina95"]), "Marca")}'

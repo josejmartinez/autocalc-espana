@@ -21,9 +21,9 @@ for url in urls:
     parsed = urlsplit(url)
     assert parsed.scheme == "https" and parsed.netloc == urlsplit(base).netloc, f"Non-canonical URL in sitemap: {url}"
     assert not parsed.query and not parsed.fragment, f"URL with query/fragment in sitemap: {url}"
-    # Solo tienen fecha real las guías (publicada o revisada) y las gasolineras (la de sus precios).
+    # Solo tienen fecha real las guías (publicada o revisada), las gasolineras (la de sus precios) y el mapa (la de sus puntos).
     lastmod = entries[urls.index(url)].findtext("sm:lastmod", namespaces=NS)
-    if "/guias/" in url or "/gasolineras/" in url:
+    if "/guias/" in url or "/gasolineras/" in url or url.endswith("/mapa-trafico.html"):
         assert date.fromisoformat(lastmod) <= date.today() + timedelta(days=1), f"Fecha futura en {url}: {lastmod}"
     else:
         assert lastmod is None, f"Unreliable lastmod emitted for {url}"
