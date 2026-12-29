@@ -569,7 +569,10 @@ class PaginaDatos:
         return "/" + self.archivo
 
 
-DE_DATOS = (PaginaDatos("precio-neumaticos.html", "Neumáticos", "≡", "Precio por medida", "Lo más barato de cada medida, por tienda"),)
+DE_DATOS = (
+    PaginaDatos("mapa-trafico.html", "Combustible y energía", "🗺", "Mapa de tráfico y rutas", "Gasolineras, cargadores, cámaras de la DGT y cortes en directo"),
+    PaginaDatos("precio-neumaticos.html", "Neumáticos", "≡", "Precio por medida", "Lo más barato de cada medida, por tienda"),
+)
 
 
 def grupos() -> list[tuple[str, list[Pagina | PaginaDatos]]]:

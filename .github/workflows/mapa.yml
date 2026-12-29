@@ -1,0 +1,74 @@
+name: Puntos fijos del mapa (lunes y jueves)
+
+# Cámaras, radares, puntos de recarga, ITV, áreas de servicio y centros Norauto de /mapa-trafico.html.
+# Los precios, las incidencias y las imágenes no salen de aquí: los pide el navegador en el momento.
+# En un PR que toque esto se ejecuta sin publicar.
+
+on:
+  schedule:
+    - cron: "41 4 * * 1,4"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/mapa.yml"
+      - "rust/autocalc-feeds/src/mapa.rs"
+      - "rust/autocalc-feeds/src/bin/autocalc-mapa.rs"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: feeds
+  cancel-in-progress: false
+
+env:
+  NAP: https://nap.dgt.es/datex2
+  QUIEN: "AutoCalc/1.0 (+https://autocalc.es)"
+
+jobs:
+  mapa:
+    runs-on: ubuntu-latest
+    steps:
+      # La última versión de la rama, no la de cuando se pidió: puede haber esperado a otra tarea.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Compilar
+        working-directory: rust
+        run: cargo build --release --locked -p autocalc-feeds --bin autocalc-mapa
+
+      # Cada fuente va por su cuenta: si una falla, se queda con los datos de la última vez.
+      - name: Descargar y preparar
+        run: |
+          mal=0
+          preparar() {
+            local que="$1" fichero="$RUNNER_TEMP/$1"; shift
+            if curl -fsSL --compressed --max-time 300 --retry 3 --retry-delay 30 --retry-all-errors -A "$QUIEN" -o "$fichero" "$@" \
+              && rust/target/release/autocalc-mapa "$que" "$fichero" data/feeds/mapa; then return; fi
+            echo "::warning::$que no se ha podido renovar"; mal=$((mal + 1))
+          }
+          preparar camaras "$NAP/v3/dgt/DevicePublication/camaras_datex2_v37.xml"
+          preparar radares "$NAP/dgt/PredefinedLocationsPublication/radares/content.xml"
+          preparar cargadores "$NAP/v3/miterd/EnergyInfrastructureTablePublication/electrolineras.xml"
+          preparar lugares https://overpass-api.de/api/interpreter --data-urlencode 'data=[out:json][timeout:200];area["ISO3166-1"="ES"][admin_level=2]->.e;(nwr["brand"="Norauto"](area.e);nwr["name"~"^Norauto",i](area.e);nwr["amenity"="vehicle_inspection"](area.e);nwr["highway"~"^(services|rest_area)$"](area.e););out center tags;'
+          ls -la data/feeds/mapa | head -8
+          [ "$mal" -lt 2 ] || { echo "::error::han fallado $mal fuentes de 4"; exit 1; }
+
+      - name: Publicar si hay cambios
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "autocalc-feeds"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/feeds/mapa
+          if git diff --cached --quiet; then
+            echo "Sin cambios."
+          else
+            git commit -m "Actualizar los puntos del mapa ($(date -u +%F))"
+            git pull --rebase origin "$GITHUB_REF_NAME"
+            git push
+          fi

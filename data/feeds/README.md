@@ -11,5 +11,6 @@ Los genera a diario, salvo los de carburantes, `.github/workflows/feeds.yml` con
 | `carburantes.json` | Precio medio de España con impuestos, de partida para las calculadoras. Cada viernes, con `carburantes.yml`. Fuente: Comisión Europea, Weekly Oil Bulletin (CC BY 4.0) |
 | `gasolineras.json` | Por provincia y para toda España: precio medio y mínimo de cada combustible, las 15 gasolineras más baratas, municipios y marcas. Dos veces al día, con `gasolineras.yml`. Fuente: Ministerio para la Transición Ecológica |
 | `gasolineras-historico.json` | Media de gasolina 95 y gasóleo A por provincia: un punto al día los dos últimos meses y uno por semana antes |
+| `mapa/` | Puntos fijos de `/mapa-trafico.html`: `camaras.json` y `radares.json` (DGT, Punto de Acceso Nacional), `cargadores.json` con el resumen y `cargadores-<provincia>.json` (Ministerio, por el mismo punto de acceso) y `lugares.json` con ITV, áreas de servicio y centros Norauto (© colaboradores de OpenStreetMap, ODbL). Lunes y jueves, con `mapa.yml`. El orden de los campos está en `rust/autocalc-feeds/src/mapa.rs` |
 
 Las ofertas de neumáticos de AUTODOC se excluyen porque ese programa no paga comisión por neumáticos.

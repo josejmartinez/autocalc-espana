@@ -147,7 +147,7 @@ def seccion() -> str:
     etiqueta = "block text-xs font-medium text-slate-600 mb-1"
     return f"""            <div id="gasolineras" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                 <h2 class="text-lg font-bold mb-1 text-slate-900">2C. Gasolineras más baratas hoy, con tus descuentos</h2>
-                <p class="text-xs text-slate-500 mb-4">Precios oficiales del Ministerio, que los renueva cada media hora. Elige tu zona, añade tus tarjetas o aplicaciones y ordenamos por lo que pagas tú.</p>
+                <p class="text-xs text-slate-500 mb-4">Precios oficiales del Ministerio, que los renueva cada media hora. Elige tu zona, añade tus tarjetas o aplicaciones y ordenamos por lo que pagas tú. También puedes <a class="ac-enlace" href="/mapa-trafico.html">verlas en el mapa</a> o buscar la que te compensa en una ruta.</p>
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div><label for="gas-provincia" class="{etiqueta}">Provincia</label>
                         <select id="gas-provincia" onchange="elegirProvincia()" class="{campo}"><option value="">Elige…</option><option value="ES">Toda España</option>{_opciones((p[0], p[1]) for p in PROVINCIAS)}</select></div>
@@ -201,6 +201,11 @@ def nota_precio(campo: str, nombre: str = "") -> str:
 def enlace_gasolineras() -> str:
     return ('<p class="mt-2 text-xs text-slate-500"><a class="ac-enlace" href="/gasolineras/" onclick="return irAGasolineras()">'
             "Usa el precio de tu gasolinera, con tus descuentos</a>.</p>")
+
+
+def nucleo() -> str:
+    """La parte sin página: descuentos guardados, horarios, precios del Ministerio y distancias. La usa el mapa."""
+    return script().split("// --- Hasta aquí, lo que comparte con el mapa")[0].rstrip()
 
 
 def script() -> str:
@@ -412,6 +417,8 @@ _SCRIPT = r"""
             const esHoy = +m[1] === hoy.getDate() && +m[2] === hoy.getMonth() + 1 && +m[3] === hoy.getFullYear();
             return (esHoy ? 'de hoy a las ' : `del ${m[1]}/${m[2]} a las `) + `${m[4]}:${m[5]}`;
         }
+
+        // --- Hasta aquí, lo que comparte con el mapa (nucleo) ---
 
         // Qué listas hacen falta para la zona elegida. Con un combustible de pocas gasolineras, toda España.
         function gasZona() {
@@ -783,6 +790,9 @@ _SCRIPT = r"""
                 gas.provincia = zona;
                 if (GAS_COMBUSTIBLES[pedido.get('combustible')]) gas.combustible = pedido.get('combustible');
             }
+            // Desde una ruta del mapa: /calculadora-coste-viaje.html?km=346
+            const km = Number(pedido.get('km'));
+            if (hay('km-viaje') && km >= 1 && km <= 20000) document.getElementById('km-viaje').value = Math.round(km);
             if (listado) {
                 document.getElementById('gas-provincia').value = gas.provincia;
                 document.getElementById('gas-combustible').value = gas.combustible;
