@@ -14,8 +14,7 @@ assert '.ac-acciones .ac-boton:not(.ac-compartir){display:none}' in html, "En el
 assert 'translateX(-105%);visibility:hidden' in html, "El cajón cerrado no debe recibir el foco del teclado"
 tira = html[html.index('<nav class="ac-tira'):]; tira = tira[:tira.index("</nav>")]
 for tab in ("itv", "consumo", "amortizacion", "dgt", "preitv", "desguace"):
-    assert f'id="tab-{tab}" class="ac-nav" data-tab="{tab}"' in html, f"Falta la calculadora {tab} en el menú"
-    assert f'data-tab="{tab}" href="/?tab={tab}#sec-{tab}"' in tira, f"Falta la calculadora {tab} en los accesos del móvil"
+    assert f'id="tab-{tab}" data-tab="{tab}" href="/?tab={tab}#sec-{tab}"' in tira, f"Falta la calculadora {tab} en las pestañas"
 assert 'id="mat-num" value=""' in html and 'id="mat-letras" value=""' in html, "Registration inputs must not prefill a misleading plate"
 assert 'id="mat-rematriculado"' in html, "Rematriculated vehicles need an explicit safe path"
 assert 'No estimamos la antigüedad a partir de la placa actual' in html, "Rematriculated vehicles must not get an inferred age"

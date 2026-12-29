@@ -11,6 +11,7 @@ Incluye:
 6. Comparador de pieza de desguace o nueva a igualdad de montaje (piezas y criterio en src/recambios.py).
 """
 
+import hashlib
 import os
 import json
 import re
@@ -25,9 +26,10 @@ from catalogo import (
 from carga_electrica import render_charge_page
 import carburantes
 import boletin
+import calculadoras
 import mi_coche
 import recambios
-from guias import bloque_novedades, fechas_guias, publicar_guias, publicar_pagina_texto
+from guias import GUIAS, bloque_novedades, fechas_guias, publicar_guias, publicar_pagina_texto
 from recambios import AHORRO_MINIMO, TARIFA_INDEPENDIENTE, TARIFA_OFICIAL, datos_piezas, opciones_piezas
 from ofertas import ESTILO_OFERTAS, SCRIPT_OFERTAS, bloque_ofertas
 from patrocinadores import ESTILO_TIENDAS, SECCIONES as SECCIONES_TIENDAS, activos as patrocinadores_activos, bloque_seccion
@@ -765,7 +767,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
     <a class="ac-saltar" href="#contenido">Saltar al contenido</a>
     <header class="ac-topbar no-print">
         __BOTON_MENU__
-        <a href="index.html" class="ac-marca-enlace" aria-label="__SITE_NAME__, inicio">
+        <a href="/" class="ac-marca-enlace" aria-label="__SITE_NAME__, inicio">
             __LOGO_CABECERA__
             <span class="ac-marca">__SITE_NAME__</span>
             <span class="ac-lema">Portal técnico del motor</span>
@@ -795,6 +797,7 @@ PLANTILLA_HTML = r"""<!DOCTYPE html>
 __SECCION_MI_COCHE__
         <!-- ==================== SECCIÓN 1: NEUMÁTICOS, EQUIVALENCIAS ITV Y OFFSET ET ==================== -->
         <section id="sec-itv" class="space-y-6">
+            <!--calc:itv-->
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 pb-4 border-b border-slate-100 no-print">
                     <label for="preset-coche" class="text-xs font-semibold text-slate-600">Autocompletar medida de serie por vehículo:</label>
@@ -915,7 +918,9 @@ __SECCION_MI_COCHE__
                     <div id="svg-comparador" class="w-full flex justify-center py-2"></div>
                 </div>
             </div>
+            <!--/calc:itv-->
 
+            <!--calc:et-->
             <!-- 1B. Calculadora de ET (Offset) de llanta, ancho de vías y separadores -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                 <h2 class="text-lg font-bold text-slate-900 mb-1">1B. Calculadora de desplazamiento de llanta (ET / Offset) y ancho de vías ITV</h2>
@@ -940,7 +945,9 @@ __SECCION_MI_COCHE__
                 </div>
                 <div id="res-et" class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200"></div>
             </div>
+            <!--/calc:et-->
 
+            <!--calc:indices-->
             <!-- 1C. Tablas de referencia de índice de carga y velocidad -->
             <details class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 text-xs">
                 <summary class="font-bold text-sm text-slate-900 cursor-pointer">Ver tablas oficiales de índices de carga (kg) y códigos de velocidad ITV</summary>
@@ -978,11 +985,13 @@ __SECCION_MI_COCHE__
                     </div>
                 </div>
             </details>
+            <!--/calc:indices-->
             __TIENDAS_ITV__
         </section>
 
         <!-- ==================== SECCIÓN 2: VIAJES, CONSUMO REAL L/100KM Y GASOLINERAS EN VIVO ==================== -->
         <section id="sec-consumo" class="space-y-6 hidden">
+            <!--calc:viaje-->
             <!-- 2A. Coste de viaje completo (con peajes, desgaste y tiempo) -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                 <h2 class="text-lg font-bold mb-1 text-slate-900">2A. Calculadora de coste de viaje, peajes, desgaste y tiempo</h2>
@@ -1025,7 +1034,9 @@ __SECCION_MI_COCHE__
                 <div id="res-consumo" class="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200"></div>
                 <div class="ac-nota no-print"><p><strong>Antes de un viaje largo</strong>, mira la presión en frío, también la de la rueda de repuesto.</p><div><a href="https://www.amazon.es/s?k=compresor+aire+portatil+coche&tag=__AMAZON_TAG__" id="nota-compresor" target="_blank" rel="nofollow sponsored">Compresores portátiles en Amazon →</a><a href="https://www.norauto.es/e/cita-taller.html" id="nota-revision" target="_blank" rel="nofollow sponsored">Revisión en Norauto →</a></div></div>
             </div>
+            <!--/calc:viaje-->
 
+            <!--calc:consumo-->
             <!-- 2B. Calculadora inversa: averigua el consumo real de tu coche (L/100 km) -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                 <h2 class="text-lg font-bold mb-1 text-slate-900">2B. Calculadora de consumo real de tu coche (depósito lleno)</h2>
@@ -1046,13 +1057,17 @@ __SECCION_MI_COCHE__
                 </div>
                 <div id="res-consumo-real" class="mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200"></div>
             </div>
+            <!--/calc:consumo-->
 
             <!-- 2C. Gasolineras en directo, con descuentos (src/carburantes.py) -->
-__SECCION_GASOLINERAS__            __TIENDAS_CONSUMO__
+            <!--calc:gasolineras-->
+__SECCION_GASOLINERAS__            <!--/calc:gasolineras-->
+            __TIENDAS_CONSUMO__
         </section>
 
         <!-- ==================== SECCIÓN 3: COMPARADOR TOTAL (GASOLINA VS DIÉSEL VS HÍBRIDO VS GLP) ==================== -->
         <section id="sec-amortizacion" class="space-y-6 hidden">
+            <!--calc:motor-->
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                 <h2 class="text-lg font-bold mb-1 text-slate-900">3. Comparador de coste de uso: ¿gasolina, diésel, híbrido, eléctrico, gas o hidrógeno?</h2>
                 <p class="text-xs text-slate-500 mb-4">Compara gasto anual en combustible y mantenimiento junto al sobreprecio de compra. Los consumos son ejemplos: pon los de cada coche. Un híbrido se calcula con su combustible y su consumo. Es una simulación: no incluye depreciación, valor de reventa, seguros, financiación, impuestos, averías ni otros costes salvo que los incorpores al mantenimiento.</p>
@@ -1114,11 +1129,13 @@ __SECCION_GASOLINERAS__            __TIENDAS_CONSUMO__
                 <div id="res-amortizacion" class="mt-6 p-5 rounded-xl bg-slate-50 border border-slate-200"></div>
                 <div class="ac-nota no-print"><p><strong>¿Miras uno de segunda mano?</strong> Conéctale un lector OBD2 antes de pagar: enseña averías guardadas que no siempre encienden un testigo. <a class="ac-enlace" href="/guias/leer-codigo-averia-obd2.html">Cómo se usa</a>.</p><div><a href="https://www.amazon.es/s?k=lector+obd2+coche&tag=__AMAZON_TAG__" id="nota-obd" target="_blank" rel="nofollow sponsored">Lectores OBD2 en Amazon →</a></div></div>
             </div>
+            <!--/calc:motor-->
             __TIENDAS_AMORTIZACION__
         </section>
 
         <!-- ==================== SECCIÓN 4: MATRÍCULAS ESPAÑOLAS, CABALLOS FISCALES (CVF) Y DGT ==================== -->
         <section id="sec-dgt" class="space-y-6 hidden">
+            <!--calc:matricula-->
             <!-- 4A. Datador de matrículas españolas (mes/año, antigüedad y periodicidad ITV) -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                 <h2 class="text-lg font-bold mb-1 text-slate-900">4A. Calculadora de fecha de matriculación por matrícula, edad y próxima ITV</h2>
@@ -1139,7 +1156,9 @@ __SECCION_GASOLINERAS__            __TIENDAS_CONSUMO__
                 <div id="res-matricula" class="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200"></div>
                 <div class="ac-nota no-print"><p><strong>¿Llevas la baliza V16 conectada?</strong> Es obligatoria desde el 1 de enero de 2026. Comprueba que el modelo está en la lista de la DGT.</p><div><a href="https://www.amazon.es/s?k=baliza+v16+conectada+dgt+3.0&tag=__AMAZON_TAG__" id="nota-v16" target="_blank" rel="nofollow sponsored">Balizas V16 en Amazon →</a></div></div>
             </div>
+            <!--/calc:matricula-->
 
+            <!--calc:cvf-->
             <!-- 4B. Calculadora oficial BOE de caballos fiscales (CVF), IVTM, etiqueta DGT y CO2 -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                 <h2 class="text-lg font-bold mb-1 text-slate-900">4B. Calculadora de caballos fiscales (CVF), etiqueta DGT e impuestos (IVTM y CO₂)</h2>
@@ -1193,11 +1212,13 @@ __OPCIONES_IEDMT__
                 <div id="res-dgt" class="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200"></div>
                 <p class="mt-3 text-xs leading-relaxed text-slate-500">Orientativo, no una liquidación oficial. La etiqueta DGT no se confirma solo con año y combustible. Consulta el distintivo por matrícula en <a href="https://www.dgt.es/nuestros-servicios/tu-vehiculo/tus-vehiculos/distintivo-ambiental/" target="_blank" rel="noopener noreferrer" class="underline font-semibold">la web oficial de la DGT</a>. El CVF térmico usa la fórmula convencional de cuatro tiempos; para BEV debe introducirse la potencia efectiva oficial homologada (no necesariamente la potencia comercial). Para PHEV no inferimos el CVF con datos parciales. El IEDMT usa tipos generales del territorio elegido y no contempla incrementos autonómicos, epígrafes especiales ni exenciones: confirma el supuesto en la <a href="https://sede.agenciatributaria.gob.es/Sede/vehiculos-embarcaciones/primera-matriculacion-medios-transporte/son-tipos-impuesto-aplicar-caso/tipos-impositivos.html" target="_blank" rel="noopener noreferrer" class="underline font-semibold">Agencia Tributaria</a>. El IVTM final depende de la ordenanza y bonificaciones municipales.</p>
             </div>
+            <!--/calc:cvf-->
             __TIENDAS_DGT__
         </section>
 
         <!-- ==================== SECCIÓN 5: CHECKLIST PRE-ITV Y BUSCADOR DE CÓDIGOS OBD2 ==================== -->
         <section id="sec-preitv" class="space-y-6 hidden">
+            <!--calc:obd-->
             <!-- 5A. Buscador de códigos de avería OBD2 frecuentes en rechazo ITV -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                 <h2 class="text-lg font-bold mb-1 text-slate-900">5A. Consulta rápida de códigos de fallo OBD2 frecuentes</h2>
@@ -1213,7 +1234,9 @@ __OPCIONES_IEDMT__
                 </select>
                 <div id="res-obd" class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200"></div>
             </div>
+            <!--/calc:obd-->
 
+            <!--calc:checklist-->
             <!-- 5B. Checklist pre-ITV -->
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                 <h2 class="text-lg font-bold mb-1 text-slate-900">5B. Checklist interactivo de revisión pre-ITV en casa</h2>
@@ -1265,11 +1288,13 @@ __OPCIONES_IEDMT__
                 <div id="res-preitv" class="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm font-semibold text-amber-900"></div>
                 <div class="ac-nota no-print"><p><strong>Escobillas y bombillas</strong> se cambian en casa en unos minutos. Hazlo antes de pasar la ITV.</p><div><a href="https://www.autodoc.es/search?keyword=escobillas" id="nota-escobillas" target="_blank" rel="nofollow sponsored">Escobillas en AUTODOC →</a><a href="https://www.amazon.es/s?k=juego+bombillas+coche&tag=__AMAZON_TAG__" id="nota-bombillas" target="_blank" rel="nofollow sponsored">Bombillas en Amazon →</a></div></div>
             </div>
+            <!--/calc:checklist-->
             __TIENDAS_PREITV__
         </section>
 
         <!-- ==================== SECCIÓN 6: PIEZA DE DESGUACE O NUEVA (piezas y criterio en src/recambios.py) ==================== -->
         <section id="sec-desguace" class="space-y-6 hidden">
+            <!--calc:desguace-->
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                 <h2 class="text-lg font-bold mb-1 text-slate-900">6. ¿Pieza de desguace o nueva?</h2>
                 <p class="text-xs text-slate-500 mb-4">Elige la pieza y quién la monta. Verás lo que pagas en total con cada una y lo que pierdes si la usada sale mala.</p>
@@ -1328,7 +1353,7 @@ __OPCIONES_PIEZAS__
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs mt-4">
                     <a id="link-pieza-autodoc" href="https://www.autodoc.es/search?keyword=alternador" target="_blank" rel="nofollow sponsored" class="p-2.5 bg-orange-500 hover:bg-orange-600 text-slate-950 font-bold rounded-lg text-center transition">Ver la pieza nueva en AUTODOC →</a>
-                    <a href="#zonas-desguaces" class="p-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-lg text-center transition">Desguaces del sur de Madrid y Toledo ↓</a>
+                    <a href="/pieza-desguace-o-nueva.html#zonas-desguaces" class="p-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-lg text-center transition">Desguaces del sur de Madrid y Toledo ↓</a>
                 </div>
                 <p class="mt-3 text-xs text-slate-600"><a class="underline" href="/guias/cuanto-cuestan-recambios-coche.html">Cuánto cuesta cada recambio y cómo leer el presupuesto del taller</a></p>
 
@@ -1343,11 +1368,14 @@ __OPCIONES_PIEZAS__
                     <p class="mt-2 text-xs text-slate-500">Fuentes: <a class="underline" href="https://www.boe.es/buscar/act.php?id=BOE-A-1986-18896" target="_blank" rel="noopener">Real Decreto 1457/1986, artículos 9 y 16</a>, y <a class="underline" href="https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555" target="_blank" rel="noopener">Ley de Consumidores, artículo 120</a>.</p>
                 </div>
             </div>
+            <!--/calc:desguace-->
             __TIENDAS_DESGUACE__
         </section>
 
         __INLINE_AD_HTML__
 
+        __TEXTO_CALCULADORA__
+        __INDICE_CALCULADORAS__
         __BOLETIN__
         __NOVEDADES__
 
@@ -1460,12 +1488,12 @@ __OPCIONES_PIEZAS__
                 <p class="mt-1">Calculadoras gratuitas. El sitio se financia con enlaces de afiliado, que están señalados. Consulta las condiciones de cada tienda antes de comprar.</p>
             </div>
             <div class="flex flex-wrap gap-4">
-                <a href="index.html" class="hover:text-white transition">Inicio</a>
-                <a href="/?tab=desguace#sec-desguace" class="hover:text-white transition">Desguace o nuevo</a>
-                <a href="carga-vehiculo-electrico.html" class="hover:text-white transition">Carga eléctrica</a>
-                <a href="quienes-somos.html" class="hover:text-white transition">Quiénes somos</a>
-                <a href="aviso-legal.html" class="hover:text-white transition">Aviso legal</a>
-                <a href="privacidad-cookies.html" class="hover:text-white transition">Privacidad y cookies</a>
+                <a href="/" class="hover:text-white transition">Inicio</a>
+                <a href="/pieza-desguace-o-nueva.html" class="hover:text-white transition">Desguace o nuevo</a>
+                <a href="/carga-vehiculo-electrico.html" class="hover:text-white transition">Carga eléctrica</a>
+                <a href="/quienes-somos.html" class="hover:text-white transition">Quiénes somos</a>
+                <a href="/aviso-legal.html" class="hover:text-white transition">Aviso legal</a>
+                <a href="/privacidad-cookies.html" class="hover:text-white transition">Privacidad y cookies</a>
                 <button type="button" onclick="mostrarPreferenciasCookies()" class="hover:text-white transition underline">Configurar cookies</button>
             </div>
         </div>
@@ -1480,7 +1508,7 @@ __SCRIPT_OFERTAS__
 
     <div id="cookie-banner" role="dialog" aria-label="Preferencias de privacidad" aria-live="polite" class="fixed bottom-0 inset-x-0 bg-slate-950/95 text-white p-4 border-t border-slate-800 z-50 hidden no-print">
         <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-            <p class="text-slate-300">Google Analytics solo se cargará si aceptas la medición estadística. Si eliges rechazarla, la etiqueta no se carga. La decisión puede cambiarse desde «Configurar cookies». Consulta la <a href="privacidad-cookies.html" class="underline text-amber-400">Política de privacidad y cookies</a>.</p>
+            <p class="text-slate-300">Google Analytics solo se cargará si aceptas la medición estadística. Si eliges rechazarla, la etiqueta no se carga. La decisión puede cambiarse desde «Configurar cookies». Consulta la <a href="/privacidad-cookies.html" class="underline text-amber-400">Política de privacidad y cookies</a>.</p>
             <div class="flex gap-2 shrink-0">
                 <button type="button" onclick="gestionarCookies('essential')" class="px-3 py-2 rounded border border-slate-500 hover:bg-slate-800 transition font-semibold">Rechazar analítica</button>
                 <button type="button" onclick="gestionarCookies('analytics')" class="px-3 py-2 rounded border border-slate-500 hover:bg-slate-800 transition font-semibold">Aceptar analítica</button>
@@ -1531,6 +1559,9 @@ __SCRIPT_OFERTAS__
         }
         const AUTOCALC_CONSENT_KEY = "autocalc_privacidad_v2";
         const TAB_INICIAL = "__INITIAL_TAB__";
+        // En la página de una sola calculadora faltan los campos de las demás.
+        const PAGINA_UNICA = __PAGINA_UNICA__;
+        const hay = id => document.getElementById(id) !== null;
         const GARGANTAS = {155:'4.5"-5.5"',165:'4.5"-6.0"',175:'5.0"-6.0"',185:'5.0"-6.5"',195:'5.5"-7.0"',205:'5.5"-7.5"',215:'6.0"-7.5"',225:'6.0"-8.0"',235:'6.5"-8.5"',245:'7.0"-9.0"',255:'7.5"-9.5"',265:'8.0"-10.0"',275:'8.5"-10.5"'};
 
         function leerNumeroCampo(id) {
@@ -1625,6 +1656,7 @@ __SCRIPT_OFERTAS__
         // Permite enlazar una pestaña: https://autocalc.es/?tab=desguace o /#sec-desguace
         const TABS_VALIDAS = ['itv', 'consumo', 'amortizacion', 'dgt', 'preitv', 'desguace'];
         function tabDesdeHash() {
+            if (PAGINA_UNICA) return null;
             const m = /^#sec-(itv|consumo|amortizacion|dgt|preitv|desguace)$/.exec(window.location.hash || '');
             if (m) return m[1];
             const t = new URLSearchParams(window.location.search).get('tab');
@@ -2136,7 +2168,7 @@ __SCRIPT_MI_COCHE__
         let indiceMedidas = null;
         function leerIndiceMedidas() {
             if (!indiceMedidas) {
-                indiceMedidas = fetch('datos/medidas.json').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+                indiceMedidas = fetch('/datos/medidas.json').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
             }
             return indiceMedidas;
         }
@@ -2218,7 +2250,7 @@ __SCRIPT_MI_COCHE__
             const clave = `${parseInt(a, 10)}-${parseInt(p, 10)}-${parseInt(l, 10)}`;
             if (!/^\d{3}-\d{2}-\d{2}$/.test(clave)) return null;
             try {
-                const r = await fetch(`datos/neumaticos/${clave}.json`, { cache: 'force-cache' });
+                const r = await fetch(`/datos/neumaticos/${clave}.json`, { cache: 'force-cache' });
                 if (!r.ok) return null;
                 return await r.json();
             } catch (e) { return null; }
@@ -2270,7 +2302,7 @@ __SCRIPT_MI_COCHE__
             });
             caja.innerHTML = `<h3 class="text-sm font-bold text-slate-900 mb-2">Precios de hoy por unidad</h3><div class="grid gap-3 sm:grid-cols-2">${bloques.join('')}</div>
                 <p class="text-xs text-slate-500 mt-2">Precio por neumático en las tiendas asociadas${fecha ? ', actualizado el ' + escTexto(fecha) : ''}. No incluye montaje ni envío, y Norauto suma aparte la ecotasa (unos 2 € por rueda). Comprueba el precio final en la tienda.</p>
-                <p class="text-xs text-slate-500 mt-1"><strong>Cómo ordenamos:</strong> primero los que llegan al índice de carga y velocidad de tu medida original, con al menos uno de cada tienda, y de menor a mayor precio. Solo aparecen tiendas con las que tenemos acuerdo de afiliación; la comisión no cambia el orden. <a class="underline" href="aviso-legal.html#como-ordenamos">Más detalles</a>.</p>`;
+                <p class="text-xs text-slate-500 mt-1"><strong>Cómo ordenamos:</strong> primero los que llegan al índice de carga y velocidad de tu medida original, con al menos uno de cada tienda, y de menor a mayor precio. Solo aparecen tiendas con las que tenemos acuerdo de afiliación; la comisión no cambia el orden. <a class="underline" href="/aviso-legal.html#como-ordenamos">Más detalles</a>.</p>`;
         }
 
         // Enlace a la calculadora abierta, con sus datos. Lo usa el botón «Compartir» (src/marca.py).
@@ -2281,20 +2313,22 @@ __SCRIPT_MI_COCHE__
                 consumo: () => ({ km: v('km-viaje'), l100: v('litros-100'), comb: v('comb-viaje') }),
                 desguace: () => ({ pieza: v('rep-pieza') })
             }[tabActual];
-            return `${location.origin}/?${new URLSearchParams({ tab: tabActual, ...(datos ? datos() : {}) })}`;
+            if (!PAGINA_UNICA) return `${location.origin}/?${new URLSearchParams({ tab: tabActual, ...(datos ? datos() : {}) })}`;
+            const propios = datos && hay({ itv: 'ancho1', consumo: 'km-viaje', desguace: 'rep-pieza' }[tabActual]) ? new URLSearchParams(datos()).toString() : '';
+            return location.origin + location.pathname + (propios && '?' + propios);
         }
 
         function leerParametrosURL() {
             const params = new URLSearchParams(window.location.search);
-            if (params.has('a1')) document.getElementById('ancho1').value = params.get('a1');
-            if (params.has('p1')) document.getElementById('perfil1').value = params.get('p1');
-            if (params.has('l1')) document.getElementById('llanta1').value = params.get('l1');
-            if (params.has('a2')) document.getElementById('ancho2').value = params.get('a2');
-            if (params.has('p2')) document.getElementById('perfil2').value = params.get('p2');
-            if (params.has('l2')) document.getElementById('llanta2').value = params.get('l2');
+            if (params.has('a1') && hay('ancho1')) document.getElementById('ancho1').value = params.get('a1');
+            if (params.has('p1') && hay('perfil1')) document.getElementById('perfil1').value = params.get('p1');
+            if (params.has('l1') && hay('llanta1')) document.getElementById('llanta1').value = params.get('l1');
+            if (params.has('a2') && hay('ancho2')) document.getElementById('ancho2').value = params.get('a2');
+            if (params.has('p2') && hay('perfil2')) document.getElementById('perfil2').value = params.get('p2');
+            if (params.has('l2') && hay('llanta2')) document.getElementById('llanta2').value = params.get('l2');
             // La tabla de candidatas se vuelve a calcular para la medida del enlace (pintarCandidatas).
             const pieza = params.get('pieza');
-            if (pieza && PIEZAS[pieza]) document.getElementById('rep-pieza').value = pieza;
+            if (pieza && PIEZAS[pieza] && hay('rep-pieza')) document.getElementById('rep-pieza').value = pieza;
             const camposNumericos = { km: 'km-viaje', l100: 'litros-100' };
             for (const [clave, id] of Object.entries(camposNumericos)) {
                 const valor = params.get(clave);
@@ -2305,7 +2339,7 @@ __SCRIPT_MI_COCHE__
                 }
             }
             const comb = params.get('comb');
-            if ([...document.getElementById('comb-viaje').options].some(o => o.value === comb)) gas.viaje = comb;
+            if (hay('comb-viaje') && [...document.getElementById('comb-viaje').options].some(o => o.value === comb)) gas.viaje = comb;
         }
 
         function calcularConsumo() {
@@ -2734,7 +2768,7 @@ def bloque_zonas_desguaces():
     )
     return f"""
         <h2 id="zonas-desguaces" class="text-base font-bold text-slate-900 mt-6">Desguaces, recambios e ITV en el sur de Madrid y Toledo</h2>
-        <p>Un desguace compensa sobre todo en carrocería, faros, retrovisores y llantas. Frenos, suspensión, dirección, correas y embrague, siempre nuevos. Compara el coste total en «Desguace o nuevo» antes de decidir.</p>
+        <p>Un desguace compensa sobre todo en carrocería, faros, retrovisores y llantas. Frenos, suspensión, dirección, correas y embrague, siempre nuevos. Compara antes el coste total en la calculadora de arriba.</p>
         <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Desguaces e ITV por zona, se desplaza en horizontal"><table class="w-full text-xs text-slate-700" style="min-width:640px">
             <caption class="sr-only">Desguaces y estaciones ITV por zona</caption>
             <thead><tr class="text-left text-slate-500"><th scope="col" class="py-2 pr-3">Zona</th><th scope="col" class="py-2 pr-3">Distancia y accesos</th><th scope="col" class="py-2 pr-3">Desguaces cercanos</th><th scope="col" class="py-2">ITV y montaje</th></tr></thead>
@@ -2754,7 +2788,7 @@ def bloque_preguntas(preguntas):
 
 
 def write_legacy_redirect(filename, destination):
-    """Sustituye una página antigua por una redirección a la portada con los datos rellenos.
+    """Sustituye una página antigua por una redirección a su calculadora con los datos rellenos.
 
     Las variantes (medidas, modelos, rutas, zonas) repetían el 90-99 % de la portada y Search
     Console las trataba como duplicadas. En el alojamiento la redirección es un 301 (vercel.json y public/_redirects); este
@@ -2769,10 +2803,10 @@ def write_legacy_redirect(filename, destination):
         f"<title>{escape(SITE_NAME)}</title>"
         "<link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">"
         "<meta name=\"robots\" content=\"noindex, follow\">"
-        f"<link rel=\"canonical\" href=\"{DOMINIO}/\">"
+        f"<link rel=\"canonical\" href=\"{DOMINIO}{destination.split('?')[0]}\">"
         f"<meta http-equiv=\"refresh\" content=\"0; url={url}\">"
         f"<script>location.replace({json.dumps(destination)});</script>"
-        f"</head><body><p>Esta página se ha integrado en la <a href=\"{url}\">calculadora principal</a>.</p></body></html>\n"
+        f"</head><body><p>Esta página se ha integrado en <a href=\"{url}\">esta calculadora</a>.</p></body></html>\n"
     )
     with open(os.path.join(OUTPUT_DIR, filename), "w", encoding="utf-8") as out:
         out.write(stub)
@@ -2820,13 +2854,35 @@ SCRIPT_ADSENSE = (
 )
 
 
+def compartir_javascript(html, pestana):
+    """Saca el JavaScript de las calculadoras a un fichero común: se descarga una vez para todas las páginas.
+
+    Lo único que cambia de una a otra, la calculadora abierta, se queda en la propia página.
+    """
+    inicio = html.rindex("<script>\n        const AMAZON_TAG")
+    fin = html.index("</script>", inicio)
+    codigo = html[inicio + len("<script>"):fin]
+    propio = f'const TAB_INICIAL = "{pestana}";'
+    if codigo.count(propio) != 1:
+        raise ValueError("No se encuentra TAB_INICIAL en el JavaScript de las calculadoras")
+    codigo = codigo.replace(propio, "const TAB_INICIAL = window.AC_PESTANA;")
+    nombre = f"calculadoras.{hashlib.sha256(codigo.encode()).hexdigest()[:10]}.js"
+    destino = os.path.join(OUTPUT_DIR, "app", nombre)
+    if not os.path.exists(destino):
+        os.makedirs(os.path.dirname(destino), exist_ok=True)
+        with open(destino, "w", encoding="utf-8") as out:
+            out.write(codigo)
+    return (html[:inicio] + f'<script>window.AC_PESTANA="{pestana}";</script>\n    <script src="/app/{nombre}" defer>' + html[fin:])
+
+
 def render_page(
     filename, title, meta_desc, h1, subtitle,
     a1, p1, l1, a2, p2, l2, km, l100, initial_tab,
     table_html, seo_text, internal_links, faqs,
-    robots="index, follow"
+    robots="index, follow", pagina=None
 ):
-    canonical = f"{DOMINIO}/" if filename == "index.html" else f"{DOMINIO}/{filename}"
+    """La portada, o la página de una sola calculadora si llega `pagina` (src/calculadoras.py)."""
+    canonical = f"{DOMINIO}/" + filename.removesuffix("index.html")
     adsense_script = ""
     if ADSENSE_CLIENTE_ACTIVO:
         adsense_script = SCRIPT_ADSENSE
@@ -2852,17 +2908,39 @@ def render_page(
         ]
     }
 
-    html = PLANTILLA_HTML
+    if pagina:
+        schema["@graph"][0]["name"] = h1
+        schema["@graph"].append({
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Calculadoras", "item": f"{DOMINIO}/"},
+                {"@type": "ListItem", "position": 2, "name": h1, "item": canonical},
+            ],
+        })
+
+    html = calculadoras.recortar(PLANTILLA_HTML, pagina)
+    if pagina:
+        # El texto va justo debajo de la calculadora; al pie no se repite nada de la portada.
+        html = re.sub(r'\n        <article class="mt-8.*?</article>\n', "\n", html, flags=re.S)
+        if not pagina.candidatas:
+            html = re.sub(r'\n        <div id="tabla-equivalencias-precalculada".*?</div>\n', "\n", html)
+            html = re.sub(r'\n        <nav class="mt-8 bg-slate-100.*?</nav>\n', "\n", html, flags=re.S)
     replacements = {
+        "__TEXTO_CALCULADORA__": (
+            f'<article class="mt-8 bg-white p-6 rounded-2xl border border-slate-200 text-sm text-slate-600 space-y-3">{seo_text}</article>'
+            if pagina else ""
+        ),
+        "__INDICE_CALCULADORAS__": "" if pagina else calculadoras.lista_portada(),
+        "__PAGINA_UNICA__": "true" if pagina else "false",
         "__SITE_NAME__": SITE_NAME,
         "__HOJA_ESTILOS__": enlace_estilos(),
         "__ICONOS_MARCA__": ICONOS_HEAD,
         "__LOGO_CABECERA__": logo_cabecera(),
         "__BOTON_MENU__": BOTON_MENU,
         "__BOTON_COMPARTIR__": BOTON_COMPARTIR,
-        "__TIRA_CALCULADORAS__": tira_calculadoras(),
+        "__TIRA_CALCULADORAS__": tira_calculadoras(filename),
         "__MENU_LATERAL__": menu_lateral(filename),
-        "__ESTILO_APP__": ESTILO_APP + ESTILO_TIENDAS + ESTILO_OFERTAS,
+        "__ESTILO_APP__": ESTILO_APP + ESTILO_TIENDAS + ESTILO_OFERTAS + calculadoras.ESTILO_INDICE,
         **{
             f"__TIENDAS_{sec.upper()}__": bloque_ofertas(sec, AWIN_PUBLISHER_ID)
             + bloque_seccion(sec, PATROCINADORES_ACTIVOS, AWIN_PUBLISHER_ID)
@@ -2935,6 +3013,10 @@ def render_page(
 
     for k, v in replacements.items():
         html = html.replace(k, v)
+
+    if pagina:
+        html = re.sub(r"(<h2 [^>]*>)\d[A-C]?\. ", r"\1", html)
+        html = compartir_javascript(html, initial_tab)
 
     html = apply_affiliate_links(html)
 
@@ -3036,10 +3118,32 @@ def publicar_precios_taller():
         json.dump(datos, f, separators=(",", ":"))
 
 
+def publicar_calculadoras(enlaces_medidas, sitemap_urls):
+    """Una página por calculadora, con su texto y sus ejemplos (src/calculadoras.py)."""
+    gasolina, gasoleo, fecha, fuente = carburantes.precios_partida()
+    datos = calculadoras.Datos(
+        gasolina=gasolina, gasoleo=gasoleo, fecha_precios=fecha, fuente_precios=fuente,
+        rutas=RUTAS_ESPANA, medidas=MEDIDAS_ESPANA, en_venta=medidas_en_venta(), diametro=calcular_diametro,
+        averias=calculadoras.averias_de_plantilla(PLANTILLA_HTML), zonas=bloque_zonas_desguaces(),
+    )
+    titulos = {g.slug: g.titulo for g in GUIAS}
+    for p in calculadoras.PAGINAS:
+        os.makedirs(os.path.dirname(os.path.join(OUTPUT_DIR, p.archivo)), exist_ok=True)
+        render_page(
+            p.archivo, f"{p.titulo} | {SITE_NAME}", p.descripcion, p.h1, p.entradilla,
+            205, 55, 16, 225, 45, 17, 450, 5.8, p.seccion,
+            generar_tabla_equivalencias_html(205, 55, 16) if p.candidatas else "",
+            p.texto(datos) + bloque_preguntas(p.preguntas) + calculadoras.relacionadas(p, titulos),
+            enlaces_medidas if p.candidatas else "", p.preguntas, pagina=p,
+        )
+        sitemap_urls.append((p.archivo, DOMINIO + p.ruta, p.h1))
+
+
 def main():
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     sitemap_urls = []
 
+    shutil.rmtree(os.path.join(OUTPUT_DIR, "app"), ignore_errors=True)
     publicar_marca(OUTPUT_DIR)
     publicar_estilos(OUTPUT_DIR)
 
@@ -3048,8 +3152,8 @@ def main():
     for a1, p1, l1, a2, p2, l2, _ in MEDIDAS_ESPANA:
         if (a1, p1, l1) not in vistas and len(chips) < 16:
             vistas.add((a1, p1, l1))
-            chips.append(f'<a href="/?a1={a1}&amp;p1={p1}&amp;l1={l1}&amp;a2={a2}&amp;p2={p2}&amp;l2={l2}&amp;tab=itv#sec-itv" rel="nofollow" class="text-xs bg-white hover:bg-amber-100 text-slate-700 px-2.5 py-1 rounded border border-slate-300 transition">{a1}/{p1} R{l1}</a>')
-    chips.append('<a href="/?tab=desguace#sec-desguace" class="text-xs bg-amber-50 hover:bg-amber-200 text-slate-900 font-semibold px-2.5 py-1 rounded border border-amber-300 transition">Desguaces e ITV por zona</a>')
+            chips.append(f'<a href="/calculadora-equivalencia-neumaticos.html?a1={a1}&amp;p1={p1}&amp;l1={l1}&amp;a2={a2}&amp;p2={p2}&amp;l2={l2}" rel="nofollow" class="text-xs bg-white hover:bg-amber-100 text-slate-700 px-2.5 py-1 rounded border border-slate-300 transition">{a1}/{p1} R{l1}</a>')
+    chips.append('<a href="/pieza-desguace-o-nueva.html#zonas-desguaces" class="text-xs bg-amber-50 hover:bg-amber-200 text-slate-900 font-semibold px-2.5 py-1 rounded border border-amber-300 transition">Desguaces e ITV por zona</a>')
     chips.append('<a href="carga-vehiculo-electrico.html" class="text-xs bg-amber-50 hover:bg-amber-200 text-slate-900 font-semibold px-2.5 py-1 rounded border border-amber-300 transition">Calculadora de carga eléctrica</a>')
     chips.append('<a href="guia-cargadores-electricos.html" class="text-xs bg-amber-50 hover:bg-amber-200 text-slate-900 font-semibold px-2.5 py-1 rounded border border-amber-300 transition">Guía de cargadores eléctricos</a>')
     internal_links_html = "\n".join(chips)
@@ -3065,7 +3169,7 @@ def main():
     seo_home = """
         <h2 class="text-base font-bold text-slate-900">Portal técnico del motor: equivalencias ITV, matrículas, gasolineras en tiempo real y recambios</h2>
         <p>En <strong>AutoCalc España</strong> dispones de todas las calculadoras esenciales para el conductor y el mecánico: equivalencia de neumáticos ITV (±3 %) y desplazamiento ET de llantas, precio de gasolineras hoy en tiempo real conectado al Ministerio, cálculo de consumo real de depósito, datador de matrículas españolas, calculadora de potencia fiscal (caballos fiscales CVF), diccionario de averías OBD2 y comparador de recambios y neumáticos en <strong>Autodoc, Norauto, Neumaticos.es y Amazon</strong>.</p>
-    """ + bloque_preguntas(faqs_home) + bloque_zonas_desguaces()
+    """ + bloque_preguntas(faqs_home)
     render_page(
         "index.html",
         f"Calculadora de neumáticos ITV, matrículas, consumo y gasolineras | {SITE_NAME}",
@@ -3077,7 +3181,9 @@ def main():
     )
     sitemap_urls.append(("index.html", f"{DOMINIO}/", "Portada principal - Suite completa de calculadoras de motor"))
 
-    # Variantes antiguas: ahora redirigen a la portada con los datos rellenos (fase 1 del plan).
+    publicar_calculadoras(internal_links_html, sitemap_urls)
+
+    # Variantes antiguas: redirigen a la página de su calculadora, con los datos rellenos.
     procesadas = set()
     for a1, p1, l1, a2, p2, l2, _ in MEDIDAS_ESPANA:
         if (a1, p1, l1) in procesadas:
@@ -3085,21 +3191,21 @@ def main():
         procesadas.add((a1, p1, l1))
         write_legacy_redirect(
             f"equivalencia-neumaticos-{a1}-{p1}-r{l1}.html",
-            f"/?a1={a1}&p1={p1}&l1={l1}&a2={a2}&p2={p2}&l2={l2}&tab=itv",
+            f"/calculadora-equivalencia-neumaticos.html?a1={a1}&p1={p1}&l1={l1}&a2={a2}&p2={p2}&l2={l2}",
         )
 
     for slug_c, _, a1, p1, l1, a2, p2, l2, l100 in MODELOS_COCHES:
         write_legacy_redirect(
             f"neumaticos-itv-{slug_c}.html",
-            f"/?a1={a1}&p1={p1}&l1={l1}&a2={a2}&p2={p2}&l2={l2}&l100={l100}&tab=itv",
+            f"/calculadora-equivalencia-neumaticos.html?a1={a1}&p1={p1}&l1={l1}&a2={a2}&p2={p2}&l2={l2}",
         )
 
     for slug_z, *_ in ZONAS_DESGUACES_ITV:
-        write_legacy_redirect(f"desguaces-itv-{slug_z}.html", "/?tab=desguace")
+        write_legacy_redirect(f"desguaces-itv-{slug_z}.html", "/pieza-desguace-o-nueva.html")
 
     for orig, dest, km, l100 in RUTAS_ESPANA:
         slug_r = f"calcular-consumo-{orig.lower().replace(' ', '-')}-{dest.lower().replace(' ', '-')}.html"
-        write_legacy_redirect(slug_r, f"/?km={km}&l100={l100}&tab=consumo")
+        write_legacy_redirect(slug_r, f"/calculadora-coste-viaje.html?km={km}&l100={l100}")
 
     ev_filename = "carga-vehiculo-electrico.html"
     render_charge_page(
@@ -3233,7 +3339,7 @@ def main():
         "La dirección que buscas no existe o ha cambiado.",
         "La dirección no existe o ha cambiado. Prueba con una de estas calculadoras.",
         '<ul class="check">' + "".join(
-            f'<li><a href="/?tab={clave}#sec-{clave}">{escape(texto)}</a></li>' for clave, texto, _ in CALCULADORAS
+            f'<li><a href="{p.ruta}">{escape(p.h1)}</a></li>' for p in calculadoras.PAGINAS
         ) + '<li><a href="/guias/">Todas las guías</a></li></ul>'
         + aviso_afiliacion_texto(),
         DOMINIO, robots="noindex,follow"

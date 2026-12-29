@@ -123,13 +123,13 @@ _SCRIPT = r"""
             const aviso = document.getElementById('mc-aviso-itv');
             const dias = itv ? mcDias(itv) : null;
             aviso.classList.toggle('hidden', dias === null || dias > 45);
-            aviso.innerHTML = dias === null || dias > 45 ? '' : `<strong>${mcTextoITV(dias)}</strong> <a class="underline" href="/?tab=preitv#sec-preitv" onclick="cambiarTab('preitv'); return false">Repasa antes lo que miran</a>.`;
+            aviso.innerHTML = dias === null || dias > 45 ? '' : `<strong>${mcTextoITV(dias)}</strong> <a class="underline" href="/revision-pre-itv.html">Repasa antes lo que miran</a>.`;
         }
 
         // Pone los datos del coche en las calculadoras. Lo que venga en el enlace manda.
         function mcAplicar() {
             const enlace = new URLSearchParams(location.search);
-            const poner = (id, v) => { if (v) document.getElementById(id).value = v; };
+            const poner = (id, v) => { if (v && hay(id)) document.getElementById(id).value = v; };
             const n = mcNeumatico(miCoche.neumatico);
             if (n && !['a1', 'p1', 'l1', 'a2', 'p2', 'l2'].some(p => enlace.has(p))) {
                 // El nuevo parte de la misma medida: salen sus precios y, debajo, las equivalentes.
@@ -161,9 +161,10 @@ _SCRIPT = r"""
             mcPintar();
             mcAplicar();
             iniciarGasolineras();
-            for (const id of ['litros-100', 'real-litros', 'cons-a', 'prec-a']) delete document.getElementById(id).dataset.tocado;
+            for (const id of ['litros-100', 'real-litros', 'cons-a', 'prec-a']) delete document.getElementById(id)?.dataset.tocado;
             if (nuevo.combustible) {
-                document.getElementById('comb-viaje').value = nuevo.combustible;
+                gas.viaje = nuevo.combustible;
+                if (hay('comb-viaje')) document.getElementById('comb-viaje').value = nuevo.combustible;
                 elegirCombustibleViaje();
             }
             calcularITV();
@@ -213,7 +214,7 @@ _SCRIPT = r"""
             const alarma = antes => ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Pide cita para la ITV', `TRIGGER:-P${antes}D`, 'END:VALARM'];
             return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AutoCalc España//ITV//ES', 'BEGIN:VEVENT', `UID:itv-${dia(fecha)}@autocalc.es`,
                 `DTSTAMP:${ahora.toISOString().replace(/[-:]|\.\d{3}/g, '')}`, `DTSTART;VALUE=DATE:${dia(fecha)}`, 'SUMMARY:Caduca la ITV del coche',
-                'DESCRIPTION:Repasa antes lo que miran: https://autocalc.es/?tab=preitv', 'TRANSP:TRANSPARENT', ...alarma(30), ...alarma(7), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+                'DESCRIPTION:Repasa antes lo que miran: https://autocalc.es/revision-pre-itv.html', 'TRANSP:TRANSPARENT', ...alarma(30), ...alarma(7), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
         }
 
         function mcCalendario() {
