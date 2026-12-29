@@ -588,7 +588,7 @@ def lista_portada() -> str:
         ) + "</ul></div>"
         for grupo, paginas in grupos()
     )
-    return f'<nav class="ac-indice" aria-label="Todas las calculadoras"><h2>Todas las calculadoras</h2><div class="ac-indice-rejilla">{bloques}</div></nav>'
+    return f'<nav id="calculadoras" class="ac-indice" aria-label="Todas las calculadoras"><h2>Todas las calculadoras</h2><div class="ac-indice-rejilla">{bloques}</div></nav>'
 
 
 def relacionadas(pagina: Pagina, titulos_guias: dict[str, str]) -> str:
@@ -612,6 +612,7 @@ def averias_de_plantilla(plantilla: str) -> list[dict[str, str]]:
 
 
 ESTILO_INDICE = """
+.ac-indice{scroll-margin-top:76px}
 .ac-indice{margin:24px 0;padding:18px;background:#fffef9;border:1px solid var(--ac-tinta,#202a31);box-shadow:4px 4px 0 var(--ac-tinta,#202a31)}
 .ac-indice h2{margin:0 0 12px;font-size:18px;font-weight:900}
 .ac-indice h3{margin:0 0 6px;font:800 11px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.13em;text-transform:uppercase;color:#565d64}

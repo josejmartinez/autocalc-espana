@@ -230,6 +230,11 @@ def menu_lateral(pagina: str = "") -> str:
         '<aside id="ac-menu" class="ac-menu no-print" aria-label="Menú de AutoCalc">',
         '  <details class="ac-grupo" open><summary>Calculadoras</summary>',
     ]
+    # Con el menú recogido no caben los temas: este icono lleva al índice de la portada.
+    filas.append(
+        '    <a class="ac-nav ac-recogida" href="/#calculadoras" title="Todas las calculadoras"><span class="ac-icono" aria-hidden="true">▦</span>'
+        '<span class="ac-texto">Todas las calculadoras</span></a>'
+    )
     for grupo, paginas in calculadoras.grupos():
         abierto = " open" if any(p.archivo == pagina for p in paginas) else ""
         filas.append(
@@ -363,7 +368,8 @@ font-size:13px;font-weight:700;line-height:1.2;text-decoration:none}
 .ac-tema[open]>summary::before{content:"▾"}
 .ac-cuenta{margin-left:auto;font-size:11px;color:var(--ac-gris)}
 .ac-tema>.ac-nav{margin-left:19px;padding:7px 8px;border-left:2px solid var(--ac-linea);font-size:12.5px}
-@media (min-width:901px){.ac-shell.recogido .ac-tema{display:none}}
+.ac-nav.ac-recogida{display:none}
+@media (min-width:901px){.ac-shell.recogido .ac-tema{display:none}.ac-shell.recogido .ac-nav.ac-recogida{display:flex}}
 .ac-icono{width:20px;text-align:center;flex:0 0 20px;font-size:14px}
 .ac-instalar{margin-top:auto;padding:11px 10px;border:1px solid var(--ac-tinta);background:var(--ac-cielo);color:#06202e;font:800 13px/1.2 inherit;font-family:inherit;cursor:pointer}
 .ac-instalar[hidden]{display:none}.ac-shell.recogido .ac-instalar{display:none}

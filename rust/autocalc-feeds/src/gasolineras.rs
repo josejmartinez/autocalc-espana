@@ -334,6 +334,24 @@ fn hora(fecha: &str) -> Result<String, String> {
     }
 }
 
+/// Falla si la lista tiene más de tres horas: alguien por el camino ha dado una copia guardada.
+/// La hora del Ministerio es la de España, una o dos por delante de la universal.
+pub fn comprobar_reciente(fecha: &str, ahora_unix: u64) -> Result<(), String> {
+    let mal = || format!("fecha no reconocida: {fecha:?}");
+    let (dia, hora) = fecha.split_once('T').ok_or_else(mal)?;
+    let (hh, mi) = hora.split_once(':').ok_or_else(mal)?;
+    let numero = |x: &str| x.parse::<i64>().map_err(|_| mal());
+    let minuto = dia_numero(dia).ok_or_else(mal)? * 1_440 + numero(hh)? * 60 + numero(mi)?;
+    let retraso = (ahora_unix / 60) as i64 - minuto;
+    if retraso > 180 {
+        return Err(format!(
+            "la lista es de {fecha}, de hace {} horas",
+            retraso / 60 + 1
+        ));
+    }
+    Ok(())
+}
+
 /// Resume la respuesta completa. Falla si la lista viene cortada: mejor los precios de esta mañana
 /// que una media de media España.
 pub fn resumir(r: &Respuesta) -> Result<Resumen, String> {
@@ -527,6 +545,16 @@ mod tests {
     fn no_acepta_una_lista_cortada() {
         assert!(resumir(&respuesta()).unwrap_err().contains("cortada"));
         assert!(resumir_con(&respuesta(), 1, 52).is_err());
+    }
+
+    #[test]
+    fn no_acepta_una_lista_de_ayer() {
+        let ahora = 1_798_532_400; // 29 de diciembre de 2026, 8:20 UTC, 9:20 en Madrid
+        assert!(comprobar_reciente("2026-12-29T09:15", ahora).is_ok());
+        assert!(comprobar_reciente("2026-12-29T07:15", ahora).is_ok());
+        let e = comprobar_reciente("2026-12-28T15:42", ahora).unwrap_err();
+        assert!(e.contains("de hace 17 horas"), "{e}");
+        assert!(comprobar_reciente("ayer", ahora).is_err());
     }
 
     #[test]
